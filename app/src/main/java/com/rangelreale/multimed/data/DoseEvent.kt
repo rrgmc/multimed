@@ -1,0 +1,89 @@
+package com.rangelreale.multimed.data
+
+import androidx.room.ColumnInfo
+import androidx.room.Dao
+import androidx.room.Delete
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.Insert
+import androidx.room.PrimaryKey
+import androidx.room.Query
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+enum class DoseStatus { TAKEN, SKIPPED, MISSED }
+
+/**
+ * One entry of a medicine's history.
+ *
+ * @param dueAt epoch millis of the occurrence this event answers, or null for an unscheduled
+ * (extra) dose. Occurrences at or before the latest [dueAt] of a medicine are never pending.
+ * @param takenAt epoch millis the dose was taken (null when skipped or missed).
+ * @param nextDueAt AfterDose rules: when the next dose is due, chosen when logging.
+ * @param intervalMinutes AfterDose rules: the duration chosen for [nextDueAt], or null for an
+ * explicit time; used to recompute [nextDueAt] when [takenAt] is edited.
+ * @param startsSession true when logged while the medicine was stopped for today: the gap
+ * since the previous dose is meaningless.
+ */
+@Entity(
+    tableName = "dose_events",
+    foreignKeys = [
+        ForeignKey(
+            entity = Medicine::class,
+            parentColumns = ["id"],
+            childColumns = ["medicineId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index("medicineId")],
+)
+data class DoseEvent(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val medicineId: Long,
+    val status: DoseStatus,
+    val dueAt: Long? = null,
+    val takenAt: Long? = null,
+    val nextDueAt: Long? = null,
+    val intervalMinutes: Int? = null,
+    @ColumnInfo(defaultValue = "0") val startsSession: Boolean = false,
+)
+
+/** When the event happened, for ordering: taken time, else its due time. */
+val DoseEvent.time: Long get() = takenAt ?: dueAt ?: 0L
+
+@Dao
+interface DoseEventDao {
+    @Insert
+    suspend fun insert(event: DoseEvent): Long
+
+    @Insert
+    suspend fun insertAll(events: List<DoseEvent>)
+
+    @Update
+    suspend fun update(event: DoseEvent)
+
+    @Delete
+    suspend fun delete(event: DoseEvent)
+
+    @Query("SELECT * FROM dose_events ORDER BY COALESCE(takenAt, dueAt) DESC, id DESC")
+    fun observeAll(): Flow<List<DoseEvent>>
+
+    @Query("SELECT * FROM dose_events ORDER BY COALESCE(takenAt, dueAt) DESC, id DESC")
+    suspend fun all(): List<DoseEvent>
+
+    @Query(
+        "SELECT * FROM dose_events WHERE medicineId = :medicineId " +
+            "ORDER BY COALESCE(takenAt, dueAt) DESC, id DESC",
+    )
+    fun observeForMedicine(medicineId: Long): Flow<List<DoseEvent>>
+
+    @Query(
+        "SELECT * FROM dose_events WHERE medicineId = :medicineId " +
+            "ORDER BY COALESCE(takenAt, dueAt) DESC, id DESC",
+    )
+    suspend fun forMedicine(medicineId: Long): List<DoseEvent>
+
+    @Query("SELECT COUNT(*) FROM dose_events WHERE medicineId = :medicineId AND status = 'TAKEN'")
+    suspend fun countTaken(medicineId: Long): Int
+}
