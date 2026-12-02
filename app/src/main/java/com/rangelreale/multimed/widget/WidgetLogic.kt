@@ -12,7 +12,8 @@ import java.time.ZoneId
 
 /**
  * What the widget shows at [now] in [zone]: Home's doses in Home's order (overdue first, then
- * the next 24 hours and each active medicine's next dose). Stopped medicines are not listed. The
+ * the next 24 hours and each active medicine's next dose). Stopped medicines and those with
+ * [com.rangelreale.multimed.data.Medicine.showInWidget] off are not listed. The
  * zone is part of the state so a time-zone change redraws the times.
  */
 data class WidgetState(val now: Long, val zone: ZoneId, val hasMedicines: Boolean, val rows: List<HomeRow>) {
@@ -59,8 +60,9 @@ object WidgetLogic {
     /** At most this many doses (Glance columns hold at most ten children). */
     const val MAX_ROWS = 8
 
+    /** Home's overdue and upcoming doses, without the medicines hidden from the widget. */
     fun fromHome(home: HomeState, zone: ZoneId): WidgetState =
-        WidgetState(home.now, zone, home.hasMedicines, home.overdue + home.upcoming)
+        WidgetState(home.now, zone, home.hasMedicines, (home.overdue + home.upcoming).filter { it.medicine.showInWidget })
 
     /** The widget's state from the same inputs and logic as Home ([HomeViewModel.buildState]). */
     fun build(
