@@ -1,19 +1,155 @@
-# multimed
+# MultiMed
 
-A native Android app that reminds you to take several medicines, each with its own schedule:
-set times of day, every N days, every X hours, or a next dose counted from when you took the
-last one. Reminders ring like an alarm clock, with snooze, repeats when ignored, a heads-up
-banner before each dose, a dose history and a home-screen widget showing the next doses due.
+An Android app that reminds you to take your medicines, each on its own schedule. Reminders ring
+like an alarm clock, even when the phone is locked or on Do Not Disturb, and keep coming back
+until you answer them.
 
-Status: in design, see [docs/PLAN.md](docs/PLAN.md).
+<p>
+  <img src="docs/screenshots/home.png" width="240" alt="The Next tab: an overdue dose on top, then the doses coming up with a countdown">
+  <img src="docs/screenshots/alarm.png" width="240" alt="The alarm screen with Take, Skip, Snooze and Stop for today">
+  <img src="docs/screenshots/medicines.png" width="240" alt="The Medicines tab listing each medicine with its schedule">
+</p>
+
+- **Any schedule**: set times of day, every few hours within a daily window, every N days, on
+  chosen weekdays, or a set time after you take each dose ("every 6 hours after the last one").
+  A medicine can combine several of these.
+- **Alarm-grade reminders**: rings on the alarm volume, shows over the lock screen, repeats every
+  few minutes while ignored, and can raise the volume so you hear it.
+- **Heads-up banner** a few minutes before each dose, with a countdown.
+- **History** of every dose taken, skipped or missed, which you can correct.
+- **Home-screen widget** with the next doses due.
+- **Courses** that end on a date or after a number of doses.
+- **Backup** to a file you keep, and in English or Brazilian Portuguese.
+
+Everything stays on your phone: no account, no internet connection.
 
 ## Install
 
-Download the APK from the latest GitHub release and install it on the phone (allow installing
-from unknown sources).
+MultiMed needs Android 12 or later. It is not on the Play Store.
 
-## Build
+1. On the phone, open the [latest release](https://github.com/rrgmc/multimed/releases/latest) and
+   download `multimed-vX.Y.Z.apk`.
+2. Open the downloaded file. Android asks you to allow your browser (or file manager) to install
+   apps: allow it, go back and tap **Install**.
+3. To update later, install the newer APK the same way. Your medicines and history are kept.
 
-```sh
-./gradlew assembleRelease
-```
+## First start: let it ring
+
+A medicine reminder that does not ring is worse than none, so give MultiMed what it asks for. Open
+**Settings → Permissions** and make sure each item says **Allowed**:
+
+| Permission | Why |
+|---|---|
+| Notifications | To show the alarm and the heads-up banner. |
+| Exact alarms | To ring at the exact minute, not "around" it. |
+| Full-screen alarm | To show the alarm over the lock screen. |
+| Display over other apps | To open the alarm screen if Android blocks the full-screen alarm (it often does on Android 14 and later for apps installed outside the Play Store). |
+| Unrestricted battery | So battery saving does not delay or kill reminders. |
+| Override Do Not Disturb | So reminders ring during Do Not Disturb. |
+
+Tap an item that is not allowed to go to the Android screen that allows it. If something
+important is missing, MultiMed also posts a notification telling you what to fix.
+
+## Add your medicines
+
+<img src="docs/screenshots/editor.png" width="240" align="right" alt="The medicine editor">
+
+In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose ("500 mg",
+"2 drops"), notes and a color, then add one or more **schedule rules**:
+
+- **Times of day**: fixed times such as 08:00, 16:00 and 00:00.
+- **Every few hours**: for example every 4 hours from 07:00, only between 07:00 and 23:00.
+- **After each dose**: the next dose is due a set time after you take the last one. When you take
+  it you can pick a different interval, or a clock time, for that one dose.
+
+Each rule can apply every day, on chosen weekdays, or every N days. Under **Course** you can set a
+start date, an end date or a total number of doses; when the course ends the medicine stops
+reminding you (you can turn it back on).
+
+Under **Alerts**, a medicine can have its own heads-up time, alarm sound, keep-ringing setting and
+early-dose window instead of the defaults from Settings.
+
+<br clear="right">
+
+## Day to day
+
+### The Next tab
+
+Lists the doses coming up with a countdown ("in 2h 19m"). Overdue doses are on top with **Take**,
+**Skip** and **Snooze**. The **⋮** menu on a dose has **Stop for today** and, for "after each
+dose" medicines, **Edit next reminder**. **Take now** logs a dose that was not scheduled.
+
+### When it rings
+
+<img src="docs/screenshots/take.png" width="240" align="right" alt="Logging a dose of a medicine taken every 6 hours">
+
+The alarm screen lists every dose due at that moment (doses due within a few minutes of each other
+ring together). For each one:
+
+- **Take** logs it. For an "after each dose" medicine you then choose when the next one is due:
+  the usual interval, a recent one, ±15 minutes, a round time or an exact clock time. You can also
+  say you took it earlier than now.
+- **Skip** records it as skipped.
+- **Snooze** rings again in 5, 15 or 30 minutes.
+- **Stop for today** silences the medicine until tomorrow (or, for "after each dose", until you
+  log the next dose).
+
+By default the alarm keeps ringing until you answer. With **Keep ringing** off, it rings for a
+minute and starts again a few minutes later, until you answer. A dose you never answer is recorded as **missed** when the next one comes due, so doses
+never pile up.
+
+Taking a dose up to two hours early (adjustable) counts as that scheduled dose, which then does
+not ring.
+
+<br clear="right">
+
+### Heads-up banner
+
+Ten minutes before a dose (adjustable, or off), a silent notification appears on the lock screen
+with a countdown, **Take** and **Hide**.
+
+### History
+
+<img src="docs/screenshots/history.png" width="240" align="right" alt="The History tab">
+
+Every dose by day, newest first: taken (with the time you took it), skipped, missed or extra, and
+how long since the previous dose of the same medicine. Filter by medicine at the top.
+
+Tap an entry to fix it: change the time, mark it taken, skipped or missed, or delete it (with
+Undo). **Add past dose** records one you forgot to log. Reminders follow the corrected history.
+
+<br clear="right">
+
+### Widget
+
+<img src="docs/screenshots/widget.png" width="320" alt="The home-screen widget">
+
+Long-press the home screen, choose **Widgets** and add **MultiMed**. It shows the next doses with
+a countdown to the first; tap it to open the app, or tap an overdue dose to log it.
+
+## Settings
+
+<img src="docs/screenshots/settings.png" width="240" align="right" alt="The alarm settings">
+
+- **Alarms**: how often to repeat while ignored, keep ringing until answered, alarm sound,
+  vibrate, **Make sure it is audible** (raises the alarm volume while ringing, then restores it),
+  heads-up time, early-dose window and how close together doses ring as one alarm.
+- **Permissions**: see [First start](#first-start-let-it-ring).
+- **Backup**: **Export backup** saves your medicines, history and settings to a file;
+  **Import backup** replaces everything in the app with a backup file. Android's own phone backup
+  also includes MultiMed.
+- **Language**: English, Brazilian Portuguese, or the phone's language.
+
+<br clear="right">
+
+## If a reminder does not ring
+
+- Check that every item in **Settings → Permissions** says **Allowed**.
+- Some phones (Xiaomi, Huawei, Samsung and others) have their own battery or "auto-start"
+  restrictions on top of Android's: allow MultiMed to run in the background there too.
+- Make sure the alarm volume is up, or turn on **Make sure it is audible**.
+- Force-stopping the app cancels its alarms until you open it again.
+
+## Building from source
+
+See [BUILDING.md](BUILDING.md).
