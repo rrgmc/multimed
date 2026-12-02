@@ -1,1 +1,0 @@
-- The tab labels at the bottom stay on one line with a large system font: a label that does not fit shrinks instead of wrapping ("Medicine / s").

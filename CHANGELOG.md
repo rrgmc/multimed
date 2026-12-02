@@ -7,6 +7,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-02
+
+### Added
+
+- The app is available in Brazilian Portuguese as well as English. It follows the phone's language, or the language chosen for MultiMed in Android's app language settings (Android 13 and later).
+- Settings has a Language option to pick English or Brazilian Portuguese for the app, or to follow the phone's language.
+
+### Changed
+
+- Repeat interval, vibration and "Make sure it is audible" are now set only in Settings, for every medicine; the medicine editor no longer overrides them, and values set per medicine are dropped.
+
+### Fixed
+
+- The next-dose picker keeps its buttons in shape with a large font: -15m and +15m stay on one line at equal width, and the round-to buttons move to the next line instead of being squeezed empty.
+- The tab labels at the bottom stay on one line with a large system font: a label that does not fit shrinks instead of wrapping ("Medicine / s").
+
 ## [0.1.0] - 2026-12-02
 
 ### Added
