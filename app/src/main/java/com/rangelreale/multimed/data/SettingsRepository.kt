@@ -125,6 +125,25 @@ class SettingsRepository(private val context: Context) {
         }
     }
 
+    /**
+     * Restores a backup's settings and recent durations in one edit, and forgets every alert state
+     * (snooze, stop for today, last alert): it belonged to the replaced medicines.
+     */
+    suspend fun restore(settings: GlobalSettings, recentIntervals: Map<Long, List<Int>>) {
+        context.dataStore.edit { prefs ->
+            prefs[Keys.preAlertMinutes] = settings.preAlertMinutes
+            prefs[Keys.repeatMinutes] = settings.repeatMinutes
+            prefs[Keys.keepRinging] = settings.keepRinging
+            if (settings.alarmSound == null) prefs.remove(Keys.alarmSound) else prefs[Keys.alarmSound] = settings.alarmSound
+            prefs[Keys.vibrate] = settings.vibrate
+            prefs[Keys.raiseVolume] = settings.raiseVolume
+            prefs[Keys.earlyWindowMinutes] = settings.earlyWindowMinutes
+            prefs[Keys.groupWindowMinutes] = settings.groupWindowMinutes
+            prefs.remove(Keys.alertStates)
+            prefs[Keys.recentIntervals] = RecentIntervals.encode(recentIntervals)
+        }
+    }
+
     /** Forgets the alert state of a medicine (deleted, or deactivated). */
     suspend fun clearAlertState(medicineId: Long) {
         updateAlertState(medicineId) { MedicineAlertState() }
