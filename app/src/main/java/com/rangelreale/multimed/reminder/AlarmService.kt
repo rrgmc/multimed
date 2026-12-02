@@ -24,6 +24,7 @@ import androidx.core.net.toUri
 import com.rangelreale.multimed.AlarmActivity
 import com.rangelreale.multimed.appContainer
 import com.rangelreale.multimed.data.AlertSettings
+import com.rangelreale.multimed.i18n.AppLocales
 import kotlin.math.ceil
 
 /**
@@ -47,6 +48,10 @@ class AlarmService : Service() {
     }
 
     override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
 
     override fun onCreate() {
         super.onCreate()

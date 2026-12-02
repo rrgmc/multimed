@@ -1,5 +1,8 @@
 package com.rangelreale.multimed.ui.settings
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,6 +20,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +33,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.GlobalSettings
+import com.rangelreale.multimed.i18n.AppLanguage
+import com.rangelreale.multimed.i18n.AppLocales
+import com.rangelreale.multimed.ui.ChoiceDialog
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.rememberAlarmSoundPicker
 import com.rangelreale.multimed.ui.soundTitle
@@ -135,7 +146,52 @@ fun SettingsScreen(
             onFix = { context.fixDndOverride() },
             hint = stringResource(R.string.perm_dnd_hint),
         )
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle(stringResource(R.string.section_language))
+        LanguageRow()
     }
+}
+
+/** The app's language: the phone's, or one of the app's own (see [AppLocales]). */
+@Composable
+private fun LanguageRow() {
+    val context = LocalContext.current
+    // Read again whenever the screen is recreated, which every language change does.
+    val current = remember(context) { AppLocales.current(context) }
+    var picking by rememberSaveable { mutableStateOf(false) }
+    val options = AppLanguage.entries
+    val names = options.map { stringResource(it.label()) }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.app_language)) },
+        supportingContent = { Text(names[options.indexOf(current)]) },
+        modifier = Modifier.clickable { picking = true },
+    )
+    if (picking) {
+        ChoiceDialog(
+            title = stringResource(R.string.app_language),
+            options = names,
+            selected = options.indexOf(current),
+            onDismiss = { picking = false },
+            onSelect = {
+                picking = false
+                val chosen = options[it]
+                if (chosen != current) context.findActivity()?.let { activity -> AppLocales.set(activity, chosen) }
+            },
+        )
+    }
+}
+
+private fun AppLanguage.label(): Int = when (this) {
+    AppLanguage.SYSTEM -> R.string.language_system
+    AppLanguage.ENGLISH -> R.string.language_english
+    AppLanguage.PORTUGUESE_BRAZIL -> R.string.language_portuguese_brazil
+}
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
 }
 
 @Composable

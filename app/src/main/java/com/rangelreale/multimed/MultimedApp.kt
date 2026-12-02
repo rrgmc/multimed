@@ -7,6 +7,7 @@ import com.rangelreale.multimed.data.DoseEventDao
 import com.rangelreale.multimed.data.MedicineDao
 import com.rangelreale.multimed.data.ScheduleRuleDao
 import com.rangelreale.multimed.data.SettingsRepository
+import com.rangelreale.multimed.i18n.AppLocales
 import com.rangelreale.multimed.reminder.AlarmScheduler
 import com.rangelreale.multimed.reminder.AndroidAlerts
 import com.rangelreale.multimed.reminder.Notifications
@@ -47,8 +48,13 @@ class MultimedApp : Application() {
     lateinit var container: AppContainer
         private set
 
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocales.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
+        AppLocales.migrate(this)
         container = AppContainer(this)
         container.notifications.createChannels()
     }

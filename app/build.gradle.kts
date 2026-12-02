@@ -71,6 +71,10 @@ android {
         // libraries' other translations so the whole UI shares one language.
         localeFilters += listOf("en", "pt-rBR")
     }
+    bundle {
+        // The in-app language picker needs every language installed, not only the phone's.
+        language { enableSplit = false }
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }

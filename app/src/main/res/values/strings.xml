@@ -122,6 +122,12 @@
     <string name="perm_granted">Allowed</string>
     <string name="perm_missing">Not allowed</string>
     <string name="grant">Allow</string>
+    <string name="section_language">Language</string>
+    <string name="app_language">App language</string>
+    <string name="language_system">Phone\'s language</string>
+    <!-- Each language in its own words, the same in every translation. -->
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_portuguese_brazil" translatable="false">Português (Brasil)</string>
 
     <!-- Take a dose -->
     <string name="log_dose_title">Log a dose</string>
