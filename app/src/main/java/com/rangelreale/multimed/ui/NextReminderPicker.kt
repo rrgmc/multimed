@@ -103,18 +103,27 @@ fun NextReminderPicker(
         }
 
         if (!state.useTime) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                FilledTonalButton(onClick = { state.minutes = NextReminderMath.step(state.minutes, -1) }) {
-                    Text(stringResource(R.string.step_minus_15))
+            // Equal-width buttons with one-line labels, so a large font never makes them wrap or grow.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(
+                    onClick = { state.minutes = NextReminderMath.step(state.minutes, -1) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    FitText(stringResource(R.string.step_minus_15))
                 }
                 Text(
                     Countdown.formatMinutes(state.minutes),
                     style = MaterialTheme.typography.headlineMedium,
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.widthIn(min = 120.dp),
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.widthIn(min = 96.dp),
                 )
-                FilledTonalButton(onClick = { state.minutes = NextReminderMath.step(state.minutes, 1) }) {
-                    Text(stringResource(R.string.step_plus_15))
+                FilledTonalButton(
+                    onClick = { state.minutes = NextReminderMath.step(state.minutes, 1) },
+                    modifier = Modifier.weight(1f),
+                ) {
+                    FitText(stringResource(R.string.step_plus_15))
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -149,15 +158,23 @@ fun NextReminderPicker(
             val rounded = NextReminderMath.roundChoices(due, now, zone)
             if (rounded.isNotEmpty()) {
                 // Rounding switches to the clock time so the reminder lands exactly on :00 / :30.
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.round_to), style = MaterialTheme.typography.bodyMedium)
+                // FlowRow: with a large font the buttons move to the next line instead of being squeezed.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        stringResource(R.string.round_to),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.align(Alignment.CenterVertically),
+                    )
                     rounded.forEach { time ->
                         OutlinedButton(onClick = {
                             state.at = time.toLocalTime(zone)
                             state.useTime = true
                         }) {
                             val arrow = if (time < due) R.string.round_down else R.string.round_up
-                            Text(stringResource(arrow, formatTime(context, time)))
+                            Text(stringResource(arrow, formatTime(context, time)), maxLines = 1, softWrap = false)
                         }
                     }
                 }
