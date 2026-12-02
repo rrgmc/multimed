@@ -155,8 +155,12 @@ data: multimed starts fresh and tdtt stays a separate app.
 
 ## Rollout
 
-New repository; first version is a sideloaded APK signed with a committed debug keystore
-so updates keep data (as in tdtt).
+New repository; the app ships as a sideloaded APK. Every APK, local or CI, is signed with the
+owner's personal release key, so each build installs over the previous one keeping data. The
+key and its password stay out of the repository: local builds read them from the path in
+`CLAUDE.local.md` (gitignored), the release workflow (`.github/workflows/release.yml`, on
+`v*` tags) from the `ANDROID_*` secrets of the GitHub environment `release`. No keystore is
+committed.
 
 - `.github/personal-rules.yml` with `stage: early`: work on feature branches, merged locally.
 - CI: one `workflow_dispatch`-only workflow that runs unit tests and builds the release APK
@@ -184,6 +188,7 @@ so updates keep data (as in tdtt).
 - AfterDose matches tdtt feature for feature so multimed can replace tdtt (asked 2026-12-01)
 - Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01)
 - Repository at stage early, on-demand CI APK build (asked 2026-12-01)
+- Sign every APK with the owner's personal release key, never a committed debug keystore (key stays private; asked 2026-12-01)
 
 ## Original request
 
