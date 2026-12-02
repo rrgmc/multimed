@@ -1,9 +1,16 @@
 package com.rangelreale.multimed
 
+import android.Manifest
+import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -18,21 +25,30 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rangelreale.multimed.reminder.AlarmService
 import com.rangelreale.multimed.ui.home.HomeScreen
 import com.rangelreale.multimed.ui.medicines.MedicineEditorScreen
 import com.rangelreale.multimed.ui.medicines.MedicinesScreen
 import com.rangelreale.multimed.ui.medicines.MedicinesViewModel
+import com.rangelreale.multimed.ui.settings.SettingsScreen
+import com.rangelreale.multimed.ui.settings.SettingsViewModel
+import com.rangelreale.multimed.ui.settings.openNotificationSettings
+import com.rangelreale.multimed.ui.settings.permissionStatus
 import com.rangelreale.multimed.ui.theme.MultimedTheme
+import kotlinx.coroutines.launch
 
 enum class Tab(val label: Int, val icon: ImageVector) {
     Home(R.string.tab_home, Icons.Filled.Home),
@@ -43,17 +59,94 @@ enum class Tab(val label: Int, val icon: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
+    /** A medicine to open the take flow for (the alarm notification's Take), until handled. */
+    private var takeRequest by mutableStateOf<Long?>(null)
+    private var silenceOnResume = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { MultimedTheme { MainScreen() } }
+        if (savedInstanceState == null) handleIntent(intent)
+        // Restores the alarm if it was lost (e.g. after a force stop) and refreshes the warnings.
+        lifecycleScope.launch { appContainer.controller.reschedule() }
+        setContent {
+            MultimedTheme {
+                MainScreen(takeRequest = takeRequest, onTakeRequestHandled = { takeRequest = null })
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (silenceOnResume) {
+            silenceOnResume = false
+            // The take flow is open: stop the sound. The dose stays due and the alarm rings again
+            // after the repeat interval if nothing is logged.
+            if (AlarmService.isRunning) {
+                try {
+                    startService(AlarmService.silenceIntent(this))
+                } catch (e: IllegalStateException) {
+                    Log.w(TAG, "Could not silence the alarm", e)
+                }
+            }
+        }
+    }
+
+    private fun handleIntent(intent: Intent) {
+        val id = intent.getLongExtra(EXTRA_TAKE_MEDICINE_ID, 0L).takeIf { it > 0 } ?: return
+        takeRequest = id
+        silenceOnResume = true
+    }
+
+    companion object {
+        private const val TAG = "MainActivity"
+        private const val EXTRA_TAKE_MEDICINE_ID = "take_medicine_id"
+
+        /** Opens Home with the take flow for [medicineId]. */
+        fun takeIntent(context: Context, medicineId: Long): Intent = Intent(context, MainActivity::class.java)
+            .putExtra(EXTRA_TAKE_MEDICINE_ID, medicineId)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }
 
 @Composable
-fun MainScreen(medicinesViewModel: MedicinesViewModel = viewModel()) {
+fun MainScreen(
+    takeRequest: Long? = null,
+    onTakeRequestHandled: () -> Unit = {},
+    medicinesViewModel: MedicinesViewModel = viewModel(),
+) {
+    val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val editor by medicinesViewModel.editor.collectAsStateWithLifecycle()
+
+    // Alarms need notifications: ask once on launch (Android stops asking after two refusals).
+    var askedNotifications by rememberSaveable { mutableStateOf(false) }
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    val fixNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        // Refused for good (or the app's notifications are off): the system settings can fix it.
+        if (!context.permissionStatus().notifications) context.openNotificationSettings()
+    }
+    LaunchedEffect(Unit) {
+        if (!askedNotifications && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !context.permissionStatus().notifications) {
+            askedNotifications = true
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
+    val requestNotifications = {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            fixNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            context.openNotificationSettings()
+        }
+    }
+    LaunchedEffect(takeRequest) {
+        if (takeRequest != null) tab = Tab.Home
+    }
 
     // The medicine editor covers the whole screen, tabs included.
     editor?.let { state ->
@@ -82,7 +175,13 @@ fun MainScreen(medicinesViewModel: MedicinesViewModel = viewModel()) {
     ) { padding ->
         val modifier = Modifier.fillMaxSize().padding(padding)
         when (tab) {
-            Tab.Home -> HomeScreen(onOpenMedicines = { tab = Tab.Medicines }, modifier = modifier)
+            Tab.Home -> HomeScreen(
+                onOpenMedicines = { tab = Tab.Medicines },
+                onOpenSettings = { tab = Tab.Settings },
+                takeRequest = takeRequest,
+                onTakeRequestHandled = onTakeRequestHandled,
+                modifier = modifier,
+            )
             Tab.Medicines -> {
                 val medicines by medicinesViewModel.medicines.collectAsStateWithLifecycle()
                 MedicinesScreen(
@@ -94,7 +193,12 @@ fun MainScreen(medicinesViewModel: MedicinesViewModel = viewModel()) {
                     modifier = modifier,
                 )
             }
-            Tab.History, Tab.Settings -> Box(modifier, contentAlignment = Alignment.Center) {
+            Tab.Settings -> {
+                val settingsViewModel: SettingsViewModel = viewModel()
+                val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+                settings?.let { SettingsScreen(it, settingsViewModel, onRequestNotifications = requestNotifications, modifier = modifier) }
+            }
+            Tab.History -> Box(modifier, contentAlignment = Alignment.Center) {
                 Text(stringResource(R.string.coming_soon))
             }
         }

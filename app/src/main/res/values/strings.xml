@@ -38,6 +38,71 @@
     <string name="due_yesterday">Yesterday %1$s</string>
     <string name="due_on_day">%1$s %2$s</string>
 
+    <!-- Home: alarms -->
+    <string name="snooze">Snooze</string>
+    <plurals name="snooze_for_minutes">
+        <item quantity="one">Snooze %d minute</item>
+        <item quantity="other">Snooze %d minutes</item>
+    </plurals>
+    <string name="snoozed_until">Snoozed until %1$s</string>
+    <string name="permissions_warning">Some permissions are missing: reminders may not ring on time.</string>
+    <string name="fix">Fix</string>
+
+    <!-- Alarm -->
+    <string name="channel_alarm">Dose alarms</string>
+    <string name="channel_alarm_fallback">Dose alarms (backup)</string>
+    <string name="channel_alarm_description">Alarm when it is time to take a medicine</string>
+    <string name="channel_setup">Setup warnings</string>
+    <string name="setup_full_screen_title">Full-screen alarm is off</string>
+    <string name="setup_full_screen_text">Android turned off the full-screen alarm permission. Tap to turn it back on, or allow Display over other apps in MultiMed settings so it keeps working.</string>
+    <string name="setup_exact_title">Exact alarms are off</string>
+    <string name="setup_exact_text">Medicine alarms may ring late. Tap to allow alarms and reminders.</string>
+    <string name="alarm_title_one">Time for %1$s</string>
+    <plurals name="alarm_title_many">
+        <item quantity="one">Time for %d medicine</item>
+        <item quantity="other">Time for %d medicines</item>
+    </plurals>
+    <string name="action_snooze_minutes">Snooze %1$d min</string>
+    <string name="take_all">Take all</string>
+    <string name="snooze_all">Snooze all</string>
+    <string name="minutes_short">%1$d min</string>
+
+    <!-- Settings -->
+    <string name="section_alarms">Alarms</string>
+    <string name="settings_defaults_hint">Defaults for every medicine; a medicine can override them.</string>
+    <string name="repeat_every">Repeat if ignored every</string>
+    <string name="keep_ringing">Keep ringing</string>
+    <string name="keep_ringing_hint">Loop the alarm sound until you respond; otherwise each ring lasts a minute</string>
+    <string name="alarm_sound">Alarm sound</string>
+    <string name="default_sound">Default alarm sound</string>
+    <string name="vibrate">Vibrate</string>
+    <string name="raise_volume">Make sure it is audible</string>
+    <string name="raise_volume_hint">Raise the alarm volume to at least 60% while ringing, then restore it</string>
+    <string name="pre_alert">Heads-up before a dose</string>
+    <string name="pre_alert_hint">Silent lock-screen banner with a countdown</string>
+    <string name="early_window">Early dose window</string>
+    <string name="early_window_hint">A dose taken this long before its time counts for it</string>
+    <string name="group_window">Ring together within</string>
+    <string name="group_window_hint">Doses due this close to each other ring as one alarm</string>
+    <string name="off">Off</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="section_permissions">Permissions</string>
+    <string name="perm_notifications">Notifications</string>
+    <string name="perm_exact_alarms">Exact alarms</string>
+    <string name="perm_full_screen">Full-screen alarm</string>
+    <string name="perm_full_screen_covered">Not needed: Display over other apps opens the alarm screen</string>
+    <string name="perm_full_screen_hint">Android may turn this off after app updates</string>
+    <string name="perm_overlay">Display over other apps</string>
+    <string name="perm_overlay_hint">Backup that opens the alarm screen even when the full-screen permission is off. Recommended.</string>
+    <string name="perm_battery">Unrestricted battery</string>
+    <string name="perm_battery_hint">Keeps the phone from delaying the app in the background</string>
+    <string name="perm_dnd">Override Do Not Disturb</string>
+    <string name="perm_dnd_hint">Alarm sounds usually play in Do Not Disturb already; allow Do Not Disturb access so the alarm notification and screen show too</string>
+    <string name="perm_granted">Allowed</string>
+    <string name="perm_missing">Not allowed</string>
+    <string name="grant">Allow</string>
+
     <!-- Take a dose -->
     <string name="log_dose_title">Log a dose</string>
     <string name="log_dose">Log dose</string>

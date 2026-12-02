@@ -39,17 +39,48 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
 - `reminder/ScheduleLogic`: the pure scheduling engine (no Android, no clock; every function
   takes `now` and a `ZoneId`). Occurrences are derived on demand, never stored. It answers
   pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
-  the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the next heads-up
-  (`nextHeadsUp`) and course end (`shouldDeactivate`). Keep logic here, tested on the JVM.
+  the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the doses ringing now
+  (`ringing`: the alarm's group), the next heads-up (`nextHeadsUp`) and course end
+  (`shouldDeactivate`). Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
-  `skipDose`, `saveMedicine`, `setActive`, `deleteMedicine`, `refresh`), one mutex, each
-  ending in `applyLocked()` (empty until M3 schedules alarms there).
+  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `onAlarmFired`, `reschedule`, `refresh`,
+  `updateSettings`, medicine edits), one mutex, each ending in `applyLocked()`. Android side
+  effects go through the `AlertEffects` interface (`AndroidAlerts` on the device, `FakeAlerts`
+  in tests); its `scheduleHeadsUp` (M5) and `refreshWidget` (M7) are the empty hooks.
 - `ui/`: Compose screens with `StateFlow` view models (`AndroidViewModel`, dependencies from
   `appContainer`). `ui/home` (Home list, Take dose sheet), `ui/medicines` (list, editor, rule
   dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
-  `RuleSummary` the one-line rule text), `Countdown` the pure "in 1h 23m" formatting.
+  `RuleSummary` the one-line rule text), `ui/alarm` (alarm screen state), `ui/settings`
+  (alert defaults, `Permissions`), `Countdown` the pure "in 1h 23m" formatting.
   Pure parts are unit-tested; keep them free of Compose.
-- `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs, settings and controller.
+- `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs, settings, `AlarmScheduler`,
+  `Notifications` and the controller; it creates the notification channels at start.
+
+Alarm pipeline (copied from tdtt; keep its hard-won details):
+
+- `applyLocked()` schedules one exact `AlarmManager.setAlarmClock` alarm (`AlarmScheduler`) for
+  the earliest trigger over all medicines (due, snooze end, or repeat while ignored, from
+  `lastAlertAt` + `repeatMinutes`), updates the alarm notification when its group shrinks and
+  dismisses it when nothing rings. `AlarmReceiver` → `onAlarmFired()` ignores stale alarms,
+  stores `lastAlertAt` for the whole group (so a dose rung early with its group does not ring
+  again at its own time) and starts `AlarmService` with the group and its strongest settings
+  (`combineAlerts`: keep ringing if any, shortest repeat, first medicine's sound).
+- `AlarmService` is a `mediaPlayback` foreground service ringing on the alarm stream with audio
+  focus, `USAGE_ALARM` vibration and the optional volume boost; "keep ringing" loops until
+  answered, otherwise it rings one minute and the repeat alarm starts it again. Its notification
+  uses a silent channel; `Notifications.ring` falls back to a sounding channel if the service
+  cannot start. Channel settings are immutable once created: use a new channel id to change
+  them. With Do Not Disturb access (`ACCESS_NOTIFICATION_POLICY`), `createChannels()` (re-run on
+  resume) keeps Override Do Not Disturb on the alarm channels.
+- `AlarmActivity` (over the lock screen) lists `ScheduleLogic.ringing` and finishes itself once
+  it is empty. Android 14+ revokes `USE_FULL_SCREEN_INTENT` for sideloaded apps (notably on
+  updates), so `AlarmService` also starts `AlarmActivity` directly when "Display over other
+  apps" is granted, and `Notifications.updateSetupWarnings()` posts a fix-it notification when
+  neither works (and when exact alarms are not allowed).
+- `RescheduleReceiver` calls `reschedule()` on boot, app update, time set, time-zone change and
+  exact-alarm permission grant; `MainActivity` does too when it starts (a force stop clears
+  alarms). Never start the ringing service from these: an overdue dose gets an alarm in the
+  past, which fires at once with the alarm's background-start exemption.
 
 Every state change (take, skip, snooze, stop for today, alarm fired, reschedule, recording
 missed doses, deactivating an ended course) goes through `ReminderController`, which asks

@@ -7,6 +7,9 @@ import com.rangelreale.multimed.data.DoseEventDao
 import com.rangelreale.multimed.data.MedicineDao
 import com.rangelreale.multimed.data.ScheduleRuleDao
 import com.rangelreale.multimed.data.SettingsRepository
+import com.rangelreale.multimed.reminder.AlarmScheduler
+import com.rangelreale.multimed.reminder.AndroidAlerts
+import com.rangelreale.multimed.reminder.Notifications
 import com.rangelreale.multimed.reminder.ReminderController
 
 /** Manual dependency injection: one instance of each service, reached through [appContainer]. */
@@ -16,10 +19,12 @@ class AppContainer(private val context: Context) {
     val scheduleRuleDao: ScheduleRuleDao get() = database.scheduleRuleDao()
     val doseEventDao: DoseEventDao get() = database.doseEventDao()
     val settings: SettingsRepository by lazy { SettingsRepository(context) }
+    val scheduler: AlarmScheduler by lazy { AlarmScheduler(context) }
+    val notifications: Notifications by lazy { Notifications(context) }
 
-    /** The single entry point for every state change (take, skip, medicine edits, ...). */
+    /** The single entry point for every state change (take, skip, snooze, alarm fired, ...). */
     val controller: ReminderController by lazy {
-        ReminderController(medicineDao, scheduleRuleDao, doseEventDao, settings)
+        ReminderController(medicineDao, scheduleRuleDao, doseEventDao, settings, AndroidAlerts(scheduler, notifications))
     }
 }
 
@@ -30,6 +35,7 @@ class MultimedApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.notifications.createChannels()
     }
 }
 
