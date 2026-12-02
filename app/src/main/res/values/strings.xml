@@ -28,6 +28,13 @@
     <string name="section_upcoming">Coming up</string>
     <string name="section_not_scheduled">No dose scheduled</string>
     <string name="not_scheduled_hint">Log a dose with Take now to start the reminders.</string>
+    <string name="section_stopped">Stopped for today</string>
+    <string name="stop_for_today">Stop for today</string>
+    <string name="resume">Resume</string>
+    <string name="effect_ends_at">Effect ends at %1$s</string>
+    <string name="effect_ended_ago">Ended %1$s ago</string>
+    <string name="stopped_until_next_dose">Until the next dose is logged</string>
+    <string name="resumes_at">Resumes %1$s</string>
     <string name="take_now">Take now</string>
     <string name="take">Take</string>
     <string name="skip">Skip</string>
@@ -109,6 +116,18 @@
     <string name="taken_at">Taken at %1$s</string>
     <string name="taken_at_title">Taken at</string>
     <string name="next_dose_at">Next dose at %1$s (in %2$s)</string>
+    <string name="next_dose_at_past">Next dose at %1$s (already past)</string>
+    <string name="next_reminder">Next dose</string>
+    <string name="next_reminder_at">Next dose at</string>
+    <string name="mode_duration">After</string>
+    <string name="mode_at_time">At a time</string>
+    <string name="step_minus_15">−15m</string>
+    <string name="step_plus_15">+15m</string>
+    <string name="round_to">Round to</string>
+    <string name="round_down">↓ %1$s</string>
+    <string name="round_up">↑ %1$s</string>
+    <string name="edit_next_reminder">Edit next reminder</string>
+    <string name="last_taken_at">Last dose taken at %1$s</string>
     <string name="dose_logged">%1$s logged</string>
     <string name="dose_logged_course_ended">%1$s logged. The course is complete.</string>
 

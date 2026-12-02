@@ -34,18 +34,21 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.ui.ColorDot
-import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.NextReminderMath
+import com.rangelreale.multimed.ui.NextReminderPicker
 import com.rangelreale.multimed.ui.TimePickerDialog
 import com.rangelreale.multimed.ui.formatTime
+import com.rangelreale.multimed.ui.rememberNextReminderState
+import com.rangelreale.multimed.ui.rememberNow
 import com.rangelreale.multimed.ui.toLocalTime
-import java.time.LocalDate
 import java.time.ZoneId
 
 /**
  * Bottom sheet to log a dose: which medicine (fixed when [initialMedicineId] comes from an
- * overdue row) and when it was taken (default now). AfterDose medicines show the next dose,
- * their rule's default interval after the dose.
+ * overdue row, the notification or the alarm screen) and when it was taken (default now). An
+ * AfterDose medicine also chooses its next dose with tdtt's [NextReminderPicker].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,14 +56,18 @@ fun TakeDoseSheet(
     choices: List<TakeChoice>,
     initialMedicineId: Long?,
     onDismiss: () -> Unit,
-    onConfirm: (Medicine, takenAt: Long) -> Unit,
+    onConfirm: (Medicine, takenAt: Long, next: NextDose?) -> Unit,
 ) {
     val context = LocalContext.current
+    val now = rememberNow()
     var selectedId by rememberSaveable { mutableStateOf(initialMedicineId ?: choices.singleOrNull()?.medicine?.id) }
     var takenAt by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
     var takenAtEdited by rememberSaveable { mutableStateOf(false) }
     var pickTakenAt by remember { mutableStateOf(false) }
     val selected = choices.firstOrNull { it.medicine.id == selectedId }
+    // Not edited: taken now, whenever the sheet is confirmed.
+    val effectiveTakenAt = if (takenAtEdited) takenAt else now
+    val next = rememberNextReminderState(selectedId, selected?.defaultMinutes ?: 0)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -84,21 +91,18 @@ fun TakeDoseSheet(
                 )
                 TextButton(onClick = { pickTakenAt = true }) { Text(stringResource(R.string.change)) }
             }
-            selected?.afterDoseMinutes?.let { minutes ->
-                val now = System.currentTimeMillis()
-                val next = (if (takenAtEdited) takenAt else now) + minutes * Countdown.MINUTE_MS
-                Text(
-                    stringResource(
-                        R.string.next_dose_at,
-                        formatTime(context, next),
-                        Countdown.formatRemaining(next - now),
-                    ),
-                    color = MaterialTheme.colorScheme.primary,
-                )
+            if (selected?.afterDose == true) {
+                HorizontalDivider()
+                Text(stringResource(R.string.next_reminder), style = MaterialTheme.typography.titleMedium)
+                NextReminderPicker(next, selected.quickChoices, effectiveTakenAt, now)
             }
             Button(
-                onClick = { selected?.let { onConfirm(it.medicine, if (takenAtEdited) takenAt else System.currentTimeMillis()) } },
-                enabled = selected != null,
+                onClick = {
+                    val choice = selected ?: return@Button
+                    val at = if (takenAtEdited) takenAt else System.currentTimeMillis()
+                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null)
+                },
+                enabled = selected != null && (!selected.afterDose || next.toNextDose() != null),
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(R.string.log_dose)) }
         }
@@ -107,15 +111,10 @@ fun TakeDoseSheet(
     if (pickTakenAt) {
         TimePickerDialog(
             title = stringResource(R.string.taken_at_title),
-            initial = takenAt.toLocalTime(),
+            initial = effectiveTakenAt.toLocalTime(),
             onDismiss = { pickTakenAt = false },
             onConfirm = { time ->
-                val zone = ZoneId.systemDefault()
-                val now = System.currentTimeMillis()
-                var candidate = LocalDate.now(zone).atTime(time).atZone(zone)
-                // A time later than now means it was taken yesterday.
-                if (candidate.toInstant().toEpochMilli() > now) candidate = candidate.minusDays(1)
-                takenAt = candidate.toInstant().toEpochMilli()
+                takenAt = NextReminderMath.takenAtFromClock(time, System.currentTimeMillis(), ZoneId.systemDefault())
                 takenAtEdited = true
                 pickTakenAt = false
             },
