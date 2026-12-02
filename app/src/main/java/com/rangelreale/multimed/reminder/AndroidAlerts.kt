@@ -18,8 +18,14 @@ class AndroidAlerts(
     override fun updateSetupWarnings() = notifications.updateSetupWarnings(scheduler.canScheduleExact())
 
     override fun scheduleHeadsUp(plan: HeadsUpPlan?) {
-        // M5: schedule an exact wakeup alarm at plan.showAt for the heads-up banner (cancel when null).
+        if (plan == null) scheduler.cancelHeadsUp() else scheduler.scheduleHeadsUp(plan.showAt)
     }
+
+    override fun showHeadsUp(applicable: HeadsUpBanner, newIds: Set<Long>) = notifications.showHeadsUp(applicable, newIds)
+
+    override fun updateHeadsUp(applicable: HeadsUpBanner?) = notifications.updateHeadsUp(applicable)
+
+    override fun hideHeadsUp() = notifications.cancelHeadsUp()
 
     override fun refreshWidget() {
         // M7: refresh the home-screen widget.

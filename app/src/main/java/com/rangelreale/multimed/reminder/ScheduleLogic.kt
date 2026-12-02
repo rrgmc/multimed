@@ -432,12 +432,31 @@ object ScheduleLogic {
     }
 
     /**
-     * The next heads-up banner over all medicines, for each medicine's next dose, grouped like
-     * alarms: every banner due at most [groupWindowMinutes] after the earliest shows with it.
+     * The due time [input]'s heads-up banner is about, or null if it has none: its next dose,
+     * unless heads-up is off for it, the dose is already due, it was snoozed while ringing early
+     * with its group, or it already rang early with its group (the alarm took over).
+     */
+    fun headsUpTarget(input: MedicineInput, status: MedicineStatus, now: Long, groupWindowMinutes: Int): Long? {
+        if (!input.medicine.active || input.alert.preAlertMinutes <= 0) return null
+        val next = status.nextDueAt?.takeIf { it > now } ?: return null
+        // Without a pending dose, a snooze belongs to the next dose (rung early with its group).
+        if (status.pendingDueAt == null && status.snoozedUntil != null) return null
+        val window = groupWindowMinutes.coerceAtLeast(0) * MINUTE_MS
+        val lastAlertAt = input.alertState.lastAlertAt
+        if (lastAlertAt != null && lastAlertAt >= next - window) return null
+        return next
+    }
+
+    /**
+     * The next heads-up banner over all medicines, for each medicine's next dose (with its own
+     * resolved `preAlertMinutes`), grouped like alarms: every banner due at most
+     * [groupWindowMinutes] after the earliest shows with it. Each due time gets one banner
+     * (`preAlertShownFor`).
      */
     fun nextHeadsUp(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWindowMinutes: Int): HeadsUpPlan? {
         val candidates = inputs.filter { it.medicine.active }.mapNotNull { input ->
-            val next = evaluate(input, now, zone).nextDueAt ?: return@mapNotNull null
+            val status = evaluate(input, now, zone)
+            val next = headsUpTarget(input, status, now, groupWindowMinutes) ?: return@mapNotNull null
             val at = computePreAlert(next, input.alert.preAlertMinutes, input.alertState.preAlertShownFor, now)
                 ?: return@mapNotNull null
             DueDose(input.medicine.id, next) to at
@@ -449,6 +468,17 @@ object ScheduleLogic {
             .sortedWith(compareBy({ it.dueAt }, { it.medicineId }))
         return HeadsUpPlan(earliest, group)
     }
+
+    /**
+     * The doses a heads-up banner was shown for and still applies to: the medicine's next dose
+     * is still the one it was shown for ([headsUpTarget]). A banner for anything else is removed
+     * (dose logged or skipped, snoozed, stopped, or the dose became due and the alarm took over).
+     */
+    fun headsUpShown(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWindowMinutes: Int): List<DueDose> =
+        inputs.filter { it.medicine.active && it.alertState.preAlertShownFor != null }.mapNotNull { input ->
+            val target = headsUpTarget(input, evaluate(input, now, zone), now, groupWindowMinutes)
+            if (target != null && target == input.alertState.preAlertShownFor) DueDose(input.medicine.id, target) else null
+        }.sortedWith(compareBy({ it.dueAt }, { it.medicineId }))
 
     /**
      * The logged dose whose [DoseEvent.nextDueAt] plans an AfterDose medicine's next dose (the

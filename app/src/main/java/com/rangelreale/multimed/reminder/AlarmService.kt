@@ -85,7 +85,14 @@ class AlarmService : Service() {
         }
 
         silence()
-        startRinging(alarm.alert)
+        val alert = alarm.alert
+        Log.i(
+            TAG,
+            "Ringing ${alarm.doses.map { it.medicineId }}: sound=${alert.alarmSound ?: "system default"}, " +
+                "keepRinging=${alert.keepRinging}, vibrate=${alert.vibrate}, raiseVolume=${alert.raiseVolume}, " +
+                "repeat=${alert.repeatMinutes}",
+        )
+        startRinging(alert)
         handler.removeCallbacks(stopRinging)
         if (!alarm.alert.keepRinging) handler.postDelayed(stopRinging, RING_MILLIS)
         return START_NOT_STICKY
@@ -127,7 +134,10 @@ class AlarmService : Service() {
         )
         for (uri in candidates) {
             player = play(uri)
-            if (player != null) break
+            if (player != null) {
+                Log.i(TAG, "Playing $uri")
+                break
+            }
         }
 
         if (alert.vibrate) {

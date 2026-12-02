@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.RingtoneManager
 import android.os.Build
+import android.os.Bundle
 import android.provider.Settings
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -63,7 +64,18 @@ class Notifications(private val context: Context) {
             context.getString(R.string.channel_setup),
             NotificationManager.IMPORTANCE_HIGH,
         )
-        manager.createNotificationChannels(listOf(alarm, fallback, setup))
+        // The heads-up banner: peeks and shows on the lock screen, without sound or vibration.
+        val headsUp = NotificationChannel(
+            CHANNEL_HEADS_UP,
+            context.getString(R.string.channel_heads_up),
+            NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            description = context.getString(R.string.channel_heads_up_description)
+            setSound(null, null)
+            enableVibration(false)
+            lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+        }
+        manager.createNotificationChannels(listOf(alarm, fallback, setup, headsUp))
     }
 
     fun canPostNotifications(): Boolean {
@@ -219,6 +231,95 @@ class Notifications(private val context: Context) {
             .build()
     }
 
+    /** The medicines of the heads-up banner showing now (empty when none is). */
+    private fun visibleHeadsUpIds(): Set<Long> = manager.activeNotifications
+        .firstOrNull { it.id == ID_HEADS_UP }
+        ?.notification?.extras?.getLongArray(EXTRA_HEADS_UP_IDS)
+        ?.toSet()
+        .orEmpty()
+
+    /** Posts the heads-up banner for the new doses plus those of a banner still showing. */
+    fun showHeadsUp(applicable: HeadsUpBanner, newIds: Set<Long>) {
+        if (!canPostNotifications()) return
+        val banner = HeadsUpBanner.merge(applicable, visibleHeadsUpIds(), newIds) ?: return
+        manager.notify(ID_HEADS_UP, buildHeadsUp(banner, onlyAlertOnce = false))
+    }
+
+    /** Shrinks a visible banner to the doses it still applies to, or removes it. */
+    fun updateHeadsUp(applicable: HeadsUpBanner?) {
+        val visible = visibleHeadsUpIds()
+        if (visible.isEmpty()) return
+        val banner = HeadsUpBanner.restrict(applicable, visible)
+        when {
+            banner == null -> cancelHeadsUp()
+            banner.medicineIds != visible && canPostNotifications() ->
+                manager.notify(ID_HEADS_UP, buildHeadsUp(banner, onlyAlertOnce = true))
+        }
+    }
+
+    fun cancelHeadsUp() {
+        manager.cancel(ID_HEADS_UP)
+    }
+
+    /**
+     * The heads-up banner (tdtt's pre-alert): silent, dismissible, public on the lock screen,
+     * counting down to the first due time and timing out then (the alarm takes over), with
+     * Take (that medicine's take sheet, or Home for a group) and Hide.
+     */
+    fun buildHeadsUp(banner: HeadsUpBanner, onlyAlertOnce: Boolean): Notification {
+        val now = System.currentTimeMillis()
+        val single = banner.doses.singleOrNull()
+        val take = PendingIntent.getActivity(
+            context,
+            REQUEST_HEADS_UP_TAKE,
+            if (single != null) {
+                MainActivity.takeIntent(context, single.medicineId, silenceAlarm = false)
+            } else {
+                MainActivity.homeIntent(context)
+            },
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val hide = PendingIntent.getBroadcast(
+            context,
+            REQUEST_HEADS_UP_HIDE,
+            Intent(context, ActionReceiver::class.java)
+                .setAction(ActionReceiver.ACTION_HIDE_HEADS_UP)
+                .putExtra(ActionReceiver.EXTRA_IDS, banner.doses.map { it.medicineId }.toLongArray())
+                .putExtra(ActionReceiver.EXTRA_DUE_TIMES, banner.doses.map { it.dueAt }.toLongArray()),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val time = formatTime(context, banner.dueAt)
+        val title = if (single != null) {
+            context.getString(R.string.heads_up_title_one, single.name, time)
+        } else {
+            context.resources.getQuantityString(R.plurals.heads_up_title_many, banner.doses.size, banner.doses.size, time)
+        }
+        val text = single?.doseText ?: banner.doses.joinToString(", ") { it.name }
+        val builder = NotificationCompat.Builder(context, CHANNEL_HEADS_UP)
+            .setSmallIcon(R.drawable.ic_stat_pill)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setWhen(banner.dueAt)
+            .setShowWhen(true)
+            .setUsesChronometer(true)
+            .setChronometerCountDown(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setSilent(true)
+            .setOnlyAlertOnce(onlyAlertOnce)
+            .setAutoCancel(true)
+            .setTimeoutAfter((banner.dueAt - now).coerceAtLeast(1))
+            .setContentIntent(take)
+            .addAction(0, context.getString(R.string.take), take)
+            .addAction(0, context.getString(R.string.hide), hide)
+            .addExtras(Bundle().apply { putLongArray(EXTRA_HEADS_UP_IDS, banner.doses.map { it.medicineId }.toLongArray()) })
+        if (single == null) {
+            builder.setStyle(NotificationCompat.InboxStyle().also { style -> banner.doses.forEach { style.addLine(line(it)) } })
+        }
+        return builder.build()
+    }
+
     /** "Name · 1 pill · 08:00". */
     private fun line(dose: RingingDose): String =
         listOf(dose.name, dose.doseText, formatTime(context, dose.dueAt)).filter { it.isNotBlank() }.joinToString(" · ")
@@ -237,11 +338,18 @@ class Notifications(private val context: Context) {
         const val CHANNEL_ALARM = "alarm"
         const val CHANNEL_FALLBACK = "alarm_fallback"
         const val CHANNEL_SETUP = "setup"
+        const val CHANNEL_HEADS_UP = "heads_up"
         const val ID_ALARM = 1
         const val ID_SETUP_SCREEN = 2
         const val ID_SETUP_EXACT = 3
+        const val ID_HEADS_UP = 4
+
+        /** The banner's medicine ids, so an update knows what is showing (even after a restart). */
+        const val EXTRA_HEADS_UP_IDS = "com.rangelreale.multimed.heads_up_ids"
         private const val REQUEST_FULL_SCREEN = 1
         private const val REQUEST_TAKE = 2
+        private const val REQUEST_HEADS_UP_TAKE = 3
+        private const val REQUEST_HEADS_UP_HIDE = 4
         private const val REQUEST_SNOOZE = 100
         private const val TAG = "Notifications"
     }

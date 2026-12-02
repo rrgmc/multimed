@@ -100,16 +100,25 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent) {
         val id = intent.getLongExtra(EXTRA_TAKE_MEDICINE_ID, 0L).takeIf { it > 0 } ?: return
         takeRequest = id
-        silenceOnResume = true
+        silenceOnResume = intent.getBooleanExtra(EXTRA_SILENCE_ALARM, true)
     }
 
     companion object {
         private const val TAG = "MainActivity"
         private const val EXTRA_TAKE_MEDICINE_ID = "take_medicine_id"
+        private const val EXTRA_SILENCE_ALARM = "silence_alarm"
 
-        /** Opens Home with the take flow for [medicineId]. */
-        fun takeIntent(context: Context, medicineId: Long): Intent = Intent(context, MainActivity::class.java)
-            .putExtra(EXTRA_TAKE_MEDICINE_ID, medicineId)
+        /**
+         * Opens Home with the take flow for [medicineId]. From the alarm, [silenceAlarm] stops the
+         * sound while the flow is open; the heads-up banner leaves a ringing alarm alone.
+         */
+        fun takeIntent(context: Context, medicineId: Long, silenceAlarm: Boolean = true): Intent =
+            homeIntent(context)
+                .putExtra(EXTRA_TAKE_MEDICINE_ID, medicineId)
+                .putExtra(EXTRA_SILENCE_ALARM, silenceAlarm)
+
+        /** Opens Home. */
+        fun homeIntent(context: Context): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
     }
 }
