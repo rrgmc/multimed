@@ -3,6 +3,9 @@ package com.rangelreale.multimed.ui.settings
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
@@ -20,6 +24,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.i18n.AppLanguage
@@ -39,8 +45,13 @@ import com.rangelreale.multimed.ui.ChoiceDialog
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.rememberAlarmSoundPicker
 import com.rangelreale.multimed.ui.soundTitle
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
-/** Global alert defaults (each medicine can override them) and the permissions alarms need. */
+/** Global alert defaults (each medicine can override them), the permissions alarms need, backup and language. */
 @Composable
 fun SettingsScreen(
     settings: GlobalSettings,
@@ -148,8 +159,71 @@ fun SettingsScreen(
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle(stringResource(R.string.section_backup))
+        BackupRows(viewModel)
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
         SectionTitle(stringResource(R.string.section_language))
         LanguageRow()
+    }
+}
+
+/**
+ * Export to and import from a JSON file through the system file picker. An import shows what the
+ * file holds and asks before it replaces everything.
+ */
+@Composable
+private fun BackupRows(viewModel: SettingsViewModel) {
+    val context = LocalContext.current
+    val pending by viewModel.pendingImport.collectAsStateWithLifecycle()
+    val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        uri?.let(viewModel::export)
+    }
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        uri?.let(viewModel::readImport)
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { message ->
+            val text = when (message) {
+                BackupMessage.EXPORTED -> R.string.backup_exported
+                BackupMessage.EXPORT_FAILED -> R.string.backup_export_failed
+                BackupMessage.IMPORTED -> R.string.backup_imported
+                BackupMessage.IMPORT_INVALID -> R.string.backup_import_invalid
+                BackupMessage.IMPORT_FAILED -> R.string.backup_import_failed
+            }
+            Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+        }
+    }
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.backup_export)) },
+        supportingContent = { Text(stringResource(R.string.backup_export_hint)) },
+        modifier = Modifier.clickable { exporter.launch("multimed-backup-${LocalDate.now()}.json") },
+    )
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.backup_import)) },
+        supportingContent = { Text(stringResource(R.string.backup_import_hint)) },
+        // Some file managers label .json files as text or binary.
+        modifier = Modifier.clickable { importer.launch(arrayOf("application/json", "text/*", "application/octet-stream")) },
+    )
+    pending?.let { backup ->
+        val exportedAt = Instant.ofEpochMilli(backup.exportedAt).atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT))
+        AlertDialog(
+            onDismissRequest = viewModel::cancelImport,
+            title = { Text(stringResource(R.string.backup_import_title)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.backup_import_summary, exportedAt, backup.medicines.size, backup.doses.size))
+                    Text(stringResource(R.string.backup_import_warning))
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = viewModel::confirmImport) {
+                    Text(stringResource(R.string.backup_import_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = viewModel::cancelImport) { Text(stringResource(R.string.cancel)) } },
+        )
     }
 }
 
