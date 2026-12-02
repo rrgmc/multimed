@@ -27,6 +27,27 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
 - `app/`: the Android app (`com.rangelreale.multimed`; Kotlin, Compose, minSdk 31,
   targetSdk 35). `MultimedApp` holds the `AppContainer` (manual DI, `context.appContainer`).
 
+## Architecture
+
+Packages under `app/src/main/java/com/rangelreale/multimed/`:
+
+- `data/`: Room (`AppDatabase`; `medicines`, `schedule_rules`, `dose_events` with their DAOs;
+  schema exported to `app/schemas`, add a migration for every version bump) and the DataStore
+  `SettingsRepository` (global `GlobalSettings` plus per-medicine `MedicineAlertState`:
+  snooze, stop for today, last alert, heads-up shown). `resolveAlertSettings` applies a
+  medicine's overrides (null column = use global).
+- `reminder/ScheduleLogic`: the pure scheduling engine (no Android, no clock; every function
+  takes `now` and a `ZoneId`). Occurrences are derived on demand, never stored. It answers
+  pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
+  the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the next heads-up
+  (`nextHeadsUp`) and course end (`shouldDeactivate`). Keep logic here, tested on the JVM.
+- `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs and settings.
+
+Every state change (take, skip, snooze, stop for today, alarm fired, reschedule, recording
+missed doses, deactivating an ended course) goes through one `ReminderController` (M3), which
+asks `ScheduleLogic` what to do and ends in `applyLocked()`. UI, receivers and the widget
+never write the database or the alert state directly.
+
 ## Rules
 
 - This is a medication reminder: alarm reliability beats everything else. Use the strongest
