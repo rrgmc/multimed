@@ -139,9 +139,9 @@ fun NextReminderPicker(
             val due = NextReminderMath.resolve(takenAt, next, now, zone)
             Text(
                 if (due > now) {
-                    stringResource(R.string.next_dose_at, formatDue(context, due, now), Countdown.formatRemaining(due - now))
+                    stringResource(R.string.next_dose_at, formatDueInSentence(context, due, now), Countdown.formatRemaining(due - now))
                 } else {
-                    stringResource(R.string.next_dose_at_past, formatDue(context, due, now))
+                    stringResource(R.string.next_dose_at_past, formatDueInSentence(context, due, now))
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (due > now) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,

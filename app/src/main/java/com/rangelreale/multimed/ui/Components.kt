@@ -64,6 +64,24 @@ fun formatDue(context: Context, dueAt: Long, now: Long, zone: ZoneId = ZoneId.sy
     }
 }
 
+/**
+ * A due time inside a sentence, after a verb: "at 08:00", "tomorrow at 08:00",
+ * "on Wed, Mar 4 at 08:00" (so "Resumes tomorrow at 3:35 AM" reads naturally).
+ */
+fun formatDueInSentence(context: Context, dueAt: Long, now: Long, zone: ZoneId = ZoneId.systemDefault()): String {
+    val time = formatTime(context, dueAt)
+    return when (Countdown.daysFromToday(dueAt, now, zone)) {
+        0L -> context.getString(R.string.due_at_today, time)
+        1L -> context.getString(R.string.due_at_tomorrow, time)
+        -1L -> context.getString(R.string.due_at_yesterday, time)
+        else -> {
+            val flags = DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or
+                DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_ABBREV_MONTH or DateUtils.FORMAT_NO_YEAR
+            context.getString(R.string.due_at_day, DateUtils.formatDateTime(context, dueAt, flags), time)
+        }
+    }
+}
+
 /** A local date in the user's medium date format. */
 fun formatDate(context: Context, date: LocalDate): String =
     DateFormat.getMediumDateFormat(context).format(Date.from(date.atStartOfDay(ZoneId.systemDefault()).toInstant()))

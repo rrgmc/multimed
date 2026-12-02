@@ -51,6 +51,7 @@ import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.formatDue
+import com.rangelreale.multimed.ui.formatDueInSentence
 import com.rangelreale.multimed.ui.formatTime
 import com.rangelreale.multimed.ui.settings.rememberPermissionStatus
 
@@ -275,7 +276,7 @@ private fun StoppedCard(row: StoppedRow, now: Long, onResume: () -> Unit) {
                     when {
                         endsAt != null -> {
                             Text(
-                                stringResource(R.string.effect_ends_at, formatDue(context, endsAt, now)),
+                                stringResource(R.string.effect_ends_at, formatDueInSentence(context, endsAt, now)),
                                 style = MaterialTheme.typography.titleMedium,
                             )
                             val remaining = endsAt - now
@@ -300,7 +301,7 @@ private fun StoppedCard(row: StoppedRow, now: Long, onResume: () -> Unit) {
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         row.nextDueAt != null -> Text(
-                            stringResource(R.string.resumes_at, formatDue(context, row.nextDueAt, now)),
+                            stringResource(R.string.resumes_at, formatDueInSentence(context, row.nextDueAt, now)),
                             style = MaterialTheme.typography.titleMedium,
                         )
                     }
