@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">MultiMed</string>
+    <string name="tab_home">Next</string>
+    <string name="tab_medicines">Medicines</string>
+    <string name="tab_history">History</string>
+    <string name="tab_settings">Settings</string>
+    <string name="coming_soon">Coming soon</string>
+</resources>
