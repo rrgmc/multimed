@@ -8,7 +8,7 @@ import com.rangelreale.multimed.reminder.t
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The next-dose picker's pure rules (tdtt parity). */
+/** The next-dose picker's pure rules. */
 class NextReminderMathTest {
     @Test
     fun stepsOf15MinutesStayWithin15MinutesAnd24Hours() {

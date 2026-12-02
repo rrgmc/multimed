@@ -27,7 +27,7 @@ import com.rangelreale.multimed.ui.rememberNow
 import com.rangelreale.multimed.ui.toLocalTime
 
 /**
- * *Edit next reminder* of an AfterDose medicine (tdtt's `EditNextReminderSheet`): a new
+ * *Edit next reminder* of an AfterDose medicine: a new
  * duration from the last dose, or a clock time, with the same picker as taking a dose.
  */
 @OptIn(ExperimentalMaterial3Api::class)

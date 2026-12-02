@@ -159,8 +159,8 @@ class ReminderController(
     /**
      * *Edit next reminder* of an AfterDose medicine: moves its planned next dose to [next],
      * counted from the last dose's taken time (or the next occurrence of a clock time). A
-     * duration becomes the most recent one; a snooze is dropped and a stop for today cleared, as
-     * in tdtt. Returns the new due time, or null if no dose planned one yet.
+     * duration becomes the most recent one; a snooze is dropped and a stop for today cleared.
+     * Returns the new due time, or null if no dose planned one yet.
      */
     suspend fun editNextReminder(medicineId: Long, next: NextDose): Long? = mutex.withLock {
         val now = clock()
@@ -663,7 +663,7 @@ class ReminderController(
         /** An alarm firing this close before a trigger rings for it (else it is stale). */
         const val FIRE_TOLERANCE_MS = 5_000L
 
-        /** A heads-up alarm firing this close before its time shows the banner (as in tdtt). */
+        /** A heads-up alarm firing this close before its time shows the banner. */
         const val HEADS_UP_TOLERANCE_MS = 60_000L
     }
 

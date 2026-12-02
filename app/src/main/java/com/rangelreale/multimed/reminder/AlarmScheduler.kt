@@ -52,7 +52,7 @@ class AlarmScheduler(private val context: Context) {
 
     /**
      * The heads-up banner's alarm: exact and waking from Doze, but not `setAlarmClock`, so the
-     * status bar keeps showing the dose's alarm as the next alarm clock (as in tdtt).
+     * status bar keeps showing the dose's alarm as the next alarm clock.
      */
     fun scheduleHeadsUp(triggerAt: Long) {
         if (canScheduleExact()) {

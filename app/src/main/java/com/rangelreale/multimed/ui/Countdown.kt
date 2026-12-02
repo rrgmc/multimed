@@ -4,7 +4,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
 
-/** Pure duration formatting for countdowns ("1h 23m") and the urgency rule, as in tdtt. */
+/** Pure duration formatting for countdowns ("1h 23m") and the urgency rule. */
 object Countdown {
     const val MINUTE_MS = 60_000L
     private const val MINUTES_PER_DAY = 24 * 60L

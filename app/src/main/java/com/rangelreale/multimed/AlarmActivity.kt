@@ -94,7 +94,7 @@ class AlarmActivity : ComponentActivity() {
     }
 
     /**
-     * Take for an AfterDose medicine, as in tdtt: stops the sound and opens the take sheet with
+     * Take for an AfterDose medicine: stops the sound and opens the take sheet with
      * the next-dose picker (unlocking first if needed). The dose stays due, so the alarm rings
      * again after the repeat interval if nothing is logged.
      */

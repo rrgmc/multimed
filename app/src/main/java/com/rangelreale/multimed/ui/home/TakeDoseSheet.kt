@@ -48,7 +48,7 @@ import java.time.ZoneId
 /**
  * Bottom sheet to log a dose: which medicine (fixed when [initialMedicineId] comes from an
  * overdue row, the notification or the alarm screen) and when it was taken (default now). An
- * AfterDose medicine also chooses its next dose with tdtt's [NextReminderPicker].
+ * AfterDose medicine also chooses its next dose with the [NextReminderPicker].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

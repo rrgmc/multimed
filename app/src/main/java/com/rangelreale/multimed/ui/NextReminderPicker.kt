@@ -65,7 +65,7 @@ fun rememberNextReminderState(key: Any?, initialMinutes: Int, initialAt: LocalTi
     remember(key) { NextReminderState(initialMinutes, initialAt) }
 
 /**
- * tdtt's next-reminder picker: a duration (quick choices, ±15 min) or a clock time, the
+ * The next-reminder picker: a duration (quick choices, ±15 min) or a clock time, the
  * resulting next dose time, and one tap to round it down or up to :00 / :30 (which switches to
  * that clock time).
  *

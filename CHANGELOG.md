@@ -59,7 +59,7 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   with an optional start date, end date or number of doses.
 - The Next tab lists the doses coming up with a countdown, overdue doses on top with Take and
   Skip, and Take now logs a dose of any medicine at the time it was really taken.
-- Taking a dose of an after-dose medicine chooses when the next one is due, as in tdtt: quick
+- Taking a dose of an after-dose medicine chooses when the next one is due: quick
   durations (the medicine's default and the last ones used), 15-minute steps, one tap to round to
   :00 or :30, or a clock time, with the taken time editable. This works from the Next tab, Take
   now, the alarm notification and the alarm screen, where Take silences the alarm and the dose

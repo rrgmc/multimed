@@ -28,7 +28,7 @@ enum class RuleKind {
     INTERVAL,
 
     /**
-     * tdtt style: the next dose is due when the latest logged dose said so
+     * The next dose is due when the latest logged dose said so
      * ([DoseEvent.nextDueAt]). [ScheduleRule.intervalMinutes] is the default duration offered.
      */
     AFTER_DOSE,
