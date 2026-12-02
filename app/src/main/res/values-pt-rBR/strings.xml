@@ -1,0 +1,281 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">MultiMed</string>
+    <string name="tab_home">Próximas</string>
+    <string name="tab_medicines">Remédios</string>
+    <string name="tab_history">Histórico</string>
+    <string name="tab_settings">Ajustes</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancelar</string>
+    <string name="save">Salvar</string>
+    <string name="delete">Excluir</string>
+    <string name="edit">Editar</string>
+    <string name="change">Alterar</string>
+    <string name="clear">Limpar</string>
+    <string name="done">Concluído</string>
+    <string name="back">Voltar</string>
+    <string name="now">agora</string>
+    <string name="pick_time">Escolha um horário</string>
+
+    <!-- Home -->
+    <string name="home_empty_title">Nenhum remédio ainda</string>
+    <string name="home_empty_text">Adicione seus remédios e os horários deles na aba Remédios.</string>
+    <string name="home_go_to_medicines">Ir para Remédios</string>
+    <string name="home_nothing_due">Nenhuma dose a seguir</string>
+    <string name="section_overdue">Atrasadas</string>
+    <string name="section_upcoming">A seguir</string>
+    <string name="section_not_scheduled">Nenhuma dose agendada</string>
+    <string name="not_scheduled_hint">Registre uma dose com Tomar agora para iniciar os lembretes.</string>
+    <string name="section_stopped">Parados por hoje</string>
+    <string name="stop_for_today">Parar por hoje</string>
+    <string name="resume">Retomar</string>
+    <string name="effect_ends_at">O efeito termina %1$s</string>
+    <string name="effect_ended_ago">Terminou há %1$s</string>
+    <string name="stopped_until_next_dose">Até registrar a próxima dose</string>
+    <string name="resumes_at">Retoma %1$s</string>
+    <string name="take_now">Tomar agora</string>
+    <string name="take">Tomar</string>
+    <string name="skip">Pular</string>
+    <string name="countdown_in">em %1$s</string>
+    <string name="countdown_late">%1$s de atraso</string>
+    <string name="countdown_due_now">Agora</string>
+    <string name="due_tomorrow">Amanhã %1$s</string>
+    <string name="due_yesterday">Ontem %1$s</string>
+    <string name="due_on_day">%1$s %2$s</string>
+    <!-- A due time inside a sentence: "Retoma amanhã às 03:35". -->
+    <string name="due_at_today">às %1$s</string>
+    <string name="due_at_tomorrow">amanhã às %1$s</string>
+    <string name="due_at_yesterday">ontem às %1$s</string>
+    <string name="due_at_day">em %1$s às %2$s</string>
+
+    <!-- Home: alarms -->
+    <string name="snooze">Adiar</string>
+    <plurals name="snooze_for_minutes">
+        <item quantity="one">Adiar %d minuto</item>
+        <item quantity="many">Adiar %d minutos</item>
+        <item quantity="other">Adiar %d minutos</item>
+    </plurals>
+    <string name="snoozed_until">Adiado até %1$s</string>
+    <string name="permissions_warning">Faltam algumas permissões: os lembretes podem não tocar na hora.</string>
+    <string name="fix">Corrigir</string>
+
+    <!-- Alarm -->
+    <string name="channel_alarm">Alarmes de dose</string>
+    <string name="channel_alarm_fallback">Alarmes de dose (reserva)</string>
+    <string name="channel_alarm_description">Alarme na hora de tomar um remédio</string>
+    <string name="channel_setup">Avisos de configuração</string>
+    <string name="setup_full_screen_title">O alarme em tela cheia está desligado</string>
+    <string name="setup_full_screen_text">O Android desligou a permissão de alarme em tela cheia. Toque para ligá-la de novo, ou permita Sobrepor a outros apps nos ajustes do MultiMed para que continue funcionando.</string>
+    <string name="setup_exact_title">Os alarmes exatos estão desligados</string>
+    <string name="setup_exact_text">Os alarmes dos remédios podem tocar atrasados. Toque para permitir alarmes e lembretes.</string>
+    <string name="alarm_title_one">Hora de %1$s</string>
+    <plurals name="alarm_title_many">
+        <item quantity="one">Hora de %d remédio</item>
+        <item quantity="many">Hora de %d remédios</item>
+        <item quantity="other">Hora de %d remédios</item>
+    </plurals>
+    <string name="action_snooze_minutes">Adiar %1$d min</string>
+    <string name="take_all">Tomar todos</string>
+    <string name="snooze_all">Adiar todos</string>
+    <string name="minutes_short">%1$d min</string>
+
+    <!-- Heads-up banner -->
+    <string name="channel_heads_up">Aviso antes de uma dose</string>
+    <string name="channel_heads_up_description">Banner silencioso com contagem regressiva alguns minutos antes de uma dose</string>
+    <string name="heads_up_title_one">%1$s às %2$s</string>
+    <plurals name="heads_up_title_many">
+        <item quantity="one">%1$d remédio às %2$s</item>
+        <item quantity="many">%1$d remédios às %2$s</item>
+        <item quantity="other">%1$d remédios às %2$s</item>
+    </plurals>
+    <string name="hide">Ocultar</string>
+
+    <!-- Settings -->
+    <string name="section_alarms">Alarmes</string>
+    <string name="settings_defaults_hint">Padrões para todos os remédios; cada remédio pode substituí-los.</string>
+    <string name="repeat_every">Repetir se ignorado a cada</string>
+    <string name="keep_ringing">Continuar tocando</string>
+    <string name="keep_ringing_hint">Repete o som do alarme até você responder; caso contrário, cada toque dura um minuto</string>
+    <string name="alarm_sound">Som do alarme</string>
+    <string name="vibrate">Vibrar</string>
+    <string name="raise_volume">Garantir que seja audível</string>
+    <string name="raise_volume_hint">Sobe o volume do alarme enquanto toca e depois o restaura; no mínimo 60%</string>
+    <string name="pre_alert">Aviso antes de uma dose</string>
+    <string name="pre_alert_hint">Banner silencioso na tela de bloqueio com contagem regressiva</string>
+    <string name="early_window">Janela de dose antecipada</string>
+    <string name="early_window_hint">Uma dose tomada até este tempo antes do horário conta para ele</string>
+    <string name="group_window">Tocar juntos dentro de</string>
+    <string name="group_window_hint">Doses com horários próximos assim tocam como um único alarme</string>
+    <string name="off">Desligado</string>
+    <string name="minus">−</string>
+    <string name="plus">+</string>
+    <string name="section_permissions">Permissões</string>
+    <string name="perm_notifications">Notificações</string>
+    <string name="perm_exact_alarms">Alarmes exatos</string>
+    <string name="perm_full_screen">Alarme em tela cheia</string>
+    <string name="perm_full_screen_covered">Não é necessário: Sobrepor a outros apps abre a tela do alarme</string>
+    <string name="perm_full_screen_hint">O Android pode desligar isto após atualizações do app</string>
+    <string name="perm_overlay">Sobrepor a outros apps</string>
+    <string name="perm_overlay_hint">Reserva que abre a tela do alarme mesmo quando a permissão de tela cheia está desligada. Recomendado.</string>
+    <string name="perm_battery">Bateria sem restrições</string>
+    <string name="perm_battery_hint">Impede que o celular atrase o app em segundo plano</string>
+    <string name="perm_dnd">Ignorar Não perturbe</string>
+    <string name="perm_dnd_hint">O som do alarme normalmente já toca no modo Não perturbe; permita o acesso ao Não perturbe para que a notificação e a tela do alarme também apareçam</string>
+    <string name="perm_granted">Permitido</string>
+    <string name="perm_missing">Não permitido</string>
+    <string name="grant">Permitir</string>
+
+    <!-- Take a dose -->
+    <string name="log_dose_title">Registrar uma dose</string>
+    <string name="log_dose">Registrar dose</string>
+    <string name="taken_at">Tomada: %1$s</string>
+    <string name="taken_at_title">Tomada às</string>
+    <string name="next_dose_at">Próxima dose %1$s (em %2$s)</string>
+    <string name="next_dose_at_past">Próxima dose %1$s (já passou)</string>
+    <string name="next_reminder">Próxima dose</string>
+    <string name="next_reminder_at">Próxima dose às</string>
+    <string name="mode_duration">Depois de</string>
+    <string name="mode_at_time">Em um horário</string>
+    <string name="step_minus_15">−15m</string>
+    <string name="step_plus_15">+15m</string>
+    <string name="round_to">Arredondar para</string>
+    <string name="round_down">↓ %1$s</string>
+    <string name="round_up">↑ %1$s</string>
+    <string name="edit_next_reminder">Editar próximo lembrete</string>
+    <string name="last_taken_at">Última dose tomada %1$s</string>
+    <string name="dose_logged">%1$s registrado</string>
+    <string name="dose_logged_course_ended">%1$s registrado. O tratamento está completo.</string>
+    <string name="take_request_unavailable">Esse remédio não está mais ativo.</string>
+
+    <!-- Medicines -->
+    <string name="medicines_empty">Nenhum remédio ainda. Toque em + para adicionar.</string>
+    <string name="add_medicine">Adicionar remédio</string>
+    <string name="inactive">Inativo</string>
+    <string name="deactivate">Desativar</string>
+    <string name="reactivate">Reativar</string>
+    <string name="more_options">Mais opções</string>
+    <string name="delete_medicine_title">Excluir %1$s?</string>
+    <string name="delete_medicine_text">Isto também exclui os horários e todo o histórico dele.</string>
+    <string name="reactivate_failed">O tratamento de %1$s terminou. Altere a data de término ou o total de doses para reativá-lo.</string>
+
+    <!-- Medicine editor -->
+    <string name="new_medicine">Novo remédio</string>
+    <string name="edit_medicine">Editar remédio</string>
+    <string name="name">Nome</string>
+    <string name="dose_text">Dose</string>
+    <string name="dose_text_hint">ex.: 1 comprimido, 5 ml</string>
+    <string name="notes">Observações</string>
+    <string name="color">Cor</string>
+    <string name="color_option">Cor %1$d</string>
+    <string name="schedule">Horários</string>
+    <string name="add_rule">Adicionar regra</string>
+    <string name="delete_rule">Excluir regra</string>
+    <string name="course">Tratamento (opcional)</string>
+    <string name="start_date">Data de início</string>
+    <string name="end_date">Data de término</string>
+    <string name="date_not_set">Não definida</string>
+    <string name="total_doses">Total de doses</string>
+    <string name="total_doses_hint">O tratamento termina depois que este número de doses for tomado</string>
+    <string name="alerts">Alertas</string>
+    <string name="alerts_hint">Cada ajuste de alerta usa o padrão dos Ajustes, a menos que você escolha um valor para este remédio.</string>
+    <string name="use_default">Usar padrão</string>
+    <string name="use_default_value">Usar padrão (%1$s)</string>
+    <string name="custom_value">Escolher um valor</string>
+    <string name="on">Ligado</string>
+    <string name="system_default_sound">Som de alarme padrão do sistema</string>
+    <string name="choose_sound">Escolher um som…</string>
+
+    <!-- Rule editor -->
+    <string name="rule">Regra</string>
+    <string name="rule_kind_times">Horários</string>
+    <string name="rule_kind_interval">Intervalo</string>
+    <string name="rule_kind_after_dose">Após a dose</string>
+    <string name="add_time">Adicionar horário</string>
+    <string name="remove_time">Remover %1$s</string>
+    <string name="interval_every">A cada</string>
+    <string name="hours">Horas</string>
+    <string name="minutes">Minutos</string>
+    <string name="starting_at">A partir de %1$s</string>
+    <string name="only_between">Somente entre</string>
+    <string name="window_from">De %1$s</string>
+    <string name="window_to">Até %1$s</string>
+    <string name="after_dose_default">Tempo padrão até a próxima dose</string>
+    <string name="after_dose_hint">A próxima dose vence este tempo depois que uma dose é tomada.</string>
+    <string name="days">Dias</string>
+    <string name="days_every_day">Todos os dias</string>
+    <string name="days_weekdays">Dias da semana</string>
+    <string name="days_every_n">A cada N dias</string>
+    <string name="every_n_days_label">A cada quantos dias</string>
+    <string name="every_n_days_hint">Contados a partir da data de início, ou do dia em que os horários foram definidos.</string>
+
+    <!-- Validation -->
+    <string name="error_name_missing">Informe um nome.</string>
+    <string name="error_no_rules">Adicione pelo menos uma regra de horário.</string>
+    <string name="error_more_than_one_after_dose">Use no máximo uma regra Após a dose.</string>
+    <string name="error_end_before_start">A data de término é anterior à data de início.</string>
+    <string name="error_end_in_past">A data de término já passou.</string>
+    <string name="error_total_doses_invalid">O total de doses deve ser um número inteiro maior que zero.</string>
+    <string name="error_no_times">Adicione pelo menos um horário.</string>
+    <string name="error_interval_invalid">Informe uma duração maior que zero (minutos de 0 a 59).</string>
+    <string name="error_interval_too_long">Use no máximo 24 horas; para intervalos maiores use A cada N dias.</string>
+    <string name="error_no_weekdays">Escolha pelo menos um dia da semana.</string>
+    <string name="error_every_n_days_invalid">Informe um número de dias de 1 a 365.</string>
+    <string name="error_pre_alert_invalid">De 0 (desligado) a 60 minutos.</string>
+    <string name="error_repeat_invalid">De 1 a 60 minutos.</string>
+    <string name="error_early_window_invalid">De 0 (desligado) a 360 minutos.</string>
+
+    <!-- Rule summaries -->
+    <string name="summary_no_rules">Sem horários</string>
+    <string name="summary_with_days">%1$s · %2$s</string>
+    <string name="summary_interval">A cada %1$s a partir de %2$s</string>
+    <string name="summary_interval_window">A cada %1$s a partir de %2$s, %3$s–%4$s</string>
+    <string name="summary_after_dose">%1$s após cada dose</string>
+    <string name="summary_every_day">todos os dias</string>
+    <plurals name="summary_every_n_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">todos os dias</item>
+        <item quantity="many">a cada %d dias</item>
+        <item quantity="other">a cada %d dias</item>
+    </plurals>
+
+    <!-- History -->
+    <string name="history_empty">Nenhuma dose ainda</string>
+    <string name="history_empty_text">As doses que você toma, pula ou perde aparecem aqui.</string>
+    <string name="history_all">Todos</string>
+    <string name="history_today">Hoje</string>
+    <string name="history_yesterday">Ontem</string>
+    <string name="status_taken">Tomada</string>
+    <string name="status_skipped">Pulada</string>
+    <string name="status_missed">Perdida</string>
+    <string name="status_extra">Extra (fora do horário)</string>
+    <string name="history_due">prevista: %1$s</string>
+    <string name="history_since_previous">%1$s desde a anterior</string>
+    <string name="history_change_time">Alterar horário</string>
+    <string name="history_mark_taken">Marcar como tomada</string>
+    <string name="history_mark_skipped">Marcar como pulada</string>
+    <string name="history_mark_missed">Marcar como perdida</string>
+    <string name="history_deleted">Registro excluído</string>
+    <string name="undo">Desfazer</string>
+    <string name="history_failed">Não foi possível alterar o registro: os horários não podem estar no futuro.</string>
+    <string name="add_past_dose">Adicionar dose passada</string>
+    <string name="past_dose_medicine">Remédio</string>
+    <string name="past_dose_date">Data: %1$s</string>
+    <string name="past_dose_time">Horário: %1$s</string>
+    <string name="past_dose_answers">Conta como a dose prevista: %1$s</string>
+    <string name="past_dose_future">O horário não pode estar no futuro.</string>
+    <string name="add">Adicionar</string>
+
+    <!-- Widget -->
+    <string name="widget_description">As próximas doses de remédio, com contagem regressiva para a primeira</string>
+    <string name="widget_no_doses">Nenhuma dose agendada</string>
+    <string name="widget_add_medicine">Adicionar um remédio</string>
+    <string name="widget_snoozed_time">Adiado: %1$s</string>
+    <!-- Between the first dose's countdown and its due time on a narrow widget. -->
+    <string name="widget_separator">" · "</string>
+    <!-- Sample doses of the widget picker's preview. -->
+    <string name="widget_preview_first">Vitamina D</string>
+    <string name="widget_preview_countdown">em 1h 23m</string>
+    <string name="widget_preview_first_time">9:00</string>
+    <string name="widget_preview_second">Ibuprofeno</string>
+    <string name="widget_preview_second_time">14:00</string>
+</resources>

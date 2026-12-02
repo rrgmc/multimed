@@ -66,6 +66,11 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources {
+        // The app's languages (keep in step with res/xml/locales_config.xml); drops the
+        // libraries' other translations so the whole UI shares one language.
+        localeFilters += listOf("en", "pt-rBR")
+    }
     testOptions {
         unitTests.isIncludeAndroidResources = true
     }
