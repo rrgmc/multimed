@@ -17,6 +17,7 @@ The Android project does not exist yet; these are the planned commands (see `doc
 ## Layout
 
 - `docs/PLAN.md`: the spec — what to build, and every decision taken so far.
+- `docs/MILESTONES.md`: the order to build it in, each milestone with its "done when".
 - `app/`: the Android app (planned).
 
 ## Rules
