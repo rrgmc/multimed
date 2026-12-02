@@ -98,7 +98,7 @@
     <string name="perm_battery">Unrestricted battery</string>
     <string name="perm_battery_hint">Keeps the phone from delaying the app in the background</string>
     <string name="perm_dnd">Override Do Not Disturb</string>
-    <string name="perm_dnd_hint">Alarms usually ring in Do Not Disturb already; turn this on in case yours blocks them</string>
+    <string name="perm_dnd_hint">Alarm sounds usually play in Do Not Disturb already; allow Do Not Disturb access so the alarm notification and screen show too</string>
     <string name="perm_granted">Allowed</string>
     <string name="perm_missing">Not allowed</string>
     <string name="grant">Allow</string>

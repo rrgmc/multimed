@@ -161,7 +161,7 @@ fun SettingsScreen(
         PermissionRow(
             label = stringResource(R.string.perm_dnd),
             granted = permissions.bypassDnd,
-            onFix = { context.openAlarmChannelSettings() },
+            onFix = { context.fixDndOverride() },
             hint = stringResource(R.string.perm_dnd_hint),
         )
     }

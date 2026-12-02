@@ -49,6 +49,8 @@ fun rememberPermissionStatus(): PermissionStatus {
     val context = LocalContext.current
     var status by remember { mutableStateOf(context.permissionStatus()) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        // Re-applies Override Do Not Disturb to the alarm channels if access was just granted.
+        context.appContainer.notifications.createChannels()
         status = context.permissionStatus()
         context.appContainer.notifications.updateSetupWarnings(status.exactAlarms)
     }
@@ -78,9 +80,18 @@ fun Context.requestBatteryUnrestricted() = startActivity(
     Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri()),
 )
 
-/** The alarm channel's settings, where "Override Do Not Disturb" is switched on. */
-fun Context.openAlarmChannelSettings() = startActivity(
-    Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
-        .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.CHANNEL_ALARM),
-)
+/**
+ * Do Not Disturb access first (with it the app sets Override Do Not Disturb on its alarm
+ * channels itself); with access but still no override, the alarm channel's own settings.
+ */
+fun Context.fixDndOverride() {
+    if (!appContainer.notifications.hasDndAccess()) {
+        startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS))
+    } else {
+        startActivity(
+            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                .putExtra(Settings.EXTRA_CHANNEL_ID, Notifications.CHANNEL_ALARM),
+        )
+    }
+}

@@ -84,6 +84,12 @@ class Notifications(private val context: Context) {
     fun canBypassDnd(): Boolean = manager.getNotificationChannel(CHANNEL_ALARM)?.canBypassDnd() ?: false
 
     /**
+     * Android keeps a channel's Override Do Not Disturb only for apps with Do Not Disturb access;
+     * once that is granted, [createChannels] (re-run on resume) turns it on for the alarm channels.
+     */
+    fun hasDndAccess(): Boolean = manager.isNotificationPolicyAccessGranted
+
+    /**
      * Android turns the full-screen intent permission off for sideloaded apps (e.g. after each
      * update), and exact alarms can be revoked: warns with a notification that opens the
      * setting, or clears the warning.
