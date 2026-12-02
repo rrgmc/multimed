@@ -251,7 +251,10 @@ object ScheduleLogic {
             listOfNotNull(nextFixed, nextAfterDose).minOrNull()
         }
         val state = input.alertState
-        val snoozedUntil = state.snoozedUntil?.takeIf { pending != null && state.snoozedDueAt == pending }
+        // A snooze applies to the dose it was set for: the pending one, or the next one when it
+        // was snoozed while ringing early with its group.
+        val snoozedFor = pending ?: next
+        val snoozedUntil = state.snoozedUntil?.takeIf { snoozedFor != null && state.snoozedDueAt == snoozedFor }
         val fixedStopped = plan.fixedRules.isNotEmpty() && plan.resumesAt != null && now < plan.resumesAt
         return MedicineStatus(
             medicineId = medicine.id,
@@ -344,7 +347,12 @@ object ScheduleLogic {
         val snooze = status.snoozedUntil
         val pending = status.pendingDueAt
         return when {
-            snooze != null -> minOfNotNull(computeTrigger(snooze, state.lastAlertAt, repeatMinutes), next)
+            // Snoozed while pending: the following occurrence still rings when due. Snoozed
+            // before it was due (rung early with its group): next is the snoozed dose itself.
+            snooze != null -> {
+                val trigger = computeTrigger(snooze, state.lastAlertAt, repeatMinutes)
+                if (pending != null) minOfNotNull(trigger, next) else trigger
+            }
             pending != null -> minOfNotNull(computeTrigger(pending, state.lastAlertAt, repeatMinutes, tolerance), next)
             next != null -> computeTrigger(next, state.lastAlertAt, repeatMinutes, tolerance)
             else -> null
@@ -372,6 +380,45 @@ object ScheduleLogic {
             .map { it.dose }
             .sortedWith(compareBy({ it.dueAt }, { it.medicineId }))
         return AlarmPlan(earliest, group)
+    }
+
+    /**
+     * The doses ringing at [now]: each active medicine's pending dose unless it is snoozed past
+     * [now], plus a next dose at most [groupWindowMinutes] away that already rang early with its
+     * group (its `lastAlertAt` is within the window before it). This is the alarm's group: the
+     * alarm screen and notification list it, and the alarm stops once it is empty.
+     */
+    fun ringing(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWindowMinutes: Int): List<DueDose> {
+        val window = groupWindowMinutes.coerceAtLeast(0) * MINUTE_MS
+        return inputs.filter { it.medicine.active }.mapNotNull { input ->
+            val status = evaluate(input, now, zone)
+            val snoozed = status.snoozedUntil?.let { it > now } ?: false
+            val pending = status.pendingDueAt
+            val next = status.nextDueAt
+            val lastAlertAt = input.alertState.lastAlertAt
+            when {
+                snoozed -> null
+                pending != null -> DueDose(input.medicine.id, pending)
+                next != null && next - now <= window && lastAlertAt != null && lastAlertAt >= next - window ->
+                    DueDose(input.medicine.id, next)
+                else -> null
+            }
+        }.sortedWith(compareBy({ it.dueAt }, { it.medicineId }))
+    }
+
+    /**
+     * How a group of medicines with different alert settings rings: the strongest of them. Keep
+     * ringing, vibrate and volume boost if any asks for it, the shortest repeat, and the sound of
+     * the first medicine (the group is ordered by due time). Null for an empty group.
+     */
+    fun combineAlerts(alerts: List<AlertSettings>): AlertSettings? {
+        val first = alerts.firstOrNull() ?: return null
+        return first.copy(
+            repeatMinutes = alerts.minOf { it.repeatMinutes },
+            keepRinging = alerts.any { it.keepRinging },
+            vibrate = alerts.any { it.vibrate },
+            raiseVolume = alerts.any { it.raiseVolume },
+        )
     }
 
     /**
