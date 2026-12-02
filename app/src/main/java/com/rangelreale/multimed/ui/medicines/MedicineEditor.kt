@@ -110,11 +110,13 @@ fun MedicineEditorScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             BasicsSection(draft, errors, onChange)
+            // Errors show next to what they are about; rule errors on the rule itself.
             SectionTitle(stringResource(R.string.schedule))
+            ErrorLines(errors, setOf(DraftError.NO_RULES, DraftError.MORE_THAN_ONE_AFTER_DOSE))
             RulesSection(draft, onEdit = { editingRule = it }, onDelete = { i -> onChange { d -> d.copy(rules = d.rules.filterIndexed { j, _ -> j != i }) } })
             SectionTitle(stringResource(R.string.course))
+            ErrorLines(errors, setOf(DraftError.END_BEFORE_START, DraftError.END_IN_PAST))
             CourseSection(draft, errors, onChange)
-            errors.forEach { Text(stringResource(it.message()), color = MaterialTheme.colorScheme.error) }
         }
     }
 
@@ -130,6 +132,11 @@ fun MedicineEditorScreen(
             },
         )
     }
+}
+
+@Composable
+private fun ErrorLines(errors: List<DraftError>, shown: Set<DraftError>) {
+    errors.filter { it in shown }.forEach { Text(stringResource(it.message()), color = MaterialTheme.colorScheme.error) }
 }
 
 @Composable
@@ -173,13 +180,13 @@ private fun BasicsSection(draft: MedicineDraft, errors: List<DraftError>, onChan
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ColorPicker(selected: Int, onSelect: (Int) -> Unit) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         MEDICINE_COLORS.forEachIndexed { i, color ->
             val isSelected = color == selected
             val description = stringResource(R.string.color_option, i + 1)
             Box(
                 Modifier
-                    .size(40.dp)
+                    .size(36.dp)
                     .clip(CircleShape)
                     .border(BorderStroke(3.dp, if (isSelected) MaterialTheme.colorScheme.onSurface else Color.Transparent), CircleShape)
                     .clickable(role = Role.RadioButton) { onSelect(color) }
@@ -188,7 +195,7 @@ private fun ColorPicker(selected: Int, onSelect: (Int) -> Unit) {
                         this.selected = isSelected
                     },
                 contentAlignment = Alignment.Center,
-            ) { ColorDot(color, size = if (isSelected) 28.dp else 40.dp) }
+            ) { ColorDot(color, size = if (isSelected) 24.dp else 36.dp) }
         }
     }
 }

@@ -85,12 +85,13 @@ fun TakeDoseSheet(
                 TextButton(onClick = { pickTakenAt = true }) { Text(stringResource(R.string.change)) }
             }
             selected?.afterDoseMinutes?.let { minutes ->
-                val next = takenAt + minutes * Countdown.MINUTE_MS
+                val now = System.currentTimeMillis()
+                val next = (if (takenAtEdited) takenAt else now) + minutes * Countdown.MINUTE_MS
                 Text(
                     stringResource(
                         R.string.next_dose_at,
                         formatTime(context, next),
-                        Countdown.formatRemaining(next - System.currentTimeMillis()),
+                        Countdown.formatRemaining(next - now),
                     ),
                     color = MaterialTheme.colorScheme.primary,
                 )

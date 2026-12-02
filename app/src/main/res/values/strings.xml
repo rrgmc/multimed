@@ -33,6 +33,7 @@
     <string name="skip">Skip</string>
     <string name="countdown_in">in %1$s</string>
     <string name="countdown_late">%1$s late</string>
+    <string name="countdown_due_now">Due now</string>
     <string name="due_tomorrow">Tomorrow %1$s</string>
     <string name="due_yesterday">Yesterday %1$s</string>
     <string name="due_on_day">%1$s %2$s</string>
@@ -94,7 +95,7 @@
     <string name="after_dose_hint">The next dose is due this long after a dose is taken.</string>
     <string name="days">Days</string>
     <string name="days_every_day">Every day</string>
-    <string name="days_weekdays">Weekdays</string>
+    <string name="days_weekdays">Days of the week</string>
     <string name="days_every_n">Every N days</string>
     <string name="every_n_days_label">Every how many days</string>
     <string name="every_n_days_hint">Counted from the start date, or from the day the schedule was set.</string>

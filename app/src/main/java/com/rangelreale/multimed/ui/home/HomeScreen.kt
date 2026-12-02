@@ -156,7 +156,9 @@ private fun OverdueCard(row: HomeRow, now: Long, onTake: () -> Unit, onSkip: () 
 @Composable
 private fun UpcomingRow(row: HomeRow, now: Long) {
     Card(Modifier.fillMaxWidth()) {
-        Box(Modifier.padding(16.dp)) { DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onSurface) }
+        Box(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onSurface)
+        }
     }
 }
 
@@ -171,10 +173,10 @@ private fun DoseLine(row: HomeRow, now: Long, contentColor: Color) {
         Column(horizontalAlignment = Alignment.End) {
             Text(formatDue(context, row.dueAt, now), style = MaterialTheme.typography.titleMedium, color = contentColor)
             Text(
-                if (remaining > 0) {
-                    stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))
-                } else {
-                    stringResource(R.string.countdown_late, Countdown.formatDuration(-remaining))
+                when {
+                    remaining > 0 -> stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))
+                    -remaining < Countdown.MINUTE_MS -> stringResource(R.string.countdown_due_now)
+                    else -> stringResource(R.string.countdown_late, Countdown.formatDuration(-remaining))
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,

@@ -45,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.DayFilterKind
 import com.rangelreale.multimed.data.RuleKind
@@ -98,6 +99,8 @@ fun RuleEditorDialog(initial: RuleDraft, onDismiss: () -> Unit, onDone: (RuleDra
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        // A stray tap outside must not throw the rule away.
+        properties = DialogProperties(dismissOnClickOutside = false),
     )
 
     picking?.let { target ->
@@ -183,13 +186,11 @@ private fun IntervalEditor(rule: RuleDraft, onChange: (RuleDraft) -> Unit, onPic
         Switch(checked = rule.windowEnabled, onCheckedChange = { onChange(rule.copy(windowEnabled = it)) })
     }
     if (rule.windowEnabled) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { onPick(TimeTarget.WindowStart) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.window_from, clock(rule.windowStart)))
-            }
-            OutlinedButton(onClick = { onPick(TimeTarget.WindowEnd) }, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.window_to, clock(rule.windowEnd)))
-            }
+        OutlinedButton(onClick = { onPick(TimeTarget.WindowStart) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.window_from, clock(rule.windowStart)))
+        }
+        OutlinedButton(onClick = { onPick(TimeTarget.WindowEnd) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.window_to, clock(rule.windowEnd)))
         }
     }
 }
