@@ -53,3 +53,41 @@ fun skipped(dueAt: Long, medicineId: Long = 1) =
 
 /** 08:00, 14:00 and 20:00 every day. */
 fun threeTimesADay(medicineId: Long = 1) = ScheduleRule.timesOfDay(medicineId, listOf(t(8), t(14), t(20)))
+
+/** Records what the controller asked the device to do. */
+class FakeAlerts : AlertEffects {
+    /** The scheduled alarm's trigger, or null when cancelled. */
+    var alarmAt: Long? = null
+    val rings = mutableListOf<RingingAlarm>()
+    var updated: RingingAlarm? = null
+    var dismissals = 0
+    var headsUp: HeadsUpPlan? = null
+
+    override fun scheduleAlarm(triggerAt: Long) {
+        alarmAt = triggerAt
+    }
+
+    override fun cancelAlarm() {
+        alarmAt = null
+    }
+
+    override fun ring(alarm: RingingAlarm) {
+        rings += alarm
+    }
+
+    override fun updateRinging(alarm: RingingAlarm) {
+        updated = alarm
+    }
+
+    override fun dismissAlarm() {
+        dismissals++
+    }
+
+    override fun updateSetupWarnings() = Unit
+
+    override fun scheduleHeadsUp(plan: HeadsUpPlan?) {
+        headsUp = plan
+    }
+
+    override fun refreshWidget() = Unit
+}

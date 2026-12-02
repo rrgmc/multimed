@@ -4,9 +4,11 @@ import com.rangelreale.multimed.data.DayFilterKind
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseEventDao
 import com.rangelreale.multimed.data.DoseStatus
+import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineAlertState
 import com.rangelreale.multimed.data.MedicineDao
+import com.rangelreale.multimed.data.MedicineWithRules
 import com.rangelreale.multimed.data.RuleKind
 import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.data.ScheduleRuleDao
@@ -29,11 +31,42 @@ data class TakeResult(
     val courseEnded: Boolean,
 )
 
+/** The active medicines' engine inputs, from the stored medicines, history and alert state. */
+fun buildInputs(
+    medicines: List<MedicineWithRules>,
+    events: List<DoseEvent>,
+    settings: GlobalSettings,
+    alertStates: Map<Long, MedicineAlertState>,
+): List<MedicineInput> {
+    val byMedicine = events.groupBy { it.medicineId }
+    return medicines.filter { it.medicine.active }.map {
+        MedicineInput(
+            medicine = it.medicine,
+            rules = it.rules,
+            events = byMedicine[it.medicine.id].orEmpty(),
+            alertState = alertStates[it.medicine.id] ?: MedicineAlertState(),
+            alert = resolveAlertSettings(settings, it.medicine),
+        )
+    }
+}
+
+/** The ringing group at [now] with its combined alert settings, or null if nothing rings. */
+fun ringingAlarm(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWindowMinutes: Int): RingingAlarm? {
+    val byId = inputs.associateBy { it.medicine.id }
+    val doses = ScheduleLogic.ringing(inputs, now, zone, groupWindowMinutes).mapNotNull { dose ->
+        val medicine = byId[dose.medicineId]?.medicine ?: return@mapNotNull null
+        RingingDose(medicine.id, medicine.name, medicine.doseText, dose.dueAt)
+    }
+    val alert = ScheduleLogic.combineAlerts(doses.mapNotNull { byId[it.medicineId]?.alert }) ?: return null
+    return RingingAlarm(doses, alert)
+}
+
 /**
- * The single entry point for every state change: the UI (and, from M3, receivers and the alarm
- * screen) never write the database or the alert state directly. Each change runs under one
- * mutex, asks [ScheduleLogic] what to record, writes it, and ends in [applyLocked].
+ * The single entry point for every state change: the UI, receivers and the alarm screen never
+ * write the database or the alert state directly. Each change runs under one mutex, asks
+ * [ScheduleLogic] what to record, writes it, and ends in [applyLocked].
  *
+ * @param alerts the Android side effects (alarm, ringing service, notifications).
  * @param clock current epoch millis.
  * @param zone the current time zone (read on every change, so a time-zone change applies).
  */
@@ -42,6 +75,7 @@ class ReminderController(
     private val ruleDao: ScheduleRuleDao,
     private val doseDao: DoseEventDao,
     private val settings: SettingsRepository,
+    private val alerts: AlertEffects,
     private val clock: () -> Long = System::currentTimeMillis,
     private val zone: () -> ZoneId = ZoneId::systemDefault,
 ) {
@@ -55,9 +89,22 @@ class ReminderController(
      * no longer exists.
      */
     suspend fun takeDose(medicineId: Long, takenAt: Long, next: NextDose? = null): TakeResult? = mutex.withLock {
+        val result = takeLocked(medicineId, takenAt, next)
+        applyLocked()
+        result
+    }
+
+    /** Takes every dose ringing now, at now (AfterDose: the rule's default next interval). */
+    suspend fun takeAll() = mutex.withLock {
+        val now = clock()
+        ringingLocked(now)?.doses?.forEach { takeLocked(it.medicineId, now, null) }
+        applyLocked()
+    }
+
+    private suspend fun takeLocked(medicineId: Long, takenAt: Long, next: NextDose?): TakeResult? {
         val now = clock()
         val zone = zone()
-        val input = loadInput(medicineId) ?: return@withLock null
+        val input = loadInput(medicineId) ?: return null
         val match = ScheduleLogic.matchDose(input, takenAt, zone)
         recordMissed(medicineId, match.missedDueTimes)
 
@@ -79,8 +126,7 @@ class ReminderController(
             ),
         )
         val ended = syncLocked(medicineId, now, zone)
-        applyLocked()
-        TakeResult(match.kind, match.dueAt, nextDueAt, ended)
+        return TakeResult(match.kind, match.dueAt, nextDueAt, ended)
     }
 
     /** Skips the occurrence of [medicineId] due at [dueAt]; earlier unanswered ones become missed. */
@@ -151,23 +197,108 @@ class ReminderController(
     }
 
     /**
-     * Brings the stored state up to date with the clock: records missed doses and deactivates
-     * medicines whose course ended.
+     * Snoozes [medicineId]'s ringing dose (the pending one, or the next one when it rang early
+     * with its group) for [minutes]; it rings again then, unless answered first.
      */
-    suspend fun refresh() = mutex.withLock {
+    suspend fun snooze(medicineId: Long, minutes: Int) = mutex.withLock {
+        val now = clock()
+        val input = loadInput(medicineId) ?: return@withLock
+        val status = ScheduleLogic.evaluate(input, now, zone())
+        val dueAt = status.pendingDueAt ?: status.nextDueAt ?: return@withLock
+        snoozeLocked(medicineId, dueAt, now, minutes)
+        applyLocked()
+    }
+
+    /** Snoozes every dose ringing now for [minutes]. */
+    suspend fun snoozeAll(minutes: Int) = mutex.withLock {
+        val now = clock()
+        ringingLocked(now)?.doses?.forEach { snoozeLocked(it.medicineId, it.dueAt, now, minutes) }
+        applyLocked()
+    }
+
+    private suspend fun snoozeLocked(medicineId: Long, dueAt: Long, now: Long, minutes: Int) {
+        val until = now + minutes.coerceAtLeast(1) * ScheduleLogic.MINUTE_MS
+        settings.updateAlertState(medicineId) { it.copy(snoozedDueAt = dueAt, snoozedUntil = until) }
+    }
+
+    /**
+     * The exact alarm fired. If a trigger is really due (not a stale alarm), every medicine of
+     * the alarm's group plus every dose still ringing records the ring in `lastAlertAt` (so
+     * repeats count from now) and the group starts ringing.
+     */
+    suspend fun onAlarmFired() = mutex.withLock {
         val now = clock()
         val zone = zone()
-        medicineDao.all().filter { it.active }.forEach { syncLocked(it.id, now, zone) }
+        syncAllLocked(now, zone)
+        val global = settings.current()
+        val window = global.groupWindowMinutes
+        val inputs = loadAllInputs(global)
+        val plan = ScheduleLogic.nextAlarm(inputs, now, zone, window)
+        if (plan != null && plan.triggerAt <= now + FIRE_TOLERANCE_MS) {
+            val ids = plan.doses.map { it.medicineId } + ScheduleLogic.ringing(inputs, now, zone, window).map { it.medicineId }
+            ids.distinct().forEach { id -> settings.updateAlertState(id) { it.copy(lastAlertAt = now) } }
+            ringingAlarm(loadAllInputs(global), now, zone, window)?.let(alerts::ring)
+            alerts.updateSetupWarnings()
+        }
         applyLocked()
     }
 
     /**
-     * Ends every state change. M3 fills it in: reschedule the one exact alarm for the earliest
-     * trigger, the heads-up alarm, dismiss alerts that no longer apply, refresh the widget.
+     * Re-schedules everything from the stored state (boot, app update, clock or time-zone change,
+     * exact-alarm permission granted, app start) and refreshes the fix-it warnings.
+     */
+    suspend fun reschedule() = mutex.withLock {
+        syncAllLocked(clock(), zone())
+        applyLocked()
+        // Updates and reboots are when Android tends to revoke the full-screen permission.
+        alerts.updateSetupWarnings()
+    }
+
+    /** Changes global settings through [change], then reschedules (repeat or group window may change). */
+    suspend fun updateSettings(change: suspend (SettingsRepository) -> Unit) = mutex.withLock {
+        change(settings)
+        applyLocked()
+    }
+
+    /**
+     * Brings the stored state up to date with the clock: records missed doses and deactivates
+     * medicines whose course ended.
+     */
+    suspend fun refresh() = mutex.withLock {
+        syncAllLocked(clock(), zone())
+        applyLocked()
+    }
+
+    /**
+     * Ends every state change: schedules the one exact alarm for the earliest trigger over all
+     * medicines (or cancels it), updates or dismisses the ringing alarm as its group changes,
+     * and calls the heads-up (M5) and widget (M7) hooks.
      */
     private suspend fun applyLocked() {
-        // M3: AlarmScheduler / heads-up / widget refresh go here.
+        val now = clock()
+        val zone = zone()
+        val global = settings.current()
+        val window = global.groupWindowMinutes
+        val inputs = loadAllInputs(global)
+        val plan = ScheduleLogic.nextAlarm(inputs, now, zone, window)
+        if (plan == null) alerts.cancelAlarm() else alerts.scheduleAlarm(plan.triggerAt)
+        val ringing = ringingAlarm(inputs, now, zone, window)
+        if (ringing == null) alerts.dismissAlarm() else alerts.updateRinging(ringing)
+        alerts.scheduleHeadsUp(ScheduleLogic.nextHeadsUp(inputs, now, zone, window))
+        alerts.refreshWidget()
     }
+
+    private suspend fun ringingLocked(now: Long): RingingAlarm? {
+        val global = settings.current()
+        return ringingAlarm(loadAllInputs(global), now, zone(), global.groupWindowMinutes)
+    }
+
+    private suspend fun syncAllLocked(now: Long, zone: ZoneId) {
+        medicineDao.all().filter { it.active }.forEach { syncLocked(it.id, now, zone) }
+    }
+
+    private suspend fun loadAllInputs(global: GlobalSettings): List<MedicineInput> =
+        buildInputs(medicineDao.allWithRules(), doseDao.all(), global, settings.currentAlertStates())
 
     /**
      * Records [medicineId]'s missed doses at [now] and deactivates it if its course ended.
@@ -204,6 +335,11 @@ class ReminderController(
         old.startDate != new.startDate || oldRules.map { it.normalized() } != newRules.map { it.normalized() }
 
     private fun ScheduleRule.normalized() = copy(id = 0, medicineId = 0)
+
+    private companion object {
+        /** An alarm firing this close before a trigger rings for it (else it is stale). */
+        const val FIRE_TOLERANCE_MS = 5_000L
+    }
 
     /**
      * The schedule of [medicine] restarts at [now]. "Every N days" counts from the start date,

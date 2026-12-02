@@ -12,9 +12,8 @@ import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineAlertState
 import com.rangelreale.multimed.data.MedicineWithRules
 import com.rangelreale.multimed.data.RuleKind
-import com.rangelreale.multimed.data.resolveAlertSettings
-import com.rangelreale.multimed.reminder.MedicineInput
 import com.rangelreale.multimed.reminder.ScheduleLogic
+import com.rangelreale.multimed.reminder.buildInputs
 import com.rangelreale.multimed.ui.Countdown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -36,6 +35,8 @@ data class HomeRow(
     val overdue: Boolean,
     /** The medicine's heads-up minutes: the countdown turns red this long (+5 min) before. */
     val preAlertMinutes: Int,
+    /** An overdue dose that was snoozed: when it rings again. */
+    val snoozedUntil: Long? = null,
 )
 
 /** A medicine that can be taken now; [afterDoseMinutes] is its AfterDose default, if any. */
@@ -87,6 +88,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun skip(row: HomeRow) = viewModelScope.launch { controller.skipDose(row.medicine.id, row.dueAt) }
 
+    fun snooze(row: HomeRow, minutes: Int) = viewModelScope.launch { controller.snooze(row.medicine.id, minutes) }
+
     companion object {
         fun buildState(
             medicines: List<MedicineWithRules>,
@@ -96,21 +99,12 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             now: Long,
             zone: ZoneId,
         ): HomeState {
-            val byMedicine = events.groupBy { it.medicineId }
             val active = medicines.filter { it.medicine.active }
-            val inputs = active.map {
-                MedicineInput(
-                    medicine = it.medicine,
-                    rules = it.rules,
-                    events = byMedicine[it.medicine.id].orEmpty(),
-                    alertState = alertStates[it.medicine.id] ?: MedicineAlertState(),
-                    alert = resolveAlertSettings(settings, it.medicine),
-                )
-            }
+            val inputs = buildInputs(active, events, settings, alertStates)
             val byId = inputs.associateBy { it.medicine.id }
             val rows = ScheduleLogic.upcoming(inputs, now, zone).mapNotNull { dose ->
                 val input = byId[dose.medicineId] ?: return@mapNotNull null
-                HomeRow(input.medicine, dose.dueAt, dose.overdue, input.alert.preAlertMinutes)
+                HomeRow(input.medicine, dose.dueAt, dose.overdue, input.alert.preAlertMinutes, dose.snoozedUntil?.takeIf { it > now })
             }
             val scheduled = rows.map { it.medicine.id }.toSet()
             return HomeState(

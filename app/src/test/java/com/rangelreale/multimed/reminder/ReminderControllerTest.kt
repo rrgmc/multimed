@@ -31,11 +31,13 @@ class ReminderControllerTest {
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
     private val settings = context.appContainer.settings
     private var now = at(3, 10, 0)
+    private val alerts = FakeAlerts()
     private val controller = ReminderController(
         db.medicineDao(),
         db.scheduleRuleDao(),
         db.doseEventDao(),
         settings,
+        alerts,
         clock = { now },
         zone = { NY },
     )
