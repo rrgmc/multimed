@@ -1,0 +1,42 @@
+# Managed by personal-rules (v0.5.1); /personal-rules:check compares it with the template.
+name: Release
+
+# Pushing a tag vX.Y.Z (or vX.Y.Z-rc.N, a prerelease) checks it, builds the release files and
+# publishes the GitHub release. To redo a failed run, re-run its failed jobs.
+run-name: Release ${{ github.ref_name }}
+
+on:
+  push:
+    tags: ['v[0-9]*.[0-9]*.[0-9]*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.5.1
+
+  build:
+    needs: check
+    uses: RangelReale/personal-ai-rules/.github/workflows/android-release.yml@v0.5.1
+    with:
+      version: ${{ needs.check.outputs.version }}
+      # GitHub environment with the signing secrets ('' = repository secrets).
+      environment: 'release'
+    secrets: inherit
+
+  # Component release jobs (see release-component-*.yml) go here; add each to publish's needs.
+
+  publish:
+    needs: [check, build]
+    permissions:
+      contents: write
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.5.1
+    with:
+      tag: ${{ needs.check.outputs.tag }}
+      version: ${{ needs.check.outputs.version }}
+      prerelease: ${{ needs.check.outputs.prerelease }}
