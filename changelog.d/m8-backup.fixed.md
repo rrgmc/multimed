@@ -1,1 +1,0 @@
-- Android 12: the app's language is now included in the phone's automatic backup.
