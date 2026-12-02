@@ -125,7 +125,8 @@ Undo). **Add past dose** records one you forgot to log. Reminders follow the cor
 <img src="docs/screenshots/widget.png" width="320" alt="The home-screen widget">
 
 Long-press the home screen, choose **Widgets** and add **MultiMed**. It shows the next doses with
-a countdown to the first; tap it to open the app, or tap an overdue dose to log it.
+a countdown to the first; tap it to open the app, or tap an overdue dose to log it. To keep a
+medicine off the widget, untick **Show in widget** in its editor; Home still lists it.
 
 ## Settings
 

@@ -125,6 +125,8 @@ the widget.
 Glance widget listing the next doses due, as many as fit its size (`SizeMode.Responsive`;
 medicine and time, countdown on the first),
 refreshed each minute while the screen is on (`WidgetTicker`); tap opens the app.
+Each medicine has a *Show in widget* checkbox in its editor (on by default); an unchecked
+medicine is left out of the widget but still listed on Home.
 
 ## API
 
@@ -182,7 +184,8 @@ committed.
 - Stop for today is per medicine, for every rule kind (asked 2026-12-01)
 - No stock / refill tracking in v1 (scope; asked 2026-12-01)
 - Early dose within a window (default 2h) satisfies the next fixed occurrence without moving the grid; AfterDose counts from real time (asked 2026-12-01)
-- Home lists the next 24h plus each medicine's next dose; widget shows as many as fit (no medicine hidden; asked 2026-12-01)
+- Home lists the next 24h plus each medicine's next dose; widget shows as many as fit (no medicine hidden; asked 2026-12-01; amended 2026-12-02: a medicine can opt out of the widget, see below)
+- Per-medicine *Show in widget*, on by default; Home is unaffected (asked 2026-12-02)
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
