@@ -11,6 +11,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -120,16 +121,28 @@ fun TimePickerDialog(
     )
 }
 
+/** Dates up to [latest] (any date when null). */
+@OptIn(ExperimentalMaterial3Api::class)
+private fun latestDate(latest: LocalDate?): SelectableDates = object : SelectableDates {
+    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+        latest == null || !Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate().isAfter(latest)
+
+    override fun isSelectableYear(year: Int): Boolean = latest == null || year <= latest.year
+}
+
+/** Picks a date; [latest] is the last selectable one. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatePickerModal(
     initial: LocalDate?,
     onDismiss: () -> Unit,
     onConfirm: (LocalDate) -> Unit,
+    latest: LocalDate? = null,
 ) {
     // The date picker works in UTC midnights.
     val state = rememberDatePickerState(
         initialSelectedDateMillis = (initial ?: LocalDate.now()).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
+        selectableDates = latestDate(latest),
     )
     DatePickerDialog(
         onDismissRequest = onDismiss,

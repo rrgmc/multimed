@@ -11,7 +11,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -30,7 +29,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rangelreale.multimed.reminder.AlarmService
+import com.rangelreale.multimed.ui.history.HistoryScreen
 import com.rangelreale.multimed.ui.home.HomeScreen
 import com.rangelreale.multimed.ui.medicines.MedicineEditorScreen
 import com.rangelreale.multimed.ui.medicines.MedicinesScreen
@@ -209,9 +208,7 @@ fun MainScreen(
                 val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
                 settings?.let { SettingsScreen(it, settingsViewModel, onRequestNotifications = requestNotifications, modifier = modifier) }
             }
-            Tab.History -> Box(modifier, contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.coming_soon))
-            }
+            Tab.History -> HistoryScreen(modifier = modifier)
         }
     }
 }
