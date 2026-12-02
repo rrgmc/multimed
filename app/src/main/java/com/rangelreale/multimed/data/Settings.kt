@@ -1,0 +1,109 @@
+package com.rangelreale.multimed.data
+
+/** Global alert defaults; each one except [groupWindowMinutes] can be overridden per medicine. */
+data class GlobalSettings(
+    /** Minutes before a dose to show the heads-up banner; 0 = off. */
+    val preAlertMinutes: Int = DEFAULT_PRE_ALERT_MINUTES,
+    /** How often an ignored reminder rings again, in minutes. */
+    val repeatMinutes: Int = DEFAULT_REPEAT_MINUTES,
+    /** Keep the alarm sound looping until the reminder is answered. */
+    val keepRinging: Boolean = true,
+    /** Alarm sound URI, or null for the system default alarm sound. */
+    val alarmSound: String? = null,
+    val vibrate: Boolean = true,
+    /** Temporarily raise the alarm volume while ringing if it is set too low. */
+    val raiseVolume: Boolean = true,
+    /** A dose taken at most this long before a fixed occurrence satisfies it. */
+    val earlyWindowMinutes: Int = DEFAULT_EARLY_WINDOW_MINUTES,
+    /** Doses due within this many minutes of the earliest ring together. */
+    val groupWindowMinutes: Int = DEFAULT_GROUP_WINDOW_MINUTES,
+) {
+    companion object {
+        const val DEFAULT_PRE_ALERT_MINUTES = 10
+        const val DEFAULT_REPEAT_MINUTES = 5
+        const val DEFAULT_EARLY_WINDOW_MINUTES = 120
+        const val DEFAULT_GROUP_WINDOW_MINUTES = 5
+    }
+}
+
+/** The alert settings that apply to one medicine: its overrides over the global defaults. */
+data class AlertSettings(
+    val preAlertMinutes: Int = GlobalSettings.DEFAULT_PRE_ALERT_MINUTES,
+    val repeatMinutes: Int = GlobalSettings.DEFAULT_REPEAT_MINUTES,
+    val keepRinging: Boolean = true,
+    /** Sound URI, or null for the system default alarm sound. */
+    val alarmSound: String? = null,
+    val vibrate: Boolean = true,
+    val raiseVolume: Boolean = true,
+    val earlyWindowMinutes: Int = GlobalSettings.DEFAULT_EARLY_WINDOW_MINUTES,
+)
+
+/** Applies [medicine]'s overrides (non-null columns) over [global]. */
+fun resolveAlertSettings(global: GlobalSettings, medicine: Medicine): AlertSettings = AlertSettings(
+    preAlertMinutes = medicine.preAlertMinutes ?: global.preAlertMinutes,
+    repeatMinutes = medicine.repeatMinutes ?: global.repeatMinutes,
+    keepRinging = medicine.keepRinging ?: global.keepRinging,
+    alarmSound = when (val sound = medicine.alarmSound) {
+        null -> global.alarmSound
+        Medicine.SYSTEM_DEFAULT_SOUND -> null
+        else -> sound
+    },
+    vibrate = medicine.vibrate ?: global.vibrate,
+    raiseVolume = medicine.raiseVolume ?: global.raiseVolume,
+    earlyWindowMinutes = medicine.earlyWindowMinutes ?: global.earlyWindowMinutes,
+)
+
+/**
+ * Transient alert state of one medicine (all epoch millis).
+ *
+ * @param snoozedDueAt the due time that was snoozed; the snooze only applies while that
+ * occurrence is still the pending one.
+ * @param snoozedUntil when the snoozed dose rings again.
+ * @param stoppedAt when "Stop for today" was chosen, or null when not stopped.
+ * @param lastAlertAt when this medicine's alarm last rang, to space out repeats.
+ * @param preAlertShownFor the due time the heads-up banner was already shown for.
+ */
+data class MedicineAlertState(
+    val snoozedDueAt: Long? = null,
+    val snoozedUntil: Long? = null,
+    val stoppedAt: Long? = null,
+    val lastAlertAt: Long? = null,
+    val preAlertShownFor: Long? = null,
+) {
+    val isEmpty: Boolean get() = this == MedicineAlertState()
+}
+
+/**
+ * Text encoding of every medicine's [MedicineAlertState] in one DataStore value: one
+ * `id:snoozedDueAt:snoozedUntil:stoppedAt:lastAlertAt:preAlertShownFor` entry per medicine,
+ * separated by `;`, empty fields for null. Malformed entries are dropped.
+ */
+object AlertStateCodec {
+    private const val FIELDS = 6
+
+    fun encode(states: Map<Long, MedicineAlertState>): String = states
+        .filterValues { !it.isEmpty }
+        .toSortedMap()
+        .entries
+        .joinToString(";") { (id, s) ->
+            listOf(id, s.snoozedDueAt, s.snoozedUntil, s.stoppedAt, s.lastAlertAt, s.preAlertShownFor)
+                .joinToString(":") { it?.toString().orEmpty() }
+        }
+
+    fun decode(text: String?): Map<Long, MedicineAlertState> {
+        if (text.isNullOrBlank()) return emptyMap()
+        return text.split(';').mapNotNull { entry ->
+            val parts = entry.split(':')
+            if (parts.size != FIELDS) return@mapNotNull null
+            val id = parts[0].toLongOrNull() ?: return@mapNotNull null
+            fun field(i: Int) = parts[i].toLongOrNull()
+            id to MedicineAlertState(
+                snoozedDueAt = field(1),
+                snoozedUntil = field(2),
+                stoppedAt = field(3),
+                lastAlertAt = field(4),
+                preAlertShownFor = field(5),
+            )
+        }.toMap()
+    }
+}
