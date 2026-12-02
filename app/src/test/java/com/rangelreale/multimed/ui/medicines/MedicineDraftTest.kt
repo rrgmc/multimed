@@ -98,4 +98,55 @@ class MedicineDraftTest {
         assertEquals(10, fresh.totalDoses)
         assertNull(fresh.endDate)
     }
+
+    @Test
+    fun overridesRoundTripThroughTheDraft() {
+        val original = Medicine(
+            id = 4,
+            name = "A",
+            activeSince = 99,
+            preAlertMinutes = 2,
+            repeatMinutes = 7,
+            keepRinging = false,
+            alarmSound = Medicine.SYSTEM_DEFAULT_SOUND,
+            vibrate = true,
+            raiseVolume = false,
+            earlyWindowMinutes = 30,
+        )
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
+        assertEquals(AlertOverrides(2, 7, false, "", true, false, 30), draft.alerts)
+        assertEquals(original, draft.toMedicine(now = 0))
+    }
+
+    @Test
+    fun resettingAnOverrideStoresNullMeaningUseDefault() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, preAlertMinutes = 2, alarmSound = "content://x")
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
+        val reset = draft.copy(alerts = draft.alerts.copy(preAlertMinutes = null, alarmSound = null)).toMedicine(now = 0)
+        assertNull(reset.preAlertMinutes)
+        assertNull(reset.alarmSound)
+        // A new medicine uses every default.
+        assertEquals(AlertOverrides(), AlertOverrides.from(valid.toMedicine(now = 0)))
+    }
+
+    @Test
+    fun overrideRangesAreValidated() {
+        assertEquals(emptyList<DraftError>(), valid.copy(alerts = AlertOverrides(0, 1, earlyWindowMinutes = 0)).errors(today))
+        assertEquals(emptyList<DraftError>(), valid.copy(alerts = AlertOverrides(60, 60, earlyWindowMinutes = 360)).errors(today))
+        assertEquals(
+            listOf(DraftError.PRE_ALERT_INVALID, DraftError.REPEAT_INVALID, DraftError.EARLY_WINDOW_INVALID),
+            valid.copy(alerts = AlertOverrides(61, 0, earlyWindowMinutes = 361)).errors(today),
+        )
+        assertEquals(listOf(DraftError.PRE_ALERT_INVALID), valid.copy(alerts = AlertOverrides(preAlertMinutes = -1)).errors(today))
+    }
+
+    @Test
+    fun typedMinutesMustBeAWholeNumberInRange() {
+        assertEquals(5, AlertOverrides.parseMinutes(" 5 ", 0..60))
+        assertEquals(0, AlertOverrides.parseMinutes("0", 0..60))
+        assertNull(AlertOverrides.parseMinutes("0", 1..60))
+        assertNull(AlertOverrides.parseMinutes("", 0..60))
+        assertNull(AlertOverrides.parseMinutes("61", 0..60))
+        assertNull(AlertOverrides.parseMinutes("1.5", 0..60))
+    }
 }
