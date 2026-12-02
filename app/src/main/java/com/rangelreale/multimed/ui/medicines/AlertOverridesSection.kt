@@ -1,7 +1,6 @@
 package com.rangelreale.multimed.ui.medicines
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
@@ -11,7 +10,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,7 +17,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -28,7 +25,9 @@ import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.ui.ChoiceDialog
 import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.RadioRow
 import com.rangelreale.multimed.ui.rememberAlarmSoundPicker
 import com.rangelreale.multimed.ui.soundTitle
 
@@ -238,32 +237,6 @@ private fun OnOffDialog(title: String, default: String, current: Boolean?, onDis
         onDismiss = onDismiss,
         onSelect = { onConfirm(listOf(null, true, false)[it]) },
     )
-}
-
-/** One choice out of [options]; choosing closes the dialog. */
-@Composable
-private fun ChoiceDialog(title: String, options: List<String>, selected: Int, onDismiss: () -> Unit, onSelect: (Int) -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = { Column { options.forEachIndexed { i, option -> RadioRow(option, i == selected) { onSelect(i) } } } },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
-    )
-}
-
-@Composable
-private fun RadioRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(end = 16.dp, start = 8.dp))
-        Text(label)
-    }
 }
 
 @Composable
