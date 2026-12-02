@@ -180,7 +180,10 @@ data class RuleDraft(
     }
 }
 
-/** A medicine being added or edited; [original] is null for a new one. */
+/**
+ * A medicine being added or edited; [original] is null for a new one. [showInWidget] false leaves
+ * its doses out of the home-screen widget.
+ */
 data class MedicineDraft(
     val original: Medicine? = null,
     val name: String = "",
@@ -192,6 +195,7 @@ data class MedicineDraft(
     val totalDosesText: String = "",
     val rules: List<RuleDraft> = emptyList(),
     val alerts: AlertOverrides = AlertOverrides(),
+    val showInWidget: Boolean = true,
 ) {
     val isNew: Boolean get() = original == null
 
@@ -222,6 +226,7 @@ data class MedicineDraft(
             startDate = startDate,
             endDate = endDate,
             totalDoses = totalDoses?.takeIf { it > 0 },
+            showInWidget = showInWidget,
         ),
     )
 
@@ -241,6 +246,7 @@ data class MedicineDraft(
                 totalDosesText = m.totalDoses?.toString().orEmpty(),
                 rules = item.rules.map(RuleDraft::from),
                 alerts = AlertOverrides.from(m),
+                showInWidget = m.showInWidget,
             )
         }
     }
