@@ -2,6 +2,7 @@ package com.rangelreale.multimed.ui.medicines
 
 import com.rangelreale.multimed.data.DayFilter
 import com.rangelreale.multimed.data.DayFilterKind
+import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineWithRules
 import com.rangelreale.multimed.data.RuleKind
@@ -35,6 +36,59 @@ enum class DraftError {
     INTERVAL_TOO_LONG,
     NO_WEEKDAYS,
     EVERY_N_DAYS_INVALID,
+    PRE_ALERT_INVALID,
+    REPEAT_INVALID,
+    EARLY_WINDOW_INVALID,
+}
+
+/**
+ * A medicine's alert overrides being edited: null means *Use default* (the global setting).
+ * [alarmSound] is a sound URI, [Medicine.SYSTEM_DEFAULT_SOUND] for the system default alarm
+ * sound, or null for the global sound.
+ */
+data class AlertOverrides(
+    val preAlertMinutes: Int? = null,
+    val repeatMinutes: Int? = null,
+    val keepRinging: Boolean? = null,
+    val alarmSound: String? = null,
+    val vibrate: Boolean? = null,
+    val raiseVolume: Boolean? = null,
+    val earlyWindowMinutes: Int? = null,
+) {
+    /** Values outside the ranges the settings allow. */
+    fun errors(): List<DraftError> = buildList {
+        if (preAlertMinutes != null && preAlertMinutes !in GlobalSettings.PRE_ALERT_RANGE) add(DraftError.PRE_ALERT_INVALID)
+        if (repeatMinutes != null && repeatMinutes !in GlobalSettings.REPEAT_RANGE) add(DraftError.REPEAT_INVALID)
+        if (earlyWindowMinutes != null && earlyWindowMinutes !in GlobalSettings.EARLY_WINDOW_RANGE) {
+            add(DraftError.EARLY_WINDOW_INVALID)
+        }
+    }
+
+    /** [medicine] with these overrides. */
+    fun applyTo(medicine: Medicine): Medicine = medicine.copy(
+        preAlertMinutes = preAlertMinutes,
+        repeatMinutes = repeatMinutes,
+        keepRinging = keepRinging,
+        alarmSound = alarmSound,
+        vibrate = vibrate,
+        raiseVolume = raiseVolume,
+        earlyWindowMinutes = earlyWindowMinutes,
+    )
+
+    companion object {
+        fun from(medicine: Medicine) = AlertOverrides(
+            preAlertMinutes = medicine.preAlertMinutes,
+            repeatMinutes = medicine.repeatMinutes,
+            keepRinging = medicine.keepRinging,
+            alarmSound = medicine.alarmSound,
+            vibrate = medicine.vibrate,
+            raiseVolume = medicine.raiseVolume,
+            earlyWindowMinutes = medicine.earlyWindowMinutes,
+        )
+
+        /** Typed minutes as a value in [range], or null if they are not a whole number in it. */
+        fun parseMinutes(text: String, range: IntRange): Int? = text.trim().toIntOrNull()?.takeIf { it in range }
+    }
 }
 
 /**
@@ -148,6 +202,7 @@ data class MedicineDraft(
     val endDate: LocalDate? = null,
     val totalDosesText: String = "",
     val rules: List<RuleDraft> = emptyList(),
+    val alerts: AlertOverrides = AlertOverrides(),
 ) {
     val isNew: Boolean get() = original == null
 
@@ -165,17 +220,20 @@ data class MedicineDraft(
         if (end != null && end.isBefore(today) && end != original?.endDate) add(DraftError.END_IN_PAST)
         if (totalDosesText.isNotBlank() && (totalDoses ?: 0) <= 0) add(DraftError.TOTAL_DOSES_INVALID)
         rules.flatMap { it.errors() }.distinct().forEach(::add)
+        addAll(alerts.errors())
     }
 
-    /** The medicine to save, keeping [original]'s id, state and alert overrides. */
-    fun toMedicine(now: Long): Medicine = (original ?: Medicine(name = "", activeSince = now)).copy(
-        name = name.trim(),
-        doseText = doseText.trim(),
-        notes = notes.trim(),
-        color = color,
-        startDate = startDate,
-        endDate = endDate,
-        totalDoses = totalDoses?.takeIf { it > 0 },
+    /** The medicine to save, keeping [original]'s id and state, with the edited overrides. */
+    fun toMedicine(now: Long): Medicine = alerts.applyTo(
+        (original ?: Medicine(name = "", activeSince = now)).copy(
+            name = name.trim(),
+            doseText = doseText.trim(),
+            notes = notes.trim(),
+            color = color,
+            startDate = startDate,
+            endDate = endDate,
+            totalDoses = totalDoses?.takeIf { it > 0 },
+        ),
     )
 
     fun toRules(): List<ScheduleRule> = rules.map { it.toRule(original?.id ?: 0) }
@@ -193,6 +251,7 @@ data class MedicineDraft(
                 endDate = m.endDate,
                 totalDosesText = m.totalDoses?.toString().orEmpty(),
                 rules = item.rules.map(RuleDraft::from),
+                alerts = AlertOverrides.from(m),
             )
         }
     }

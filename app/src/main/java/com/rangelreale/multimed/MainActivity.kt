@@ -132,6 +132,7 @@ fun MainScreen(
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
     val editor by medicinesViewModel.editor.collectAsStateWithLifecycle()
+    val globalSettings by medicinesViewModel.settings.collectAsStateWithLifecycle()
 
     // Alarms need notifications: ask once on launch (Android stops asking after two refusals).
     var askedNotifications by rememberSaveable { mutableStateOf(false) }
@@ -161,6 +162,7 @@ fun MainScreen(
     editor?.let { state ->
         MedicineEditorScreen(
             state = state,
+            global = globalSettings,
             onChange = medicinesViewModel::updateDraft,
             onSave = medicinesViewModel::save,
             onClose = medicinesViewModel::closeEditor,

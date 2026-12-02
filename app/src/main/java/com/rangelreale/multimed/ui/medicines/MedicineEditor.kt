@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
+import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.ui.ColorDot
 import com.rangelreale.multimed.ui.DatePickerModal
 import com.rangelreale.multimed.ui.formatDate
@@ -71,13 +72,20 @@ fun DraftError.message(): Int = when (this) {
     DraftError.INTERVAL_TOO_LONG -> R.string.error_interval_too_long
     DraftError.NO_WEEKDAYS -> R.string.error_no_weekdays
     DraftError.EVERY_N_DAYS_INVALID -> R.string.error_every_n_days_invalid
+    DraftError.PRE_ALERT_INVALID -> R.string.error_pre_alert_invalid
+    DraftError.REPEAT_INVALID -> R.string.error_repeat_invalid
+    DraftError.EARLY_WINDOW_INVALID -> R.string.error_early_window_invalid
 }
 
-/** Full-screen editor of a medicine and its rules; [onClose] discards the changes. */
+/**
+ * Full-screen editor of a medicine, its rules and its alert overrides (shown against the
+ * [global] defaults); [onClose] discards the changes.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MedicineEditorScreen(
     state: EditorState,
+    global: GlobalSettings,
     onChange: ((MedicineDraft) -> MedicineDraft) -> Unit,
     onSave: () -> Unit,
     onClose: () -> Unit,
@@ -117,6 +125,8 @@ fun MedicineEditorScreen(
             SectionTitle(stringResource(R.string.course))
             ErrorLines(errors, setOf(DraftError.END_BEFORE_START, DraftError.END_IN_PAST))
             CourseSection(draft, errors, onChange)
+            SectionTitle(stringResource(R.string.alerts))
+            AlertOverridesSection(draft.alerts, global, errors) { alerts -> onChange { it.copy(alerts = alerts) } }
         }
     }
 

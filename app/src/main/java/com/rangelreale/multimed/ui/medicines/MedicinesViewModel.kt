@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.appContainer
+import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineWithRules
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,10 @@ class MedicinesViewModel(app: Application) : AndroidViewModel(app) {
     val medicines: StateFlow<List<MedicineWithRules>?> = container.medicineDao.observeAllWithRules()
         .map { list -> list.sortedBy { !it.medicine.active } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The global alert defaults the editor shows next to each override. */
+    val settings: StateFlow<GlobalSettings> = container.settings.settings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GlobalSettings())
 
     private val _editor = MutableStateFlow<EditorState?>(null)
 

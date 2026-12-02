@@ -1,11 +1,5 @@
 package com.rangelreale.multimed.ui.settings
 
-import android.app.Activity
-import android.content.Intent
-import android.media.RingtoneManager
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,18 +17,17 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.core.content.IntentCompat
-import androidx.core.net.toUri
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.rememberAlarmSoundPicker
+import com.rangelreale.multimed.ui.soundTitle
 
 /** Global alert defaults (each medicine can override them) and the permissions alarms need. */
 @Composable
@@ -46,19 +39,8 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     val permissions = rememberPermissionStatus()
-    val soundPicker = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val uri = result.data?.let {
-                IntentCompat.getParcelableExtra(it, RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
-            }
-            // The "Default" entry (or nothing) means the system default alarm sound.
-            viewModel.setAlarmSound(uri?.takeUnless { it == RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM) }?.toString())
-        }
-    }
-    val soundUri = settings.alarmSound?.toUri()
-    val soundTitle = remember(soundUri) {
-        soundUri?.let { RingtoneManager.getRingtone(context, it)?.getTitle(context) }
-    } ?: stringResource(R.string.default_sound)
+    val soundPicker = rememberAlarmSoundPicker(viewModel::setAlarmSound)
+    val soundTitle = soundTitle(settings.alarmSound)
 
     Column(modifier.verticalScroll(rememberScrollState())) {
         SectionTitle(stringResource(R.string.section_alarms))
@@ -71,8 +53,8 @@ fun SettingsScreen(
         Stepper(
             label = stringResource(R.string.repeat_every),
             value = minutesText(settings.repeatMinutes),
-            onMinus = { viewModel.setRepeatMinutes((settings.repeatMinutes - 1).coerceAtLeast(1)) },
-            onPlus = { viewModel.setRepeatMinutes((settings.repeatMinutes + 1).coerceAtMost(60)) },
+            onMinus = { viewModel.setRepeatMinutes((settings.repeatMinutes - 1).coerceIn(GlobalSettings.REPEAT_RANGE)) },
+            onPlus = { viewModel.setRepeatMinutes((settings.repeatMinutes + 1).coerceIn(GlobalSettings.REPEAT_RANGE)) },
         )
         SwitchRow(
             label = stringResource(R.string.keep_ringing),
@@ -83,18 +65,7 @@ fun SettingsScreen(
         ListItem(
             headlineContent = { Text(stringResource(R.string.alarm_sound)) },
             supportingContent = { Text(soundTitle) },
-            modifier = Modifier.clickable {
-                soundPicker.launch(
-                    Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        .putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                        .putExtra(
-                            RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
-                            soundUri ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-                        ),
-                )
-            },
+            modifier = Modifier.clickable { soundPicker(settings.alarmSound) },
         )
         SwitchRow(label = stringResource(R.string.vibrate), checked = settings.vibrate, onChange = viewModel::setVibrate)
         SwitchRow(
@@ -107,22 +78,22 @@ fun SettingsScreen(
             label = stringResource(R.string.pre_alert),
             hint = stringResource(R.string.pre_alert_hint),
             value = if (settings.preAlertMinutes == 0) stringResource(R.string.off) else minutesText(settings.preAlertMinutes),
-            onMinus = { viewModel.setPreAlertMinutes((settings.preAlertMinutes - 5).coerceAtLeast(0)) },
-            onPlus = { viewModel.setPreAlertMinutes((settings.preAlertMinutes + 5).coerceAtMost(60)) },
+            onMinus = { viewModel.setPreAlertMinutes((settings.preAlertMinutes - 5).coerceIn(GlobalSettings.PRE_ALERT_RANGE)) },
+            onPlus = { viewModel.setPreAlertMinutes((settings.preAlertMinutes + 5).coerceIn(GlobalSettings.PRE_ALERT_RANGE)) },
         )
         Stepper(
             label = stringResource(R.string.early_window),
             hint = stringResource(R.string.early_window_hint),
             value = if (settings.earlyWindowMinutes == 0) stringResource(R.string.off) else Countdown.formatMinutes(settings.earlyWindowMinutes),
-            onMinus = { viewModel.setEarlyWindowMinutes((settings.earlyWindowMinutes - 15).coerceAtLeast(0)) },
-            onPlus = { viewModel.setEarlyWindowMinutes((settings.earlyWindowMinutes + 15).coerceAtMost(6 * 60)) },
+            onMinus = { viewModel.setEarlyWindowMinutes((settings.earlyWindowMinutes - 15).coerceIn(GlobalSettings.EARLY_WINDOW_RANGE)) },
+            onPlus = { viewModel.setEarlyWindowMinutes((settings.earlyWindowMinutes + 15).coerceIn(GlobalSettings.EARLY_WINDOW_RANGE)) },
         )
         Stepper(
             label = stringResource(R.string.group_window),
             hint = stringResource(R.string.group_window_hint),
             value = minutesText(settings.groupWindowMinutes),
-            onMinus = { viewModel.setGroupWindowMinutes((settings.groupWindowMinutes - 1).coerceAtLeast(0)) },
-            onPlus = { viewModel.setGroupWindowMinutes((settings.groupWindowMinutes + 1).coerceAtMost(30)) },
+            onMinus = { viewModel.setGroupWindowMinutes((settings.groupWindowMinutes - 1).coerceIn(GlobalSettings.GROUP_WINDOW_RANGE)) },
+            onPlus = { viewModel.setGroupWindowMinutes((settings.groupWindowMinutes + 1).coerceIn(GlobalSettings.GROUP_WINDOW_RANGE)) },
         )
 
         HorizontalDivider(Modifier.padding(top = 8.dp))

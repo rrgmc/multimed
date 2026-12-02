@@ -23,6 +23,12 @@ data class GlobalSettings(
         const val DEFAULT_REPEAT_MINUTES = 5
         const val DEFAULT_EARLY_WINDOW_MINUTES = 120
         const val DEFAULT_GROUP_WINDOW_MINUTES = 5
+
+        /** Allowed values, for the global setting and for a medicine's override alike. */
+        val PRE_ALERT_RANGE = 0..60
+        val REPEAT_RANGE = 1..60
+        val EARLY_WINDOW_RANGE = 0..360
+        val GROUP_WINDOW_RANGE = 0..30
     }
 }
 
