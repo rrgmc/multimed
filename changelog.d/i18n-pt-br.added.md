@@ -1,0 +1,2 @@
+- The app is available in Brazilian Portuguese as well as English. It follows the phone's language, or the language chosen for MultiMed in Android's app language settings (Android 13 and later).
+- Settings has a Language option to pick English or Brazilian Portuguese for the app, or to follow the phone's language.

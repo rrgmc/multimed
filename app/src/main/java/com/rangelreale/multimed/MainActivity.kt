@@ -35,6 +35,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rangelreale.multimed.i18n.AppLocales
 import com.rangelreale.multimed.reminder.AlarmService
 import com.rangelreale.multimed.ui.FitText
 import com.rangelreale.multimed.ui.history.HistoryScreen
@@ -58,6 +59,10 @@ enum class Tab(val label: Int, val icon: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
+
     /**
      * A medicine to open the take flow for (the alarm's or the banner's Take, an overdue widget
      * row), until Home handles it. Kept across a recreation so it is never lost.

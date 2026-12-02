@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.rangelreale.multimed.i18n.AppLocales
 import com.rangelreale.multimed.reminder.AlarmService
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.alarm.AlarmRow
@@ -59,6 +60,10 @@ import kotlinx.coroutines.launch
  */
 class AlarmActivity : ComponentActivity() {
     private val viewModel: AlarmViewModel by viewModels()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocales.wrap(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
