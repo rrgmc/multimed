@@ -27,7 +27,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
@@ -257,28 +256,34 @@ private fun EntryRow(entry: HistoryEntry, modifier: Modifier = Modifier) {
     val medicine = entry.medicine
     val status = stringResource(entry.kind.label())
     val due = entry.plannedDueAt?.let { stringResource(R.string.history_due, formatDue(context, it, entry.time)) }
-    ListItem(
-        leadingContent = { ColorDot(medicine.color, size = 16.dp) },
-        headlineContent = {
-            Text(if (medicine.doseText.isBlank()) medicine.name else "${medicine.name} · ${medicine.doseText}")
-        },
-        supportingContent = {
-            Column {
+    // A plain row rather than ListItem: ListItem keeps a three-line height once a row loses its
+    // third line (e.g. the time since previous after a correction).
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        ColorDot(medicine.color, size = 16.dp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (medicine.doseText.isBlank()) medicine.name else "${medicine.name} · ${medicine.doseText}",
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                listOfNotNull(status, due).joinToString(" · "),
+                style = MaterialTheme.typography.bodyMedium,
+                color = entry.kind.color(),
+            )
+            entry.sincePrevious?.let {
                 Text(
-                    listOfNotNull(status, due).joinToString(" · "),
-                    color = entry.kind.color(),
+                    stringResource(R.string.history_since_previous, Countdown.formatDuration(it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                entry.sincePrevious?.let {
-                    Text(
-                        stringResource(R.string.history_since_previous, Countdown.formatDuration(it)),
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                }
             }
-        },
-        trailingContent = { Text(formatTime(context, entry.time), style = MaterialTheme.typography.titleMedium) },
-        modifier = modifier,
-    )
+        }
+        Text(formatTime(context, entry.time), style = MaterialTheme.typography.titleMedium)
+    }
 }
 
 private fun EntryKind.label(): Int = when (this) {
