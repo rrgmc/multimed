@@ -101,6 +101,12 @@ class ReminderController(
         applyLocked()
     }
 
+    /**
+     * Logs a dose and handles *stop for today*: a medicine with only an AfterDose rule resumes
+     * (its stop is cleared, and the dose starts a new session); one with fixed rules stays
+     * stopped until the next day, as the spec says (its AfterDose part, if any, resumes anyway).
+     * A duration chosen for the next AfterDose dose becomes the medicine's most recent one.
+     */
     private suspend fun takeLocked(medicineId: Long, takenAt: Long, next: NextDose?): TakeResult? {
         val now = clock()
         val zone = zone()
@@ -115,6 +121,7 @@ class ReminderController(
         } else {
             null
         }
+        val stopped = ScheduleLogic.evaluate(input, now, zone).stopped
         doseDao.insert(
             DoseEvent(
                 medicineId = medicineId,
@@ -123,10 +130,79 @@ class ReminderController(
                 takenAt = takenAt,
                 nextDueAt = nextDueAt,
                 intervalMinutes = if (nextDueAt != null) (chosen as? NextDose.After)?.minutes else null,
+                // The first dose after "stop for today": the gap since the previous one is meaningless.
+                startsSession = stopped && afterDose != null,
             ),
         )
+        if (afterDose != null && next is NextDose.After) settings.rememberInterval(medicineId, next.minutes)
+        if (input.alertState.stoppedAt != null && input.rules.all { it.kind == RuleKind.AFTER_DOSE }) {
+            settings.updateAlertState(medicineId) { it.copy(stoppedAt = null) }
+        }
         val ended = syncLocked(medicineId, now, zone)
         return TakeResult(match.kind, match.dueAt, nextDueAt, ended)
+    }
+
+    /**
+     * *Edit next reminder* of an AfterDose medicine: moves its planned next dose to [next],
+     * counted from the last dose's taken time (or the next occurrence of a clock time). A
+     * duration becomes the most recent one; a snooze is dropped and a stop for today cleared, as
+     * in tdtt. Returns the new due time, or null if no dose planned one yet.
+     */
+    suspend fun editNextReminder(medicineId: Long, next: NextDose): Long? = mutex.withLock {
+        val now = clock()
+        val zone = zone()
+        val input = loadInput(medicineId) ?: return@withLock null
+        if (input.rules.none { it.kind == RuleKind.AFTER_DOSE }) return@withLock null
+        val planned = ScheduleLogic.plannedDose(input.events) ?: return@withLock null
+        val takenAt = planned.takenAt ?: return@withLock null
+        val nextDueAt = ScheduleLogic.resolveNextDue(takenAt, next, now, zone)
+        doseDao.update(planned.copy(nextDueAt = nextDueAt, intervalMinutes = (next as? NextDose.After)?.minutes))
+        if (next is NextDose.After) settings.rememberInterval(medicineId, next.minutes)
+        resumeLocked(input, now, zone)
+        settings.updateAlertState(medicineId) { it.copy(snoozedDueAt = null, snoozedUntil = null) }
+        applyLocked()
+        nextDueAt
+    }
+
+    /**
+     * *Stop for today*: [medicineId] stops ringing now. Fixed rules resume at their first
+     * occurrence of the next local day, and the doses skipped meanwhile are never reported
+     * missed; an AfterDose rule stays stopped until its next dose is logged. A ringing alarm for
+     * it stops (the group keeps ringing for the others).
+     */
+    suspend fun stopForToday(medicineId: Long) = mutex.withLock {
+        val now = clock()
+        val zone = zone()
+        // Doses already superseded before the stop are missed, as they would be without it.
+        syncLocked(medicineId, now, zone)
+        if (medicineDao.get(medicineId)?.active != true) return@withLock
+        settings.updateAlertState(medicineId) { it.copy(stoppedAt = now, snoozedDueAt = null, snoozedUntil = null) }
+        applyLocked()
+    }
+
+    /**
+     * Ends *stop for today* now (Home's Resume). The fixed doses it hid until now are recorded as
+     * skipped, so they neither ring nor count as missed; later ones ring as usual. An AfterDose
+     * dose planned before the stop is due again (overdue if its time passed).
+     */
+    suspend fun resume(medicineId: Long) = mutex.withLock {
+        val now = clock()
+        val zone = zone()
+        val input = loadInput(medicineId) ?: return@withLock
+        resumeLocked(input, now, zone)
+        applyLocked()
+    }
+
+    private suspend fun resumeLocked(input: MedicineInput, now: Long, zone: ZoneId) {
+        if (input.alertState.stoppedAt == null) return
+        val id = input.medicine.id
+        if (ScheduleLogic.evaluate(input, now, zone).stopped) {
+            val skipped = ScheduleLogic.stoppedFixedDueTimes(input, now, zone)
+            if (skipped.isNotEmpty()) {
+                doseDao.insertAll(skipped.map { DoseEvent(medicineId = id, status = DoseStatus.SKIPPED, dueAt = it) })
+            }
+        }
+        settings.updateAlertState(id) { it.copy(stoppedAt = null) }
     }
 
     /** Skips the occurrence of [medicineId] due at [dueAt]; earlier unanswered ones become missed. */
@@ -193,6 +269,7 @@ class ReminderController(
     suspend fun deleteMedicine(medicineId: Long) = mutex.withLock {
         medicineDao.delete(medicineId)
         settings.clearAlertState(medicineId)
+        settings.forgetIntervals(medicineId)
         applyLocked()
     }
 
