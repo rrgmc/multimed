@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-02
+
+### Added
+
+- Settings → Backup exports medicines, schedules, history and settings to a JSON file and imports
+  one back, replacing everything and setting the alarms again.
+
+### Fixed
+
+- Android 12: the app's language is now included in the phone's automatic backup.
+
 ## [0.5.0] - 2026-12-02
 
 ### Added
