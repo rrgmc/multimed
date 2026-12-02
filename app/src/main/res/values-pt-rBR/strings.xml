@@ -181,7 +181,7 @@
     <string name="total_doses">Total de doses</string>
     <string name="total_doses_hint">O tratamento termina depois que este número de doses for tomado</string>
     <string name="alerts">Alertas</string>
-    <string name="alerts_hint">Cada ajuste de alerta usa o padrão dos Ajustes, a menos que você escolha um valor para este remédio.</string>
+    <string name="alerts_hint">Cada um destes usa o padrão dos Ajustes, a menos que você escolha um valor para este remédio. Repetição, vibração e volume são definidos nos Ajustes para todos os remédios.</string>
     <string name="use_default">Usar padrão</string>
     <string name="use_default_value">Usar padrão (%1$s)</string>
     <string name="custom_value">Escolher um valor</string>
@@ -225,7 +225,6 @@
     <string name="error_no_weekdays">Escolha pelo menos um dia da semana.</string>
     <string name="error_every_n_days_invalid">Informe um número de dias de 1 a 365.</string>
     <string name="error_pre_alert_invalid">De 0 (desligado) a 60 minutos.</string>
-    <string name="error_repeat_invalid">De 1 a 60 minutos.</string>
     <string name="error_early_window_invalid">De 0 (desligado) a 360 minutos.</string>
 
     <!-- Rule summaries -->
