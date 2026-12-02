@@ -22,7 +22,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -37,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rangelreale.multimed.reminder.AlarmService
+import com.rangelreale.multimed.ui.FitText
 import com.rangelreale.multimed.ui.history.HistoryScreen
 import com.rangelreale.multimed.ui.home.HomeScreen
 import com.rangelreale.multimed.ui.medicines.MedicineEditorScreen
@@ -190,7 +190,7 @@ fun MainScreen(
                         selected = t == tab,
                         onClick = { tab = t },
                         icon = { Icon(t.icon, contentDescription = null) },
-                        label = { Text(stringResource(t.label)) },
+                        label = { FitText(stringResource(t.label)) },
                     )
                 }
             }
