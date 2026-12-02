@@ -143,6 +143,7 @@
     <string name="last_taken_at">Last dose taken %1$s</string>
     <string name="dose_logged">%1$s logged</string>
     <string name="dose_logged_course_ended">%1$s logged. The course is complete.</string>
+    <string name="take_request_unavailable">That medicine is no longer active.</string>
 
     <!-- Medicines -->
     <string name="medicines_empty">No medicines yet. Tap + to add one.</string>

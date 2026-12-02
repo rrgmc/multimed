@@ -58,14 +58,21 @@ enum class Tab(val label: Int, val icon: ImageVector) {
 }
 
 class MainActivity : ComponentActivity() {
-    /** A medicine to open the take flow for (the alarm notification's Take), until handled. */
+    /**
+     * A medicine to open the take flow for (the alarm's or the banner's Take, an overdue widget
+     * row), until Home handles it. Kept across a recreation so it is never lost.
+     */
     private var takeRequest by mutableStateOf<Long?>(null)
     private var silenceOnResume = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+        } else {
+            takeRequest = savedInstanceState.getLong(STATE_TAKE_REQUEST, 0L).takeIf { it > 0 }
+        }
         // Restores the alarm if it was lost (e.g. after a force stop) and refreshes the warnings.
         lifecycleScope.launch { appContainer.controller.reschedule() }
         setContent {
@@ -73,6 +80,11 @@ class MainActivity : ComponentActivity() {
                 MainScreen(takeRequest = takeRequest, onTakeRequestHandled = { takeRequest = null })
             }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        takeRequest?.let { outState.putLong(STATE_TAKE_REQUEST, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,6 +118,7 @@ class MainActivity : ComponentActivity() {
         private const val TAG = "MainActivity"
         private const val EXTRA_TAKE_MEDICINE_ID = "take_medicine_id"
         private const val EXTRA_SILENCE_ALARM = "silence_alarm"
+        private const val STATE_TAKE_REQUEST = "take_request"
 
         /**
          * Opens Home with the take flow for [medicineId]. From the alarm, [silenceAlarm] stops the

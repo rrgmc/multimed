@@ -1,5 +1,6 @@
 package com.rangelreale.multimed.ui.home
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -70,12 +71,17 @@ fun HomeScreen(
     var editNextFor by rememberSaveable { mutableStateOf<Long?>(null) }
     val permissions = rememberPermissionStatus()
 
-    // Take from the alarm notification: open the take flow for that medicine.
-    LaunchedEffect(takeRequest, state.loaded) {
-        if (takeRequest != null && state.loaded) {
-            if (state.choices.any { it.medicine.id == takeRequest }) takeFor = takeRequest
-            onTakeRequestHandled()
+    // Take from the alarm, the heads-up banner or an overdue widget row: open the take flow for
+    // that medicine once Home's state lists it; say so if it cannot be taken.
+    val context = LocalContext.current
+    LaunchedEffect(takeRequest) {
+        val id = takeRequest ?: return@LaunchedEffect
+        if (TakeRequest.await(viewModel.state, id) != null) {
+            takeFor = id
+        } else {
+            Toast.makeText(context, R.string.take_request_unavailable, Toast.LENGTH_SHORT).show()
         }
+        onTakeRequestHandled()
     }
 
     Column(modifier.fillMaxSize()) {
