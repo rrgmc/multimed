@@ -173,6 +173,19 @@ class AlarmControllerTest {
     }
 
     @Test
+    fun snoozeEndingWithinTheGroupWindowRingsWithTheGroup() = runBlocking {
+        val (a, b, _) = ringGroup()
+        // A snoozed at 08:00:30 for 5 minutes; B rang early and repeats at 08:05.
+        now = at(3, 10, 8) + 30_000
+        controller.snooze(a, 5)
+        now = at(3, 10, 8, 5)
+        controller.onAlarmFired()
+        // One ring for both, not a second one 30 seconds later for A.
+        assertEquals(listOf(a, b), alerts.rings.last().doses.map { it.medicineId })
+        assertEquals(at(3, 10, 8, 10), alerts.alarmAt)
+    }
+
+    @Test
     fun groupRingsWithTheStrongestSettingsOfItsMedicines() = runBlocking {
         daily("A", 8, medicine = Medicine(name = "A", activeSince = 0, keepRinging = false, repeatMinutes = 20))
         daily("B", 8, 2, medicine = Medicine(name = "B", activeSince = 0, keepRinging = true, repeatMinutes = 7))

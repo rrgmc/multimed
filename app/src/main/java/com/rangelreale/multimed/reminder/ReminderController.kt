@@ -235,8 +235,15 @@ class ReminderController(
         val inputs = loadAllInputs(global)
         val plan = ScheduleLogic.nextAlarm(inputs, now, zone, window)
         if (plan != null && plan.triggerAt <= now + FIRE_TOLERANCE_MS) {
-            val ids = plan.doses.map { it.medicineId } + ScheduleLogic.ringing(inputs, now, zone, window).map { it.medicineId }
-            ids.distinct().forEach { id -> settings.updateAlertState(id) { it.copy(lastAlertAt = now) } }
+            val group = plan.doses.map { it.medicineId }.toSet()
+            val ids = group + ScheduleLogic.ringing(inputs, now, zone, window).map { it.medicineId }
+            ids.forEach { id ->
+                settings.updateAlertState(id) { state ->
+                    // A snooze ending within the group window rings now with its group.
+                    val snoozeEnd = state.snoozedUntil?.let { if (id in group && it > now) now else it }
+                    state.copy(lastAlertAt = now, snoozedUntil = snoozeEnd)
+                }
+            }
             ringingAlarm(loadAllInputs(global), now, zone, window)?.let(alerts::ring)
             alerts.updateSetupWarnings()
         }

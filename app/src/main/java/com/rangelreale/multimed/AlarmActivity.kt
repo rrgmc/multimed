@@ -28,7 +28,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +37,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.alarm.AlarmRow
 import com.rangelreale.multimed.ui.alarm.AlarmUiState
@@ -45,6 +45,8 @@ import com.rangelreale.multimed.ui.alarm.AlarmViewModel
 import com.rangelreale.multimed.ui.formatTime
 import com.rangelreale.multimed.ui.home.MedicineLabel
 import com.rangelreale.multimed.ui.theme.MultimedTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 
 /**
  * Full-screen alarm, also over the lock screen: every medicine ringing now with Take / Skip /
@@ -59,12 +61,14 @@ class AlarmActivity : ComponentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
         enableEdgeToEdge()
+        // Not tied to the started state: also closes while covered (e.g. answered in the app).
+        lifecycleScope.launch {
+            viewModel.state.first { it.loaded && it.rows.isEmpty() }
+            finish()
+        }
         setContent {
             MultimedTheme {
                 val state by viewModel.state.collectAsStateWithLifecycle()
-                LaunchedEffect(state) {
-                    if (state.loaded && state.rows.isEmpty()) finish()
-                }
                 if (state.loaded && state.rows.isNotEmpty()) {
                     AlarmScreen(
                         state = state,
