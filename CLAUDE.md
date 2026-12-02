@@ -41,12 +41,20 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
   the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the next heads-up
   (`nextHeadsUp`) and course end (`shouldDeactivate`). Keep logic here, tested on the JVM.
-- `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs and settings.
+- `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
+  `skipDose`, `saveMedicine`, `setActive`, `deleteMedicine`, `refresh`), one mutex, each
+  ending in `applyLocked()` (empty until M3 schedules alarms there).
+- `ui/`: Compose screens with `StateFlow` view models (`AndroidViewModel`, dependencies from
+  `appContainer`). `ui/home` (Home list, Take dose sheet), `ui/medicines` (list, editor, rule
+  dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
+  `RuleSummary` the one-line rule text), `Countdown` the pure "in 1h 23m" formatting.
+  Pure parts are unit-tested; keep them free of Compose.
+- `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs, settings and controller.
 
 Every state change (take, skip, snooze, stop for today, alarm fired, reschedule, recording
-missed doses, deactivating an ended course) goes through one `ReminderController` (M3), which
-asks `ScheduleLogic` what to do and ends in `applyLocked()`. UI, receivers and the widget
-never write the database or the alert state directly.
+missed doses, deactivating an ended course) goes through `ReminderController`, which asks
+`ScheduleLogic` what to do and ends in `applyLocked()`. UI, receivers and the widget never
+write the database or the alert state directly.
 
 ## Rules
 

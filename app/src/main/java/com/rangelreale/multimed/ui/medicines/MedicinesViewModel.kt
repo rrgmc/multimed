@@ -1,0 +1,81 @@
+package com.rangelreale.multimed.ui.medicines
+
+import android.app.Application
+import android.widget.Toast
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.rangelreale.multimed.R
+import com.rangelreale.multimed.appContainer
+import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.data.MedicineWithRules
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+
+/** The medicine being edited; errors show only after the first attempt to save. */
+data class EditorState(val draft: MedicineDraft, val showErrors: Boolean = false, val saving: Boolean = false) {
+    fun errors(today: LocalDate = LocalDate.now()): List<DraftError> = draft.errors(today)
+}
+
+class MedicinesViewModel(app: Application) : AndroidViewModel(app) {
+    private val container = app.appContainer
+    private val controller = container.controller
+
+    /** Every medicine, active first, then by name. */
+    val medicines: StateFlow<List<MedicineWithRules>?> = container.medicineDao.observeAllWithRules()
+        .map { list -> list.sortedBy { !it.medicine.active } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private val _editor = MutableStateFlow<EditorState?>(null)
+
+    /** The open editor, or null when the list shows. */
+    val editor: StateFlow<EditorState?> = _editor.asStateFlow()
+
+    fun add() {
+        _editor.value = EditorState(MedicineDraft())
+    }
+
+    fun edit(id: Long) = viewModelScope.launch {
+        val item = container.medicineDao.getWithRules(id) ?: return@launch
+        _editor.value = EditorState(MedicineDraft.from(item))
+    }
+
+    fun updateDraft(change: (MedicineDraft) -> MedicineDraft) {
+        _editor.update { it?.copy(draft = change(it.draft)) }
+    }
+
+    fun closeEditor() {
+        _editor.value = null
+    }
+
+    /** Saves the draft through the controller, or shows its errors. */
+    fun save() {
+        val state = _editor.value ?: return
+        if (state.saving) return
+        if (state.errors().isNotEmpty()) {
+            _editor.value = state.copy(showErrors = true)
+            return
+        }
+        _editor.value = state.copy(saving = true)
+        viewModelScope.launch {
+            val draft = state.draft
+            controller.saveMedicine(draft.toMedicine(System.currentTimeMillis()), draft.toRules())
+            _editor.value = null
+        }
+    }
+
+    fun setActive(medicine: Medicine, active: Boolean) = viewModelScope.launch {
+        if (!controller.setActive(medicine.id, active)) {
+            val app = getApplication<Application>()
+            Toast.makeText(app, app.getString(R.string.reactivate_failed, medicine.name), Toast.LENGTH_LONG).show()
+        }
+    }
+
+    fun delete(medicine: Medicine) = viewModelScope.launch { controller.deleteMedicine(medicine.id) }
+}

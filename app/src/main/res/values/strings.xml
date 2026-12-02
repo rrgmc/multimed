@@ -5,4 +5,123 @@
     <string name="tab_history">History</string>
     <string name="tab_settings">Settings</string>
     <string name="coming_soon">Coming soon</string>
+
+    <!-- Common -->
+    <string name="ok">OK</string>
+    <string name="cancel">Cancel</string>
+    <string name="save">Save</string>
+    <string name="delete">Delete</string>
+    <string name="edit">Edit</string>
+    <string name="change">Change</string>
+    <string name="clear">Clear</string>
+    <string name="done">Done</string>
+    <string name="back">Back</string>
+    <string name="now">now</string>
+    <string name="pick_time">Pick a time</string>
+
+    <!-- Home -->
+    <string name="home_empty_title">No medicines yet</string>
+    <string name="home_empty_text">Add your medicines and their schedules in the Medicines tab.</string>
+    <string name="home_go_to_medicines">Go to Medicines</string>
+    <string name="home_nothing_due">No doses coming up</string>
+    <string name="section_overdue">Overdue</string>
+    <string name="section_upcoming">Coming up</string>
+    <string name="section_not_scheduled">No dose scheduled</string>
+    <string name="not_scheduled_hint">Log a dose with Take now to start the reminders.</string>
+    <string name="take_now">Take now</string>
+    <string name="take">Take</string>
+    <string name="skip">Skip</string>
+    <string name="countdown_in">in %1$s</string>
+    <string name="countdown_late">%1$s late</string>
+    <string name="countdown_due_now">Due now</string>
+    <string name="due_tomorrow">Tomorrow %1$s</string>
+    <string name="due_yesterday">Yesterday %1$s</string>
+    <string name="due_on_day">%1$s %2$s</string>
+
+    <!-- Take a dose -->
+    <string name="log_dose_title">Log a dose</string>
+    <string name="log_dose">Log dose</string>
+    <string name="taken_at">Taken at %1$s</string>
+    <string name="taken_at_title">Taken at</string>
+    <string name="next_dose_at">Next dose at %1$s (in %2$s)</string>
+    <string name="dose_logged">%1$s logged</string>
+    <string name="dose_logged_course_ended">%1$s logged. The course is complete.</string>
+
+    <!-- Medicines -->
+    <string name="medicines_empty">No medicines yet. Tap + to add one.</string>
+    <string name="add_medicine">Add medicine</string>
+    <string name="inactive">Inactive</string>
+    <string name="deactivate">Deactivate</string>
+    <string name="reactivate">Reactivate</string>
+    <string name="more_options">More options</string>
+    <string name="delete_medicine_title">Delete %1$s?</string>
+    <string name="delete_medicine_text">This also deletes its schedule and its whole history.</string>
+    <string name="reactivate_failed">The course of %1$s has ended. Change its end date or total doses to reactivate it.</string>
+
+    <!-- Medicine editor -->
+    <string name="new_medicine">New medicine</string>
+    <string name="edit_medicine">Edit medicine</string>
+    <string name="name">Name</string>
+    <string name="dose_text">Dose</string>
+    <string name="dose_text_hint">e.g. 1 pill, 5 ml</string>
+    <string name="notes">Notes</string>
+    <string name="color">Color</string>
+    <string name="color_option">Color %1$d</string>
+    <string name="schedule">Schedule</string>
+    <string name="add_rule">Add rule</string>
+    <string name="delete_rule">Delete rule</string>
+    <string name="course">Course (optional)</string>
+    <string name="start_date">Start date</string>
+    <string name="end_date">End date</string>
+    <string name="date_not_set">Not set</string>
+    <string name="total_doses">Total doses</string>
+    <string name="total_doses_hint">The course ends after this many doses are taken</string>
+
+    <!-- Rule editor -->
+    <string name="rule">Rule</string>
+    <string name="rule_kind_times">Times</string>
+    <string name="rule_kind_interval">Interval</string>
+    <string name="rule_kind_after_dose">After dose</string>
+    <string name="add_time">Add time</string>
+    <string name="remove_time">Remove %1$s</string>
+    <string name="interval_every">Every</string>
+    <string name="hours">Hours</string>
+    <string name="minutes">Minutes</string>
+    <string name="starting_at">Starting at %1$s</string>
+    <string name="only_between">Only between</string>
+    <string name="window_from">From %1$s</string>
+    <string name="window_to">To %1$s</string>
+    <string name="after_dose_default">Default time to the next dose</string>
+    <string name="after_dose_hint">The next dose is due this long after a dose is taken.</string>
+    <string name="days">Days</string>
+    <string name="days_every_day">Every day</string>
+    <string name="days_weekdays">Days of the week</string>
+    <string name="days_every_n">Every N days</string>
+    <string name="every_n_days_label">Every how many days</string>
+    <string name="every_n_days_hint">Counted from the start date, or from the day the schedule was set.</string>
+
+    <!-- Validation -->
+    <string name="error_name_missing">Enter a name.</string>
+    <string name="error_no_rules">Add at least one schedule rule.</string>
+    <string name="error_more_than_one_after_dose">Use at most one After dose rule.</string>
+    <string name="error_end_before_start">The end date is before the start date.</string>
+    <string name="error_end_in_past">The end date is in the past.</string>
+    <string name="error_total_doses_invalid">Total doses must be a whole number above zero.</string>
+    <string name="error_no_times">Add at least one time.</string>
+    <string name="error_interval_invalid">Enter a duration above zero (minutes 0 to 59).</string>
+    <string name="error_interval_too_long">Use at most 24 hours; for longer gaps use Every N days.</string>
+    <string name="error_no_weekdays">Choose at least one weekday.</string>
+    <string name="error_every_n_days_invalid">Enter a number of days from 1 to 365.</string>
+
+    <!-- Rule summaries -->
+    <string name="summary_no_rules">No schedule</string>
+    <string name="summary_with_days">%1$s · %2$s</string>
+    <string name="summary_interval">Every %1$s from %2$s</string>
+    <string name="summary_interval_window">Every %1$s from %2$s, %3$s–%4$s</string>
+    <string name="summary_after_dose">%1$s after each dose</string>
+    <string name="summary_every_day">every day</string>
+    <plurals name="summary_every_n_days">
+        <item quantity="one">every day</item>
+        <item quantity="other">every %d days</item>
+    </plurals>
 </resources>
