@@ -3,16 +3,15 @@
 ## Overview
 
 A native Android app that reminds one person to take several medicines, each with its own
-schedule. It grows the single-medicine app tdtt (a sideloaded ADHD-medication reminder) into
-many medicines with combinable schedule rules, while keeping tdtt's alarm-clock-grade alerting,
-heads-up banner, snooze, repeat-if-ignored, history and home-screen widget. Reliability of the
+schedule, with combinable schedule rules, alarm-clock-grade alerting, a heads-up banner,
+snooze, repeat-if-ignored, history and a home-screen widget. Reliability of the
 alarm beats everything else: use the strongest alerting Android allows.
 
 ## Goals
 
 - Many medicines, each with one or more schedule rules that combine.
-- Rules cover: N times per day at specific times, every N days, every X hours, and the tdtt
-  style "next dose chosen when the dose is taken" (with *effect ends* and *stop for today*).
+- Rules cover: N times per day at specific times, every N days, every X hours, and a
+  "next dose chosen when the dose is taken" style (with *effect ends* and *stop for today*).
 - Main screen lists the next doses due: medicine, due time, and time left ("in 1h 23m").
 - Alarm-grade reminders (alarm stream, full-screen over the lock screen, exact scheduling)
   with snooze, repeat-every-N-minutes if ignored, optional keep ringing, configurable sound
@@ -29,14 +28,13 @@ alarm beats everything else: use the strongest alerting Android allows.
 
 - Multiple people / profiles.
 - Cloud sync or accounts.
-- Play Store distribution (sideloaded APK, like tdtt).
+- Play Store distribution (sideloaded APK).
 - Drug database, interaction checks.
 - Stock / pill count and refill reminders (maybe later).
 
 ## Design
 
-Copied and generalized from tdtt (`<your projects folder>/tdtt`, package
-`com.rangelreale.tdtt`). Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 35,
+Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 35,
 manual DI through an `AppContainer`. Package `com.rangelreale.multimed`. UI text in English (en-US,
 the default) and Brazilian Portuguese (pt-BR), following the system language or the one chosen in
 Settings (per-app language on Android 13+).
@@ -51,7 +49,7 @@ flag, an optional start and end date, alert overrides (see Settings), and a list
   day filter.
 - **Interval** — every X hours (and minutes) from an anchor clock time, optionally limited
   to a daily window (e.g. 07:00–23:00), on the days allowed by a day filter.
-- **AfterDose** (tdtt style, full parity so multimed can replace tdtt) — the next dose is
+- **AfterDose** — the next dose is
   due a chosen duration after the previous one was taken. When logging, the user picks a
   duration (default = the rule's interval, ±15 min steps, recently used durations as quick
   choices, one tap to round to the nearest :00/:30) or an explicit clock time, and can set
@@ -83,7 +81,7 @@ counts from the real *taken at*.
 
 ### Scheduling engine
 
-Pure functions in `reminder/ScheduleLogic` (unit-tested, like tdtt's `ReminderLogic`):
+Pure functions in `reminder/ScheduleLogic` (unit-tested):
 given the medicines, their rules and the dose history, compute every upcoming due
 occurrence (`DueDose(medicineId, dueAt)`), the next alarm trigger and the next heads-up
 trigger. Nothing is pre-generated in the database; occurrences are derived on demand.
@@ -94,7 +92,7 @@ which reschedules the one exact `setAlarmClock` alarm for the earliest trigger o
 medicines, schedules the heads-up alarm, dismisses alerts that no longer apply and refreshes
 the widget.
 
-### Alerting (from tdtt)
+### Alerting
 
 - `AlarmService` foreground service rings on the alarm stream with audio focus, alarm
   vibration and optional volume boost; `AlarmActivity` full-screen over the lock screen,
@@ -108,7 +106,7 @@ the widget.
   loops the sound until answered, otherwise each ring lasts one minute.
 - Heads-up banner: silent, dismissible lock-screen notification with a countdown,
   `preAlertMinutes` before a dose, once per due time.
-- Permissions screen as in tdtt (notifications, exact alarms, full-screen, overlay,
+- Permissions screen (notifications, exact alarms, full-screen, overlay,
   unrestricted battery, DND override).
 
 ### Screens
@@ -126,7 +124,7 @@ the widget.
 
 Glance widget listing the next doses due, as many as fit its size (`SizeMode.Responsive`;
 medicine and time, countdown on the first),
-refreshed each minute while the screen is on (tdtt's `WidgetTicker`); tap opens the app.
+refreshed each minute while the screen is on (`WidgetTicker`); tap opens the app.
 
 ## API
 
@@ -148,12 +146,11 @@ DataStore for global settings and transient alert state (snoozedUntil per medici
 lastAlertAt, preAlertShownFor, stopped-for-today per medicine).
 
 Backup: Android Auto Backup on (database + DataStore), and a manual JSON export / import of
-medicines, rules, history and settings through the system file picker. No import of tdtt
-data: multimed starts fresh and tdtt stays a separate app.
+medicines, rules, history and settings through the system file picker.
 
 ## Errors
 
-- Alarm cannot show full-screen: fall back as in tdtt and post a fix-it notification.
+- Alarm cannot show full-screen: start the alarm screen over other apps and post a fix-it notification.
 - Exact alarm permission revoked: warn on Home and in a notification.
 - Clock / time-zone change, reboot, update: reschedule from `Receivers`.
 
@@ -168,9 +165,9 @@ committed.
 
 - `.github/personal-rules.yml` with `stage: early`: work on feature branches, merged locally.
 - CI: one `workflow_dispatch`-only workflow that runs unit tests and builds the release APK
-  (saves Actions minutes, as in tdtt).
+  (saves Actions minutes).
 - Build check: `./gradlew testDebugUnitTest lintDebug assembleRelease`; a Robolectric
-  app-flow test (as tdtt's `AppFlowTest`) covers alarm, notification and controller code.
+  app-flow test (`AppFlowTest`) covers alarm, notification and controller code.
 
 ## Open questions
 
@@ -179,7 +176,7 @@ committed.
 ## Decisions
 
 - Rules of a medicine combine as a union; day filters and windows live inside each rule (simple to edit on a phone; asked 2026-12-01)
-- Both Interval (fixed clock grid) and AfterDose (counts from the dose taken, tdtt style) rule kinds (keeps tdtt behavior without drift for fixed meds; asked 2026-12-01)
+- Both Interval (fixed clock grid) and AfterDose (counts from the dose taken) rule kinds (no drift for fixed meds; asked 2026-12-01)
 - An overdue dose becomes missed when the next one of the same medicine is due (avoids double doses; asked 2026-12-01)
 - Doses due within a window (default 5 min) ring as one grouped alarm with per-medicine and "all" actions (less noise; asked 2026-12-01)
 - Stop for today is per medicine, for every rule kind (asked 2026-12-01)
@@ -188,8 +185,7 @@ committed.
 - Home lists the next 24h plus each medicine's next dose; widget shows as many as fit (no medicine hidden; asked 2026-12-01)
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
-- No tdtt data import; start fresh (asked 2026-12-01)
-- AfterDose matches tdtt feature for feature so multimed can replace tdtt (asked 2026-12-01)
+- AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
 - Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01; amended 2026-12-02: repeat, vibrate and volume boost became global only, see below)
 - Repeat interval, vibrate and volume boost are global only; the other alert settings stay overridable per medicine (asked 2026-12-02)
 - Repository at stage early, on-demand CI APK build (asked 2026-12-01)
@@ -215,6 +211,4 @@ Setting to repet if ignored every N minutes. Setting to keep ringing until you r
 
 It must have an Android widget to show the next medicines due.
 
-This other application of mine have some similarities, but it is for a single medicine, take settings ideas (and other things, like Android handling) from it: tdtt (another local repository).
-The medicine configuration must allow this kind of medicine (effect ends, stop for today, etc)
-You may copy things from that repository that makes sense here.
+The medicine configuration must allow a medicine whose next dose is chosen when it is taken (effect ends, stop for today, etc)
