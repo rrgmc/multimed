@@ -26,6 +26,7 @@ class SettingsRepository(private val context: Context) {
         val earlyWindowMinutes = intPreferencesKey("early_window_minutes")
         val groupWindowMinutes = intPreferencesKey("group_window_minutes")
         val alertStates = stringPreferencesKey("alert_states")
+        val recentIntervals = stringPreferencesKey("recent_intervals")
     }
 
     val settings: Flow<GlobalSettings> = context.dataStore.data.map { it.toSettings() }
@@ -33,6 +34,10 @@ class SettingsRepository(private val context: Context) {
     /** Alert state of every medicine that has any (missing = all null). */
     val alertStates: Flow<Map<Long, MedicineAlertState>> =
         context.dataStore.data.map { AlertStateCodec.decode(it[Keys.alertStates]) }
+
+    /** Each medicine's recently chosen AfterDose durations, most recent first (see [RecentIntervals]). */
+    val recentIntervals: Flow<Map<Long, List<Int>>> =
+        context.dataStore.data.map { RecentIntervals.decode(it[Keys.recentIntervals]) }
 
     suspend fun current(): GlobalSettings = settings.first()
 
@@ -98,6 +103,25 @@ class SettingsRepository(private val context: Context) {
             val states = AlertStateCodec.decode(prefs[Keys.alertStates]).toMutableMap()
             states[medicineId] = change(states[medicineId] ?: MedicineAlertState())
             prefs[Keys.alertStates] = AlertStateCodec.encode(states)
+        }
+    }
+
+    suspend fun currentRecentIntervals(medicineId: Long): List<Int> = recentIntervals.first()[medicineId].orEmpty()
+
+    /** Makes [minutes] the most recent AfterDose duration of [medicineId]. */
+    suspend fun rememberInterval(medicineId: Long, minutes: Int) {
+        context.dataStore.edit { prefs ->
+            val all = RecentIntervals.decode(prefs[Keys.recentIntervals]).toMutableMap()
+            all[medicineId] = RecentIntervals.remember(all[medicineId].orEmpty(), minutes)
+            prefs[Keys.recentIntervals] = RecentIntervals.encode(all)
+        }
+    }
+
+    /** Forgets a deleted medicine's recent durations. */
+    suspend fun forgetIntervals(medicineId: Long) {
+        context.dataStore.edit { prefs ->
+            val all = RecentIntervals.decode(prefs[Keys.recentIntervals]) - medicineId
+            prefs[Keys.recentIntervals] = RecentIntervals.encode(all)
         }
     }
 

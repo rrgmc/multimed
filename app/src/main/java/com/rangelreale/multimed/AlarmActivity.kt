@@ -1,8 +1,11 @@
 package com.rangelreale.multimed
 
+import android.app.KeyguardManager
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -38,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import com.rangelreale.multimed.reminder.AlarmService
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.alarm.AlarmRow
 import com.rangelreale.multimed.ui.alarm.AlarmUiState
@@ -72,9 +76,10 @@ class AlarmActivity : ComponentActivity() {
                 if (state.loaded && state.rows.isNotEmpty()) {
                     AlarmScreen(
                         state = state,
-                        onTake = viewModel::take,
+                        onTake = { row -> if (row.afterDose) openTakeFlow(row.medicine.id) else viewModel.take(row) },
                         onSkip = viewModel::skip,
                         onSnooze = viewModel::snooze,
+                        onStopForToday = viewModel::stopForToday,
                         onTakeAll = viewModel::takeAll,
                         onSnoozeAll = viewModel::snoozeAll,
                     )
@@ -83,7 +88,40 @@ class AlarmActivity : ComponentActivity() {
         }
     }
 
+    /**
+     * Take for an AfterDose medicine, as in tdtt: stops the sound and opens the take sheet with
+     * the next-dose picker (unlocking first if needed). The dose stays due, so the alarm rings
+     * again after the repeat interval if nothing is logged.
+     */
+    @VisibleForTesting
+    internal fun openTakeFlow(medicineId: Long) {
+        if (AlarmService.isRunning) {
+            try {
+                startService(AlarmService.silenceIntent(this))
+            } catch (e: IllegalStateException) {
+                Log.w(TAG, "Could not silence the alarm", e)
+            }
+        }
+        val open = {
+            startActivity(MainActivity.takeIntent(this, medicineId))
+            finish()
+        }
+        val keyguard = getSystemService(KeyguardManager::class.java)
+        if (keyguard.isKeyguardLocked) {
+            keyguard.requestDismissKeyguard(
+                this,
+                object : KeyguardManager.KeyguardDismissCallback() {
+                    override fun onDismissSucceeded() = open()
+                },
+            )
+        } else {
+            open()
+        }
+    }
+
     companion object {
+        private const val TAG = "AlarmActivity"
+
         fun intent(context: Context): Intent = Intent(context, AlarmActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION)
     }
@@ -97,6 +135,7 @@ private fun AlarmScreen(
     onTake: (AlarmRow) -> Unit,
     onSkip: (AlarmRow) -> Unit,
     onSnooze: (AlarmRow, Int) -> Unit,
+    onStopForToday: (AlarmRow) -> Unit,
     onTakeAll: () -> Unit,
     onSnoozeAll: (Int) -> Unit,
 ) {
@@ -136,6 +175,7 @@ private fun AlarmScreen(
                         onTake = { onTake(row) },
                         onSkip = { onSkip(row) },
                         onSnooze = { onSnooze(row, it) },
+                        onStopForToday = { onStopForToday(row) },
                     )
                 }
             }
@@ -156,7 +196,14 @@ private fun AlarmScreen(
 }
 
 @Composable
-private fun AlarmCard(row: AlarmRow, now: Long, onTake: () -> Unit, onSkip: () -> Unit, onSnooze: (Int) -> Unit) {
+private fun AlarmCard(
+    row: AlarmRow,
+    now: Long,
+    onTake: () -> Unit,
+    onSkip: () -> Unit,
+    onSnooze: (Int) -> Unit,
+    onStopForToday: () -> Unit,
+) {
     val context = LocalContext.current
     val remaining = row.dueAt - now
     Card(Modifier.fillMaxWidth()) {
@@ -182,6 +229,9 @@ private fun AlarmCard(row: AlarmRow, now: Long, onTake: () -> Unit, onSkip: () -
                 OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.skip)) }
             }
             SnoozeRow(label = stringResource(R.string.snooze), onSnooze = onSnooze)
+            OutlinedButton(onClick = onStopForToday, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.stop_for_today))
+            }
         }
     }
 }

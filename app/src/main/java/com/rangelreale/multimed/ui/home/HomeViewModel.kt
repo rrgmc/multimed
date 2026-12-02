@@ -11,7 +11,9 @@ import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineAlertState
 import com.rangelreale.multimed.data.MedicineWithRules
+import com.rangelreale.multimed.data.RecentIntervals
 import com.rangelreale.multimed.data.RuleKind
+import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.reminder.ScheduleLogic
 import com.rangelreale.multimed.reminder.buildInputs
 import com.rangelreale.multimed.ui.Countdown
@@ -39,8 +41,40 @@ data class HomeRow(
     val snoozedUntil: Long? = null,
 )
 
-/** A medicine that can be taken now; [afterDoseMinutes] is its AfterDose default, if any. */
-data class TakeChoice(val medicine: Medicine, val afterDoseMinutes: Int?)
+/**
+ * A medicine that can be taken now. An [afterDose] medicine chooses its next dose when taken:
+ * [defaultMinutes] (its rule's interval) preselected, [quickChoices] offered.
+ */
+data class TakeChoice(
+    val medicine: Medicine,
+    val afterDose: Boolean = false,
+    val defaultMinutes: Int = 0,
+    val quickChoices: List<Int> = emptyList(),
+)
+
+/**
+ * An AfterDose medicine's planned next dose, for *Edit next reminder*: the last dose
+ * ([lastTakenAt]) planned [plannedAt], as [plannedMinutes] after it or (null) a clock time.
+ */
+data class NextReminderInfo(
+    val choice: TakeChoice,
+    val lastTakenAt: Long,
+    val plannedAt: Long,
+    val plannedMinutes: Int?,
+)
+
+/**
+ * A medicine stopped for today. AfterDose: [effectEndsAt] is its planned next dose (null if it
+ * has none), and it stays stopped until a dose is logged. Fixed rules: [nextDueAt] is when it
+ * resumes.
+ */
+data class StoppedRow(
+    val medicine: Medicine,
+    val afterDose: Boolean,
+    val effectEndsAt: Long?,
+    val nextDueAt: Long?,
+    val preAlertMinutes: Int,
+)
 
 data class HomeState(
     val loaded: Boolean = false,
@@ -51,7 +85,11 @@ data class HomeState(
     val upcoming: List<HomeRow> = emptyList(),
     /** Active medicines with nothing scheduled (AfterDose not started yet, or skipped). */
     val notScheduled: List<Medicine> = emptyList(),
+    /** Medicines stopped for today (not listed under upcoming or not scheduled). */
+    val stopped: List<StoppedRow> = emptyList(),
     val choices: List<TakeChoice> = emptyList(),
+    /** AfterDose medicines whose next dose can be edited, by medicine id. */
+    val nextReminders: Map<Long, NextReminderInfo> = emptyMap(),
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -67,20 +105,25 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private val settingsAndState = combine(
+        container.settings.settings,
+        container.settings.alertStates,
+        container.settings.recentIntervals,
+    ) { settings, alertStates, recent -> Triple(settings, alertStates, recent) }
+
     val state: StateFlow<HomeState> = combine(
         container.medicineDao.observeAllWithRules(),
         container.doseEventDao.observeAll(),
-        container.settings.settings,
-        container.settings.alertStates,
+        settingsAndState,
         // Each minute also records doses that became missed (history only; Home derives them).
         minutes.onEach { controller.refresh() },
-    ) { medicines, events, settings, alertStates, now ->
-        buildState(medicines, events, settings, alertStates, now, ZoneId.systemDefault())
+    ) { medicines, events, (settings, alertStates, recent), now ->
+        buildState(medicines, events, settings, alertStates, recent, now, ZoneId.systemDefault())
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
 
-    fun take(medicine: Medicine, takenAt: Long) = viewModelScope.launch {
-        val result = controller.takeDose(medicine.id, takenAt) ?: return@launch
+    fun take(medicine: Medicine, takenAt: Long, next: NextDose?) = viewModelScope.launch {
+        val result = controller.takeDose(medicine.id, takenAt, next) ?: return@launch
         val app = getApplication<Application>()
         val text = if (result.courseEnded) R.string.dose_logged_course_ended else R.string.dose_logged
         Toast.makeText(app, app.getString(text, medicine.name), Toast.LENGTH_SHORT).show()
@@ -90,33 +133,67 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun snooze(row: HomeRow, minutes: Int) = viewModelScope.launch { controller.snooze(row.medicine.id, minutes) }
 
+    fun editNextReminder(medicine: Medicine, next: NextDose) = viewModelScope.launch {
+        controller.editNextReminder(medicine.id, next)
+    }
+
+    fun stopForToday(medicine: Medicine) = viewModelScope.launch { controller.stopForToday(medicine.id) }
+
+    fun resume(medicine: Medicine) = viewModelScope.launch { controller.resume(medicine.id) }
+
     companion object {
+        /** Default duration offered for an AfterDose rule without one. */
+        private const val FALLBACK_MINUTES = 60
+
         fun buildState(
             medicines: List<MedicineWithRules>,
             events: List<DoseEvent>,
             settings: GlobalSettings,
             alertStates: Map<Long, MedicineAlertState>,
+            recentIntervals: Map<Long, List<Int>>,
             now: Long,
             zone: ZoneId,
         ): HomeState {
             val active = medicines.filter { it.medicine.active }
             val inputs = buildInputs(active, events, settings, alertStates)
             val byId = inputs.associateBy { it.medicine.id }
+            val statuses = inputs.associate { it.medicine.id to ScheduleLogic.evaluate(it, now, zone) }
+            val stoppedIds = statuses.filterValues { it.stopped }.keys
             val rows = ScheduleLogic.upcoming(inputs, now, zone).mapNotNull { dose ->
                 val input = byId[dose.medicineId] ?: return@mapNotNull null
                 HomeRow(input.medicine, dose.dueAt, dose.overdue, input.alert.preAlertMinutes, dose.snoozedUntil?.takeIf { it > now })
             }
             val scheduled = rows.map { it.medicine.id }.toSet()
+            val choices = active.map { item ->
+                val rule = item.rules.firstOrNull { it.kind == RuleKind.AFTER_DOSE }
+                if (rule == null) {
+                    TakeChoice(item.medicine)
+                } else {
+                    val default = rule.intervalMinutes?.takeIf { it > 0 } ?: FALLBACK_MINUTES
+                    val recent = recentIntervals[item.medicine.id].orEmpty()
+                    TakeChoice(item.medicine, afterDose = true, defaultMinutes = default, quickChoices = RecentIntervals.quickChoices(default, recent))
+                }
+            }
+            val nextReminders = choices.filter { it.afterDose }.mapNotNull { choice ->
+                val planned = ScheduleLogic.plannedDose(byId[choice.medicine.id]?.events.orEmpty()) ?: return@mapNotNull null
+                val takenAt = planned.takenAt ?: return@mapNotNull null
+                val plannedAt = planned.nextDueAt ?: return@mapNotNull null
+                choice.medicine.id to NextReminderInfo(choice, takenAt, plannedAt, planned.intervalMinutes)
+            }.toMap()
             return HomeState(
                 loaded = true,
                 now = now,
                 hasMedicines = medicines.isNotEmpty(),
                 overdue = rows.filter { it.overdue },
-                upcoming = rows.filter { !it.overdue },
-                notScheduled = active.map { it.medicine }.filter { it.id !in scheduled },
-                choices = active.map { item ->
-                    TakeChoice(item.medicine, item.rules.firstOrNull { it.kind == RuleKind.AFTER_DOSE }?.intervalMinutes)
+                upcoming = rows.filter { !it.overdue && it.medicine.id !in stoppedIds },
+                notScheduled = active.map { it.medicine }.filter { it.id !in scheduled && it.id !in stoppedIds },
+                stopped = inputs.filter { it.medicine.id in stoppedIds }.map { input ->
+                    val status = statuses.getValue(input.medicine.id)
+                    val afterDose = input.rules.any { it.kind == RuleKind.AFTER_DOSE }
+                    StoppedRow(input.medicine, afterDose, status.effectEndsAt, status.nextDueAt, input.alert.preAlertMinutes)
                 },
+                choices = choices,
+                nextReminders = nextReminders,
             )
         }
     }

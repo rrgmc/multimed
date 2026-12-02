@@ -450,6 +450,27 @@ object ScheduleLogic {
         return HeadsUpPlan(earliest, group)
     }
 
+    /**
+     * The logged dose whose [DoseEvent.nextDueAt] plans an AfterDose medicine's next dose (the
+     * latest one that set it), or null if none did. *Edit next reminder* changes this event.
+     */
+    fun plannedDose(events: List<DoseEvent>): DoseEvent? =
+        events.filter { it.nextDueAt != null }.maxWithOrNull(compareBy<DoseEvent>({ it.time }, { it.id }))
+
+    /**
+     * The fixed-rule occurrences up to [now] that *stop for today* hid and left unanswered:
+     * resuming the medicine records them as skipped, so they neither ring nor count as missed.
+     * Empty when the medicine is not stopped.
+     */
+    fun stoppedFixedDueTimes(input: MedicineInput, now: Long, zone: ZoneId): List<Long> {
+        if (input.alertState.stoppedAt == null) return emptyList()
+        val fixed = input.rules.filter { it.kind != RuleKind.AFTER_DOSE }
+        if (fixed.isEmpty()) return emptyList()
+        val unstopped = input.copy(rules = fixed, alertState = input.alertState.copy(stoppedAt = null))
+        val status = evaluate(unstopped, now, zone)
+        return status.missedDueTimes + listOfNotNull(status.pendingDueAt)
+    }
+
     /** History-derived facts shared by the functions above. */
     private class Plan(
         val fixedRules: List<ScheduleRule>,
@@ -479,13 +500,7 @@ object ScheduleLogic {
         // AfterDose stays stopped until a dose is logged after stopping.
         val afterDoseStopped = hasAfterDose && stoppedAt != null &&
             events.none { it.status == DoseStatus.TAKEN && (it.takenAt ?: Long.MIN_VALUE) >= stoppedAt }
-        val planned = if (hasAfterDose) {
-            events.filter { it.nextDueAt != null }
-                .maxWithOrNull(compareBy<DoseEvent>({ it.time }, { it.id }))
-                ?.nextDueAt
-        } else {
-            null
-        }
+        val planned = if (hasAfterDose) plannedDose(events)?.nextDueAt else null
         val afterDoseDue = planned?.takeIf { at ->
             !afterDoseStopped && at > medicine.activeSince && at > oldest &&
                 events.none { it.dueAt == at } && withinCourseDates(medicine, at, zone)

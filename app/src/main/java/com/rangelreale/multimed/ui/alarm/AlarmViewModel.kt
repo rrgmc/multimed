@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rangelreale.multimed.appContainer
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.data.RuleKind
 import com.rangelreale.multimed.reminder.ScheduleLogic
 import com.rangelreale.multimed.reminder.buildInputs
 import com.rangelreale.multimed.ui.Countdown
@@ -20,8 +21,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
-/** One medicine on the alarm screen. */
-data class AlarmRow(val medicine: Medicine, val dueAt: Long)
+/** One medicine on the alarm screen; an [afterDose] medicine's Take opens the next-dose picker. */
+data class AlarmRow(val medicine: Medicine, val dueAt: Long, val afterDose: Boolean = false)
 
 data class AlarmUiState(val loaded: Boolean = false, val now: Long = 0, val rows: List<AlarmRow> = emptyList())
 
@@ -51,12 +52,19 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
         val inputs = buildInputs(medicines, events, settings, alertStates)
         val byId = inputs.associateBy { it.medicine.id }
         val rows = ScheduleLogic.ringing(inputs, now, ZoneId.systemDefault(), settings.groupWindowMinutes)
-            .mapNotNull { dose -> byId[dose.medicineId]?.let { AlarmRow(it.medicine, dose.dueAt) } }
+            .mapNotNull { dose ->
+                byId[dose.medicineId]?.let { input ->
+                    AlarmRow(input.medicine, dose.dueAt, afterDose = input.rules.any { it.kind == RuleKind.AFTER_DOSE })
+                }
+            }
         AlarmUiState(loaded = true, now = now, rows = rows)
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlarmUiState())
 
+    /** Fixed-schedule medicines: logs the dose taken now (AfterDose ones go through the picker). */
     fun take(row: AlarmRow) = viewModelScope.launch { controller.takeDose(row.medicine.id, System.currentTimeMillis()) }
+
+    fun stopForToday(row: AlarmRow) = viewModelScope.launch { controller.stopForToday(row.medicine.id) }
 
     fun skip(row: AlarmRow) = viewModelScope.launch { controller.skipDose(row.medicine.id, row.dueAt) }
 

@@ -9,13 +9,16 @@ import android.content.Intent
 import android.os.Looper
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
+import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.reminder.AlarmReceiver
 import com.rangelreale.multimed.reminder.AlarmService
+import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.reminder.Notifications
 import com.rangelreale.multimed.reminder.RescheduleReceiver
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -269,6 +272,65 @@ class AppFlowTest {
         assertEquals(NotificationManager.IMPORTANCE_HIGH, alarm.importance)
         assertNull(alarm.sound)
         assertNotNull(manager.getNotificationChannel(Notifications.CHANNEL_FALLBACK).sound)
+    }
+
+    /** An AfterDose medicine whose last dose (4h10 ago) planned the next one 10 minutes ago. */
+    private fun overdueAfterDose(name: String): Long = runBlocking {
+        val now = System.currentTimeMillis()
+        val id = container.medicineDao.insert(Medicine(name = name, doseText = "1 pill", activeSince = now - 300 * minute))
+        container.scheduleRuleDao.replaceForMedicine(id, listOf(ScheduleRule.afterDose(id, 240)))
+        container.doseEventDao.insert(
+            DoseEvent(medicineId = id, status = DoseStatus.TAKEN, takenAt = now - 250 * minute, nextDueAt = inMinutes(-10).second, intervalMinutes = 240),
+        )
+        id
+    }
+
+    private fun startedSilence(): Boolean {
+        while (true) {
+            val intent = shadowOf(app).nextStartedService ?: return false
+            if (intent.component?.className == AlarmService::class.java.name && intent.action != null) return true
+        }
+    }
+
+    @Test
+    fun alarmScreenTakeForAfterDoseSilencesAndOpensThePickerKeepingTheDoseDue() {
+        val id = overdueAfterDose("Pain relief")
+        fire()
+        val repeatAt = nextAlarmAt()
+        ActivityScenario.launch<AlarmActivity>(AlarmActivity.intent(app)).use { scenario ->
+            scenario.onActivity { activity ->
+                activity.openTakeFlow(id)
+                // Opens Home's take sheet for this medicine and closes the alarm screen.
+                val opened = shadowOf(activity).nextStartedActivity
+                assertEquals(MainActivity::class.java.name, opened.component?.className)
+                assertEquals(id, opened.getLongExtra("take_medicine_id", 0))
+                assertTrue(activity.isFinishing)
+            }
+        }
+        assertTrue("silenced", startedSilence())
+        // Nothing logged: the dose stays due and the alarm repeats.
+        runBlocking {
+            assertEquals(1, container.doseEventDao.forMedicine(id).size)
+            controller.refresh()
+        }
+        assertEquals(repeatAt, nextAlarmAt())
+
+        // Logged through the picker: the alarm stops and moves to the chosen next dose.
+        runBlocking { controller.takeDose(id, System.currentTimeMillis(), NextDose.After(120)) }
+        assertTrue(stoppedAlarmService())
+        val next = nextAlarmAt()!! - System.currentTimeMillis()
+        assertTrue("$next", next in 119 * minute..120 * minute)
+        assertEquals(listOf(120), runBlocking { container.settings.recentIntervals.first()[id] })
+    }
+
+    @Test
+    fun stopForTodayStopsARingingAlarm() = runBlocking {
+        val a = medicine("A", -10)
+        fire()
+        controller.stopForToday(a)
+        assertTrue(stoppedAlarmService())
+        // Today's doses are over for it: the next alarm is tomorrow's.
+        assertEquals(inMinutes(-10).second + 24 * 60 * minute, nextAlarmAt())
     }
 
     @Test

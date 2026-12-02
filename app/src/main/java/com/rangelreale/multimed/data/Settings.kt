@@ -107,3 +107,35 @@ object AlertStateCodec {
         }.toMap()
     }
 }
+
+/**
+ * Per-medicine recently chosen AfterDose durations (tdtt's quick choices), most recent first,
+ * kept in one DataStore value: one `id:m1,m2,...` entry per medicine, separated by `;`.
+ * Malformed entries and values are dropped.
+ */
+object RecentIntervals {
+    /** At most this many durations are kept, and offered as quick choices. */
+    const val MAX = 4
+
+    /** [minutes] becomes the most recent duration of [recent]. */
+    fun remember(recent: List<Int>, minutes: Int): List<Int> = (listOf(minutes) + recent).distinct().take(MAX)
+
+    /** The quick duration choices: the rule's [defaultMinutes] first, then the recent ones. */
+    fun quickChoices(defaultMinutes: Int?, recent: List<Int>): List<Int> =
+        (listOfNotNull(defaultMinutes) + recent).filter { it > 0 }.distinct().take(MAX)
+
+    fun encode(all: Map<Long, List<Int>>): String = all
+        .filterValues { it.isNotEmpty() }
+        .toSortedMap()
+        .entries
+        .joinToString(";") { (id, minutes) -> "$id:${minutes.joinToString(",")}" }
+
+    fun decode(text: String?): Map<Long, List<Int>> {
+        if (text.isNullOrBlank()) return emptyMap()
+        return text.split(';').mapNotNull { entry ->
+            val id = entry.substringBefore(':', "").toLongOrNull() ?: return@mapNotNull null
+            val minutes = entry.substringAfter(':').split(',').mapNotNull { it.toIntOrNull()?.takeIf { m -> m > 0 } }
+            if (minutes.isEmpty()) null else id to minutes.take(MAX)
+        }.toMap()
+    }
+}
