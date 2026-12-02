@@ -42,4 +42,31 @@ class AlarmScheduler(private val context: Context) {
     fun cancel() {
         alarmManager.cancel(alarmIntent())
     }
+
+    private fun headsUpIntent(): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        REQUEST_HEADS_UP,
+        Intent(context, HeadsUpReceiver::class.java),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
+    /**
+     * The heads-up banner's alarm: exact and waking from Doze, but not `setAlarmClock`, so the
+     * status bar keeps showing the dose's alarm as the next alarm clock (as in tdtt).
+     */
+    fun scheduleHeadsUp(triggerAt: Long) {
+        if (canScheduleExact()) {
+            alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, headsUpIntent())
+        } else {
+            alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, headsUpIntent())
+        }
+    }
+
+    fun cancelHeadsUp() {
+        alarmManager.cancel(headsUpIntent())
+    }
+
+    private companion object {
+        const val REQUEST_HEADS_UP = 1
+    }
 }

@@ -56,6 +56,9 @@
             android:name=".reminder.AlarmReceiver"
             android:exported="false" />
         <receiver
+            android:name=".reminder.HeadsUpReceiver"
+            android:exported="false" />
+        <receiver
             android:name=".reminder.ActionReceiver"
             android:exported="false" />
         <receiver

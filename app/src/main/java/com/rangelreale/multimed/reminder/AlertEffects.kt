@@ -11,6 +11,33 @@ data class RingingAlarm(val doses: List<RingingDose>, val alert: AlertSettings) 
     val dueAt: Long get() = doses.minOf { it.dueAt }
 }
 
+/** The heads-up banner: the doses (by due time) it announces, with a countdown to the first. */
+data class HeadsUpBanner(val doses: List<RingingDose>) {
+    /** The earliest due time: the countdown's end. */
+    val dueAt: Long get() = doses.minOf { it.dueAt }
+
+    val medicineIds: Set<Long> get() = doses.map { it.medicineId }.toSet()
+
+    companion object {
+        /**
+         * The banner to post when a heads-up alarm fires: the doses of [newIds] plus those of a
+         * banner still [visibleIds], restricted to the doses a banner still applies to
+         * ([applicable]). A banner the user hid is not visible, so it does not come back.
+         */
+        fun merge(applicable: HeadsUpBanner?, visibleIds: Set<Long>, newIds: Set<Long>): HeadsUpBanner? =
+            restrict(applicable, visibleIds + newIds)
+
+        /**
+         * A visible banner (of [visibleIds]) after a state change: only the doses it still
+         * applies to ([applicable]), or null to remove it.
+         */
+        fun restrict(applicable: HeadsUpBanner?, visibleIds: Set<Long>): HeadsUpBanner? {
+            val doses = applicable?.doses.orEmpty().filter { it.medicineId in visibleIds }
+            return if (doses.isEmpty()) null else HeadsUpBanner(doses)
+        }
+    }
+}
+
 /**
  * The Android side effects [ReminderController.applyLocked] drives: the one exact alarm, the
  * ringing service with its notification, and the hooks later milestones fill in. An interface so
@@ -34,8 +61,26 @@ interface AlertEffects {
     /** Posts or clears the fix-it notifications (alarm screen cannot show, no exact alarms). */
     fun updateSetupWarnings()
 
-    /** M5 hook: schedule (or cancel, for null) the heads-up banner. Not implemented in M3. */
+    /**
+     * Schedules the exact (non alarm-clock) wakeup alarm for the next heads-up banner at
+     * [HeadsUpPlan.showAt], replacing the previous one; cancels it for null.
+     */
     fun scheduleHeadsUp(plan: HeadsUpPlan?)
+
+    /**
+     * Posts the heads-up banner (silent, with a countdown) for the doses of [newIds] plus those
+     * of a banner still visible, as [HeadsUpBanner.merge] decides from [applicable].
+     */
+    fun showHeadsUp(applicable: HeadsUpBanner, newIds: Set<Long>)
+
+    /**
+     * Keeps a visible banner to the doses it still applies to ([HeadsUpBanner.restrict]) or
+     * removes it; never posts a banner that is not showing.
+     */
+    fun updateHeadsUp(applicable: HeadsUpBanner?)
+
+    /** Removes the banner (its Hide action). */
+    fun hideHeadsUp()
 
     /** M7 hook: refresh the home-screen widget after a state change. Not implemented in M3. */
     fun refreshWidget()

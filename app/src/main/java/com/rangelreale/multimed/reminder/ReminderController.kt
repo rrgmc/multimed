@@ -61,6 +61,16 @@ fun ringingAlarm(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWind
     return RingingAlarm(doses, alert)
 }
 
+/** The heads-up banner's doses that still apply at [now], with names, or null if none. */
+fun headsUpBanner(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWindowMinutes: Int): HeadsUpBanner? {
+    val byId = inputs.associateBy { it.medicine.id }
+    val doses = ScheduleLogic.headsUpShown(inputs, now, zone, groupWindowMinutes).mapNotNull { dose ->
+        val medicine = byId[dose.medicineId]?.medicine ?: return@mapNotNull null
+        RingingDose(medicine.id, medicine.name, medicine.doseText, dose.dueAt)
+    }
+    return if (doses.isEmpty()) null else HeadsUpBanner(doses)
+}
+
 /**
  * The single entry point for every state change: the UI, receivers and the alarm screen never
  * write the database or the alert state directly. Each change runs under one mutex, asks
@@ -328,6 +338,37 @@ class ReminderController(
     }
 
     /**
+     * The heads-up alarm fired. If a banner is really due (not a stale alarm), its doses are
+     * marked shown (`preAlertShownFor`, once per due time) and the banner is posted, together
+     * with the doses of a banner still showing.
+     */
+    suspend fun onHeadsUp() = mutex.withLock {
+        val now = clock()
+        val zone = zone()
+        syncAllLocked(now, zone)
+        val global = settings.current()
+        val window = global.groupWindowMinutes
+        val plan = ScheduleLogic.nextHeadsUp(loadAllInputs(global), now, zone, window)
+        if (plan != null && plan.showAt <= now + HEADS_UP_TOLERANCE_MS) {
+            plan.doses.forEach { dose -> settings.updateAlertState(dose.medicineId) { it.copy(preAlertShownFor = dose.dueAt) } }
+            headsUpBanner(loadAllInputs(global), now, zone, window)?.let { banner ->
+                alerts.showHeadsUp(banner, plan.doses.map { it.medicineId }.toSet())
+            }
+        }
+        applyLocked()
+    }
+
+    /**
+     * The banner's Hide: removes it and marks [doses] shown, so it does not come back for
+     * those due times.
+     */
+    suspend fun hideHeadsUp(doses: List<DueDose>) = mutex.withLock {
+        doses.forEach { dose -> settings.updateAlertState(dose.medicineId) { it.copy(preAlertShownFor = dose.dueAt) } }
+        alerts.hideHeadsUp()
+        applyLocked()
+    }
+
+    /**
      * Re-schedules everything from the stored state (boot, app update, clock or time-zone change,
      * exact-alarm permission granted, app start) and refreshes the fix-it warnings.
      */
@@ -356,7 +397,8 @@ class ReminderController(
     /**
      * Ends every state change: schedules the one exact alarm for the earliest trigger over all
      * medicines (or cancels it), updates or dismisses the ringing alarm as its group changes,
-     * and calls the heads-up (M5) and widget (M7) hooks.
+     * schedules the next heads-up banner and removes or shrinks a visible one that no longer
+     * applies, and calls the widget (M7) hook.
      */
     private suspend fun applyLocked() {
         val now = clock()
@@ -369,6 +411,7 @@ class ReminderController(
         val ringing = ringingAlarm(inputs, now, zone, window)
         if (ringing == null) alerts.dismissAlarm() else alerts.updateRinging(ringing)
         alerts.scheduleHeadsUp(ScheduleLogic.nextHeadsUp(inputs, now, zone, window))
+        alerts.updateHeadsUp(headsUpBanner(inputs, now, zone, window))
         alerts.refreshWidget()
     }
 
@@ -423,6 +466,9 @@ class ReminderController(
     private companion object {
         /** An alarm firing this close before a trigger rings for it (else it is stale). */
         const val FIRE_TOLERANCE_MS = 5_000L
+
+        /** A heads-up alarm firing this close before its time shows the banner (as in tdtt). */
+        const val HEADS_UP_TOLERANCE_MS = 60_000L
     }
 
     /**

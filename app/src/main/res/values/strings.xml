@@ -31,7 +31,7 @@
     <string name="section_stopped">Stopped for today</string>
     <string name="stop_for_today">Stop for today</string>
     <string name="resume">Resume</string>
-    <string name="effect_ends_at">Effect ends at %1$s</string>
+    <string name="effect_ends_at">Effect ends %1$s</string>
     <string name="effect_ended_ago">Ended %1$s ago</string>
     <string name="stopped_until_next_dose">Until the next dose is logged</string>
     <string name="resumes_at">Resumes %1$s</string>
@@ -44,6 +44,11 @@
     <string name="due_tomorrow">Tomorrow %1$s</string>
     <string name="due_yesterday">Yesterday %1$s</string>
     <string name="due_on_day">%1$s %2$s</string>
+    <!-- A due time inside a sentence: "Resumes tomorrow at 3:35 AM". -->
+    <string name="due_at_today">at %1$s</string>
+    <string name="due_at_tomorrow">tomorrow at %1$s</string>
+    <string name="due_at_yesterday">yesterday at %1$s</string>
+    <string name="due_at_day">on %1$s at %2$s</string>
 
     <!-- Home: alarms -->
     <string name="snooze">Snooze</string>
@@ -74,6 +79,16 @@
     <string name="snooze_all">Snooze all</string>
     <string name="minutes_short">%1$d min</string>
 
+    <!-- Heads-up banner -->
+    <string name="channel_heads_up">Heads-up before a dose</string>
+    <string name="channel_heads_up_description">Silent banner with a countdown a few minutes before a dose is due</string>
+    <string name="heads_up_title_one">%1$s at %2$s</string>
+    <plurals name="heads_up_title_many">
+        <item quantity="one">%1$d medicine at %2$s</item>
+        <item quantity="other">%1$d medicines at %2$s</item>
+    </plurals>
+    <string name="hide">Hide</string>
+
     <!-- Settings -->
     <string name="section_alarms">Alarms</string>
     <string name="settings_defaults_hint">Defaults for every medicine; a medicine can override them.</string>
@@ -81,7 +96,6 @@
     <string name="keep_ringing">Keep ringing</string>
     <string name="keep_ringing_hint">Loop the alarm sound until you respond; otherwise each ring lasts a minute</string>
     <string name="alarm_sound">Alarm sound</string>
-    <string name="default_sound">Default alarm sound</string>
     <string name="vibrate">Vibrate</string>
     <string name="raise_volume">Make sure it is audible</string>
     <string name="raise_volume_hint">Raise the alarm volume to at least 60% while ringing, then restore it</string>
@@ -115,8 +129,8 @@
     <string name="log_dose">Log dose</string>
     <string name="taken_at">Taken at %1$s</string>
     <string name="taken_at_title">Taken at</string>
-    <string name="next_dose_at">Next dose at %1$s (in %2$s)</string>
-    <string name="next_dose_at_past">Next dose at %1$s (already past)</string>
+    <string name="next_dose_at">Next dose %1$s (in %2$s)</string>
+    <string name="next_dose_at_past">Next dose %1$s (already past)</string>
     <string name="next_reminder">Next dose</string>
     <string name="next_reminder_at">Next dose at</string>
     <string name="mode_duration">After</string>
@@ -127,7 +141,7 @@
     <string name="round_down">↓ %1$s</string>
     <string name="round_up">↑ %1$s</string>
     <string name="edit_next_reminder">Edit next reminder</string>
-    <string name="last_taken_at">Last dose taken at %1$s</string>
+    <string name="last_taken_at">Last dose taken %1$s</string>
     <string name="dose_logged">%1$s logged</string>
     <string name="dose_logged_course_ended">%1$s logged. The course is complete.</string>
 
@@ -160,6 +174,14 @@
     <string name="date_not_set">Not set</string>
     <string name="total_doses">Total doses</string>
     <string name="total_doses_hint">The course ends after this many doses are taken</string>
+    <string name="alerts">Alerts</string>
+    <string name="alerts_hint">Each alert setting uses the default from Settings unless you choose a value for this medicine.</string>
+    <string name="use_default">Use default</string>
+    <string name="use_default_value">Use default (%1$s)</string>
+    <string name="custom_value">Choose a value</string>
+    <string name="on">On</string>
+    <string name="system_default_sound">System default alarm sound</string>
+    <string name="choose_sound">Choose a sound…</string>
 
     <!-- Rule editor -->
     <string name="rule">Rule</string>
@@ -196,6 +218,9 @@
     <string name="error_interval_too_long">Use at most 24 hours; for longer gaps use Every N days.</string>
     <string name="error_no_weekdays">Choose at least one weekday.</string>
     <string name="error_every_n_days_invalid">Enter a number of days from 1 to 365.</string>
+    <string name="error_pre_alert_invalid">From 0 (off) to 60 minutes.</string>
+    <string name="error_repeat_invalid">From 1 to 60 minutes.</string>
+    <string name="error_early_window_invalid">From 0 (off) to 360 minutes.</string>
 
     <!-- Rule summaries -->
     <string name="summary_no_rules">No schedule</string>

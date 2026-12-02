@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.ui.NextReminderPicker
-import com.rangelreale.multimed.ui.formatDue
+import com.rangelreale.multimed.ui.formatDueInSentence
 import com.rangelreale.multimed.ui.rememberNextReminderState
 import com.rangelreale.multimed.ui.rememberNow
 import com.rangelreale.multimed.ui.toLocalTime
@@ -56,7 +56,7 @@ fun EditNextReminderSheet(
             Text(stringResource(R.string.edit_next_reminder), style = MaterialTheme.typography.headlineSmall)
             MedicineLabel(info.choice.medicine)
             Text(
-                stringResource(R.string.last_taken_at, formatDue(context, info.lastTakenAt, now)),
+                stringResource(R.string.last_taken_at, formatDueInSentence(context, info.lastTakenAt, now)),
                 style = MaterialTheme.typography.bodyMedium,
             )
             NextReminderPicker(next, info.choice.quickChoices, info.lastTakenAt, now)

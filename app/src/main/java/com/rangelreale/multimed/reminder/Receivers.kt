@@ -32,17 +32,36 @@ class AlarmReceiver : BroadcastReceiver() {
     }
 }
 
-/** Actions of the alarm notification. */
+/** The heads-up alarm fired: show the banner for the doses coming up. */
+class HeadsUpReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        runAsync(context) { it.onHeadsUp() }
+    }
+}
+
+/** Actions of the alarm notification and the heads-up banner. */
 class ActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != ACTION_SNOOZE_ALL) return
-        val minutes = intent.getIntExtra(EXTRA_MINUTES, DEFAULT_SNOOZE_MINUTES)
-        runAsync(context) { it.snoozeAll(minutes) }
+        when (intent.action) {
+            ACTION_SNOOZE_ALL -> {
+                val minutes = intent.getIntExtra(EXTRA_MINUTES, DEFAULT_SNOOZE_MINUTES)
+                runAsync(context) { it.snoozeAll(minutes) }
+            }
+            ACTION_HIDE_HEADS_UP -> {
+                val ids = intent.getLongArrayExtra(EXTRA_IDS) ?: LongArray(0)
+                val dueTimes = intent.getLongArrayExtra(EXTRA_DUE_TIMES) ?: LongArray(0)
+                val doses = ids.zip(dueTimes).map { (id, dueAt) -> DueDose(id, dueAt) }
+                runAsync(context) { it.hideHeadsUp(doses) }
+            }
+        }
     }
 
     companion object {
         const val ACTION_SNOOZE_ALL = "com.rangelreale.multimed.SNOOZE_ALL"
+        const val ACTION_HIDE_HEADS_UP = "com.rangelreale.multimed.HIDE_HEADS_UP"
         const val EXTRA_MINUTES = "minutes"
+        const val EXTRA_IDS = "ids"
+        const val EXTRA_DUE_TIMES = "due_times"
         private const val DEFAULT_SNOOZE_MINUTES = 5
     }
 }

@@ -40,22 +40,25 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   takes `now` and a `ZoneId`). Occurrences are derived on demand, never stored. It answers
   pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
   the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the doses ringing now
-  (`ringing`: the alarm's group), the next heads-up (`nextHeadsUp`) and course end
-  (`shouldDeactivate`). Keep logic here, tested on the JVM.
+  (`ringing`: the alarm's group), the next heads-up (`nextHeadsUp`) and the doses a shown
+  banner still applies to (`headsUpShown`), and course end (`shouldDeactivate`). Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
   `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `stopForToday`, `resume`, `editNextReminder`,
-  `onAlarmFired`, `reschedule`, `refresh`, `updateSettings`, medicine edits), one mutex, each
+  `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`, medicine
+  edits), one mutex, each
   ending in `applyLocked()`. Stop for today: a medicine with only an AfterDose rule resumes when
   a dose is logged; fixed rules stay stopped until the next day, and `resume` records the doses
   the stop hid as skipped. Chosen AfterDose durations are kept per medicine
   (`SettingsRepository.recentIntervals`, `RecentIntervals`). Android side
   effects go through the `AlertEffects` interface (`AndroidAlerts` on the device, `FakeAlerts`
-  in tests); its `scheduleHeadsUp` (M5) and `refreshWidget` (M7) are the empty hooks.
+  in tests); its `refreshWidget` (M7) is the empty hook.
 - `ui/`: Compose screens with `StateFlow` view models (`AndroidViewModel`, dependencies from
   `appContainer`). `ui/home` (Home list, Take dose sheet), `ui/medicines` (list, editor, rule
   dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
   `RuleSummary` the one-line rule text), `ui/alarm` (alarm screen state), `ui/settings`
-  (alert defaults, `Permissions`), `Countdown` the pure "in 1h 23m" formatting,
+  (alert defaults, `Permissions`), `ui/medicines/AlertOverridesSection` (per-medicine overrides,
+  `AlertOverrides` in the draft: null = *Use default*), `SoundPicker` (system alarm-sound picker
+  shared by Settings and the editor), `Countdown` the pure "in 1h 23m" formatting,
   `NextReminderPicker` (tdtt's next-dose picker, used by the take sheet and *Edit next
   reminder*) with its pure rules in `NextReminderMath`. An AfterDose medicine's Take on the alarm
   screen silences the service, unlocks and opens the take sheet (`MainActivity.takeIntent`); the
@@ -85,6 +88,16 @@ Alarm pipeline (copied from tdtt; keep its hard-won details):
   updates), so `AlarmService` also starts `AlarmActivity` directly when "Display over other
   apps" is granted, and `Notifications.updateSetupWarnings()` posts a fix-it notification when
   neither works (and when exact alarms are not allowed).
+- Heads-up banner (tdtt's pre-alert): `applyLocked()` also schedules an exact
+  `setExactAndAllowWhileIdle` alarm (never `setAlarmClock`, so the status bar keeps the dose's
+  alarm) at the next `dueAt - preAlertMinutes` (per medicine, 0 = off) → `HeadsUpReceiver` →
+  `onHeadsUp()`, which marks the doses `preAlertShownFor` (once per due time) and posts a silent,
+  public notification on its own channel with a countdown chronometer, Take
+  (`MainActivity.takeIntent(..., silenceAlarm = false)`, Home for a group) and Hide
+  (`hideHeadsUp`). Doses whose banners fall within the group window share one; a later banner
+  joins a visible one (the medicine ids ride in the notification's extras) but a hidden one never
+  comes back (`HeadsUpBanner.merge` / `restrict`). Every `applyLocked()` shrinks or removes it
+  once it no longer applies (logged, snoozed, stopped, due or rung early with its group).
 - `RescheduleReceiver` calls `reschedule()` on boot, app update, time set, time-zone change and
   exact-alarm permission grant; `MainActivity` does too when it starts (a force stop clears
   alarms). Never start the ringing service from these: an overdue dose gets an alarm in the

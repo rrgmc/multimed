@@ -63,6 +63,12 @@ class FakeAlerts : AlertEffects {
     var dismissals = 0
     var headsUp: HeadsUpPlan? = null
 
+    /** The heads-up banner showing (as the device would keep it), or null. */
+    var banner: HeadsUpBanner? = null
+
+    /** How many times a banner was posted (alerting). */
+    var bannerPosts = 0
+
     override fun scheduleAlarm(triggerAt: Long) {
         alarmAt = triggerAt
     }
@@ -87,6 +93,19 @@ class FakeAlerts : AlertEffects {
 
     override fun scheduleHeadsUp(plan: HeadsUpPlan?) {
         headsUp = plan
+    }
+
+    override fun showHeadsUp(applicable: HeadsUpBanner, newIds: Set<Long>) {
+        banner = HeadsUpBanner.merge(applicable, banner?.medicineIds.orEmpty(), newIds)
+        bannerPosts++
+    }
+
+    override fun updateHeadsUp(applicable: HeadsUpBanner?) {
+        banner?.let { banner = HeadsUpBanner.restrict(applicable, it.medicineIds) }
+    }
+
+    override fun hideHeadsUp() {
+        banner = null
     }
 
     override fun refreshWidget() = Unit

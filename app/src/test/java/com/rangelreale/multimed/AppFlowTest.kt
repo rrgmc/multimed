@@ -15,6 +15,7 @@ import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.reminder.AlarmReceiver
 import com.rangelreale.multimed.reminder.AlarmService
+import com.rangelreale.multimed.reminder.HeadsUpReceiver
 import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.reminder.Notifications
 import com.rangelreale.multimed.reminder.RescheduleReceiver
@@ -32,8 +33,13 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import com.rangelreale.multimed.ui.formatTime
+import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowSettings
+import java.time.LocalTime
+import java.time.ZoneOffset
 import java.time.ZonedDateTime
+import java.util.TimeZone
 import java.time.temporal.ChronoUnit
 
 /** Device-level safety net: the real app wiring (alarm, service, notification, receivers) on Robolectric. */
@@ -47,15 +53,32 @@ class AppFlowTest {
     private val notificationManager = shadowOf(app.getSystemService(NotificationManager::class.java))
     private val minute = 60_000L
 
+    private val originalZone = TimeZone.getDefault()
+
     @Before
     fun reset() = runBlocking {
+        // The tests place doses up to 90 minutes around now on a daily schedule: run them in a
+        // zone where it is about noon, so no dose crosses midnight whenever they run.
+        TimeZone.setDefault(TimeZone.getTimeZone(zoneWhereItIsNoon()))
         container.settings.clear()
         ShadowSettings.setCanDrawOverlays(false)
         shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 
     @After
-    fun clear() = runBlocking { container.settings.clear() }
+    fun clear() = runBlocking {
+        container.settings.clear()
+        TimeZone.setDefault(originalZone)
+    }
+
+    /** A fixed-offset zone (whole quarter hours) whose local time is now within 15 minutes of 12:00. */
+    private fun zoneWhereItIsNoon(): ZoneOffset {
+        val utc = LocalTime.now(ZoneOffset.UTC)
+        var minutes = 12 * 60 - (utc.hour * 60 + utc.minute)
+        if (minutes > 12 * 60) minutes -= 24 * 60
+        if (minutes < -12 * 60) minutes += 24 * 60
+        return ZoneOffset.ofTotalSeconds(minutes / 15 * 15 * 60)
+    }
 
     /** A daily time [minutes] from now (whole minute) and the epoch millis of that occurrence. */
     private fun inMinutes(minutes: Long): Pair<java.time.LocalTime, Long> {
@@ -64,8 +87,9 @@ class AppFlowTest {
     }
 
     /** A medicine active since an hour ago, due daily [minutes] from now (negative: overdue). */
-    private fun medicine(name: String, minutes: Long): Long = runBlocking {
-        val id = container.medicineDao.insert(Medicine(name = name, doseText = "1 pill", activeSince = System.currentTimeMillis() - 60 * minute))
+    private fun medicine(name: String, minutes: Long, overrides: (Medicine) -> Medicine = { it }): Long = runBlocking {
+        val medicine = Medicine(name = name, doseText = "1 pill", activeSince = System.currentTimeMillis() - 60 * minute)
+        val id = container.medicineDao.insert(overrides(medicine))
         container.scheduleRuleDao.replaceForMedicine(id, listOf(ScheduleRule.timesOfDay(id, listOf(inMinutes(minutes).first))))
         id
     }
@@ -74,6 +98,23 @@ class AppFlowTest {
     private fun nextAlarmAt(): Long? = alarms.scheduledAlarms
         .filter { shadowOf(it.operation).savedIntent.component?.className == AlarmReceiver::class.java.name }
         .minOfOrNull { it.triggerAtMs }
+
+    @Suppress("DEPRECATION") // ScheduledAlarm.operation: no non-deprecated accessor in this Robolectric
+    private fun headsUpAlarm(): ShadowAlarmManager.ScheduledAlarm? = alarms.scheduledAlarms
+        .singleOrNull { shadowOf(it.operation).savedIntent.component?.className == HeadsUpReceiver::class.java.name }
+
+    private fun banner(): Notification? = notificationManager.allNotifications.singleOrNull { it.channelId == Notifications.CHANNEL_HEADS_UP }
+
+    /**
+     * Sends [intent] to its manifest receiver and waits until [done], at most [timeoutMs] (the
+     * receivers work off the main thread).
+     */
+    private fun deliver(intent: Intent, timeoutMs: Long = 5_000, done: () -> Boolean) {
+        app.sendBroadcast(intent)
+        shadowOf(Looper.getMainLooper()).idle()
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (!done() && System.currentTimeMillis() < deadline) Thread.sleep(20)
+    }
 
     private fun startedAlarmService(): Intent? {
         while (true) {
@@ -331,6 +372,96 @@ class AppFlowTest {
         assertTrue(stoppedAlarmService())
         // Today's doses are over for it: the next alarm is tomorrow's.
         assertEquals(inMinutes(-10).second + 24 * 60 * minute, nextAlarmAt())
+    }
+
+    @Test
+    fun headsUpAlarmShowsASilentCountdownBannerWithTakeAndHide() {
+        val id = medicine("Aspirin", 30) { it.copy(preAlertMinutes = 20) }
+        val dueAt = inMinutes(30).second
+        runBlocking { controller.reschedule() }
+        // An exact wakeup alarm, not an alarm clock: the status bar keeps showing the dose alarm.
+        val alarm = headsUpAlarm()
+        assertNotNull(alarm)
+        assertEquals(dueAt - 20 * minute, alarm!!.triggerAtMs)
+        assertNull(alarm.alarmClockInfo)
+        assertTrue(alarm.isAllowWhileIdle)
+        assertEquals(dueAt, nextAlarmAt())
+        assertNull(banner())
+
+        // The global setting changes: the medicine's override wins.
+        runBlocking { controller.updateSettings { it.setPreAlertMinutes(40) } }
+        assertEquals(dueAt - 20 * minute, headsUpAlarm()!!.triggerAtMs)
+        // Delivered before its time (stale): nothing shows.
+        @Suppress("DEPRECATION")
+        val fired = Intent(shadowOf(alarm.operation).savedIntent)
+        deliver(fired, timeoutMs = 500) { false }
+        assertNull(banner())
+
+        // A longer override saved through the editor's path: its time passed, so it fires now.
+        runBlocking {
+            controller.saveMedicine(container.medicineDao.get(id)!!.copy(preAlertMinutes = 45), container.scheduleRuleDao.forMedicine(id))
+        }
+        assertTrue(headsUpAlarm()!!.triggerAtMs <= System.currentTimeMillis())
+        deliver(fired) { banner() != null }
+
+        val notification = banner()
+        assertNotNull("banner posted", notification)
+        notification!!
+        assertEquals("Aspirin at ${formatTime(app, dueAt)}", notification.title())
+        assertEquals(dueAt, notification.`when`)
+        assertTrue(notification.extras.getBoolean(Notification.EXTRA_SHOW_CHRONOMETER))
+        assertTrue(notification.extras.getBoolean(Notification.EXTRA_CHRONOMETER_COUNT_DOWN))
+        assertEquals(Notification.VISIBILITY_PUBLIC, notification.visibility)
+        assertEquals(2, notification.actions.size)
+        val take = shadowOf(notification.actions[0].actionIntent)
+        assertTrue(take.isActivity)
+        assertEquals(id, take.savedIntent.getLongExtra("take_medicine_id", 0))
+        // Opening the take sheet from the banner leaves a ringing alarm alone.
+        assertTrue(!take.savedIntent.getBooleanExtra("silence_alarm", true))
+        val channel = app.getSystemService(NotificationManager::class.java).getNotificationChannel(Notifications.CHANNEL_HEADS_UP)
+        assertNull(channel.sound)
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+
+        // Shown once per due time: no other heads-up until the dose is answered.
+        assertNull(headsUpAlarm())
+
+        // Hide removes it, and it does not come back for this dose.
+        val hide = shadowOf(notification.actions[1].actionIntent)
+        assertTrue(hide.isBroadcast)
+        deliver(hide.savedIntent) { banner() == null }
+        assertNull(banner())
+        runBlocking {
+            controller.onHeadsUp()
+            controller.reschedule()
+        }
+        assertNull(banner())
+    }
+
+    @Test
+    fun headsUpBannerGoesAwayWhenTheDoseIsLogged() = runBlocking {
+        val id = medicine("Aspirin", 5)
+        controller.onHeadsUp()
+        assertNotNull(banner())
+        controller.takeDose(id, System.currentTimeMillis())
+        assertNull(banner())
+    }
+
+    @Test
+    fun perMedicineSoundAndKeepRingingReachTheAlarmService() {
+        val sound = "content://media/internal/audio/media/42"
+        medicine("Quiet", -10) { it.copy(alarmSound = sound, keepRinging = false, vibrate = false, raiseVolume = false, repeatMinutes = 3) }
+        runBlocking { controller.onAlarmFired() }
+        val started = startedAlarmService()
+        assertNotNull(started)
+        val alert = AlarmService.decode(started!!)!!.alert
+        assertEquals(sound, alert.alarmSound)
+        assertTrue(!alert.keepRinging)
+        assertTrue(!alert.vibrate)
+        assertTrue(!alert.raiseVolume)
+        assertEquals(3, alert.repeatMinutes)
+        // The repeat follows the medicine's own repeat minutes.
+        val repeat = nextAlarmAt()!! - System.currentTimeMillis()
+        assertTrue("$repeat", repeat in 2 * minute..3 * minute)
     }
 
     @Test
