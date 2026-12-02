@@ -186,9 +186,10 @@ class AlarmControllerTest {
     }
 
     @Test
-    fun groupRingsWithTheStrongestSettingsOfItsMedicines() = runBlocking {
-        daily("A", 8, medicine = Medicine(name = "A", activeSince = 0, keepRinging = false, repeatMinutes = 20))
-        daily("B", 8, 2, medicine = Medicine(name = "B", activeSince = 0, keepRinging = true, repeatMinutes = 7))
+    fun groupKeepsRingingIfAnyMedicineDoesAndRepeatsAtTheGlobalInterval() = runBlocking {
+        controller.updateSettings { it.setRepeatMinutes(7) }
+        daily("A", 8, medicine = Medicine(name = "A", activeSince = 0, keepRinging = false))
+        daily("B", 8, 2, medicine = Medicine(name = "B", activeSince = 0, keepRinging = true))
         now = at(3, 10, 8)
         controller.onAlarmFired()
         val alert = alerts.rings.single().alert

@@ -106,15 +106,12 @@ class MedicineDraftTest {
             name = "A",
             activeSince = 99,
             preAlertMinutes = 2,
-            repeatMinutes = 7,
             keepRinging = false,
             alarmSound = Medicine.SYSTEM_DEFAULT_SOUND,
-            vibrate = true,
-            raiseVolume = false,
             earlyWindowMinutes = 30,
         )
         val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
-        assertEquals(AlertOverrides(2, 7, false, "", true, false, 30), draft.alerts)
+        assertEquals(AlertOverrides(2, false, "", 30), draft.alerts)
         assertEquals(original, draft.toMedicine(now = 0))
     }
 
@@ -131,11 +128,11 @@ class MedicineDraftTest {
 
     @Test
     fun overrideRangesAreValidated() {
-        assertEquals(emptyList<DraftError>(), valid.copy(alerts = AlertOverrides(0, 1, earlyWindowMinutes = 0)).errors(today))
-        assertEquals(emptyList<DraftError>(), valid.copy(alerts = AlertOverrides(60, 60, earlyWindowMinutes = 360)).errors(today))
+        assertEquals(emptyList<DraftError>(), valid.copy(alerts = AlertOverrides(0, earlyWindowMinutes = 0)).errors(today))
+        assertEquals(emptyList<DraftError>(), valid.copy(alerts = AlertOverrides(60, earlyWindowMinutes = 360)).errors(today))
         assertEquals(
-            listOf(DraftError.PRE_ALERT_INVALID, DraftError.REPEAT_INVALID, DraftError.EARLY_WINDOW_INVALID),
-            valid.copy(alerts = AlertOverrides(61, 0, earlyWindowMinutes = 361)).errors(today),
+            listOf(DraftError.PRE_ALERT_INVALID, DraftError.EARLY_WINDOW_INVALID),
+            valid.copy(alerts = AlertOverrides(61, earlyWindowMinutes = 361)).errors(today),
         )
         assertEquals(listOf(DraftError.PRE_ALERT_INVALID), valid.copy(alerts = AlertOverrides(preAlertMinutes = -1)).errors(today))
     }

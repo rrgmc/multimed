@@ -175,7 +175,7 @@
     <string name="total_doses">Total doses</string>
     <string name="total_doses_hint">The course ends after this many doses are taken</string>
     <string name="alerts">Alerts</string>
-    <string name="alerts_hint">Each alert setting uses the default from Settings unless you choose a value for this medicine.</string>
+    <string name="alerts_hint">Each of these uses the default from Settings unless you choose a value for this medicine. Repeat, vibration and volume are set in Settings for every medicine.</string>
     <string name="use_default">Use default</string>
     <string name="use_default_value">Use default (%1$s)</string>
     <string name="custom_value">Choose a value</string>
@@ -219,7 +219,6 @@
     <string name="error_no_weekdays">Choose at least one weekday.</string>
     <string name="error_every_n_days_invalid">Enter a number of days from 1 to 365.</string>
     <string name="error_pre_alert_invalid">From 0 (off) to 60 minutes.</string>
-    <string name="error_repeat_invalid">From 1 to 60 minutes.</string>
     <string name="error_early_window_invalid">From 0 (off) to 360 minutes.</string>
 
     <!-- Rule summaries -->

@@ -37,28 +37,23 @@ enum class DraftError {
     NO_WEEKDAYS,
     EVERY_N_DAYS_INVALID,
     PRE_ALERT_INVALID,
-    REPEAT_INVALID,
     EARLY_WINDOW_INVALID,
 }
 
 /**
  * A medicine's alert overrides being edited: null means *Use default* (the global setting).
  * [alarmSound] is a sound URI, [Medicine.SYSTEM_DEFAULT_SOUND] for the system default alarm
- * sound, or null for the global sound.
+ * sound, or null for the global sound. Repeat, vibrate and volume boost are global only.
  */
 data class AlertOverrides(
     val preAlertMinutes: Int? = null,
-    val repeatMinutes: Int? = null,
     val keepRinging: Boolean? = null,
     val alarmSound: String? = null,
-    val vibrate: Boolean? = null,
-    val raiseVolume: Boolean? = null,
     val earlyWindowMinutes: Int? = null,
 ) {
     /** Values outside the ranges the settings allow. */
     fun errors(): List<DraftError> = buildList {
         if (preAlertMinutes != null && preAlertMinutes !in GlobalSettings.PRE_ALERT_RANGE) add(DraftError.PRE_ALERT_INVALID)
-        if (repeatMinutes != null && repeatMinutes !in GlobalSettings.REPEAT_RANGE) add(DraftError.REPEAT_INVALID)
         if (earlyWindowMinutes != null && earlyWindowMinutes !in GlobalSettings.EARLY_WINDOW_RANGE) {
             add(DraftError.EARLY_WINDOW_INVALID)
         }
@@ -67,22 +62,16 @@ data class AlertOverrides(
     /** [medicine] with these overrides. */
     fun applyTo(medicine: Medicine): Medicine = medicine.copy(
         preAlertMinutes = preAlertMinutes,
-        repeatMinutes = repeatMinutes,
         keepRinging = keepRinging,
         alarmSound = alarmSound,
-        vibrate = vibrate,
-        raiseVolume = raiseVolume,
         earlyWindowMinutes = earlyWindowMinutes,
     )
 
     companion object {
         fun from(medicine: Medicine) = AlertOverrides(
             preAlertMinutes = medicine.preAlertMinutes,
-            repeatMinutes = medicine.repeatMinutes,
             keepRinging = medicine.keepRinging,
             alarmSound = medicine.alarmSound,
-            vibrate = medicine.vibrate,
-            raiseVolume = medicine.raiseVolume,
             earlyWindowMinutes = medicine.earlyWindowMinutes,
         )
 

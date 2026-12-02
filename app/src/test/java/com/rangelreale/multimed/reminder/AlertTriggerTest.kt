@@ -59,7 +59,7 @@ class AlertTriggerTest {
     }
 
     @Test
-    fun overdueDoseRepeatsWhileIgnoredUsingThePerMedicineRepeat() {
+    fun overdueDoseRepeatsWhileIgnoredUsingTheRepeatSetting() {
         val rang = MedicineAlertState(lastAlertAt = at(3, 10, 8, 10))
         assertEquals(at(3, 10, 8, 15), alarm(daily(1, 8, state = rang), now = at(3, 10, 8, 11))!!.triggerAt)
         val slow = daily(1, 8, state = rang, alert = AlertSettings(repeatMinutes = 30))

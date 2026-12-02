@@ -434,18 +434,14 @@ object ScheduleLogic {
     }
 
     /**
-     * How a group of medicines with different alert settings rings: the strongest of them. Keep
-     * ringing, vibrate and volume boost if any asks for it, the shortest repeat, and the sound of
-     * the first medicine (the group is ordered by due time). Null for an empty group.
+     * How a group of medicines with different alert settings rings: keep ringing if any asks for
+     * it, and the sound of the first medicine (the group is ordered by due time). Repeat, vibrate
+     * and volume boost are global only, the same for every medicine, so they come from the first.
+     * Null for an empty group.
      */
     fun combineAlerts(alerts: List<AlertSettings>): AlertSettings? {
         val first = alerts.firstOrNull() ?: return null
-        return first.copy(
-            repeatMinutes = alerts.minOf { it.repeatMinutes },
-            keepRinging = alerts.any { it.keepRinging },
-            vibrate = alerts.any { it.vibrate },
-            raiseVolume = alerts.any { it.raiseVolume },
-        )
+        return first.copy(keepRinging = alerts.any { it.keepRinging })
     }
 
     /**

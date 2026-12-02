@@ -33,11 +33,12 @@ import com.rangelreale.multimed.ui.rememberAlarmSoundPicker
 import com.rangelreale.multimed.ui.soundTitle
 
 /** Which override a dialog edits. */
-private enum class OverrideField { PRE_ALERT, REPEAT, KEEP_RINGING, SOUND, VIBRATE, RAISE_VOLUME, EARLY_WINDOW }
+private enum class OverrideField { PRE_ALERT, KEEP_RINGING, SOUND, EARLY_WINDOW }
 
 /**
  * The medicine's alert overrides: each row shows *Use default (global value)* or the chosen
- * value, opens a dialog to choose, and offers *Use default* to reset it.
+ * value, opens a dialog to choose, and offers *Use default* to reset it. Repeat, vibrate and
+ * volume boost are global only (Settings) and have no row here.
  */
 @Composable
 fun AlertOverridesSection(
@@ -64,14 +65,6 @@ fun AlertOverridesSection(
             onReset = { onChange(overrides.copy(preAlertMinutes = null)) },
         )
         OverrideRow(
-            label = stringResource(R.string.repeat_every),
-            value = overrides.repeatMinutes?.let { minutesText(it) },
-            default = minutesText(global.repeatMinutes),
-            error = DraftError.REPEAT_INVALID in errors,
-            onEdit = { editing = OverrideField.REPEAT },
-            onReset = { onChange(overrides.copy(repeatMinutes = null)) },
-        )
-        OverrideRow(
             label = stringResource(R.string.keep_ringing),
             value = overrides.keepRinging?.let { onOffText(it) },
             default = onOffText(global.keepRinging),
@@ -84,20 +77,6 @@ fun AlertOverridesSection(
             default = soundTitle(global.alarmSound),
             onEdit = { editing = OverrideField.SOUND },
             onReset = { onChange(overrides.copy(alarmSound = null)) },
-        )
-        OverrideRow(
-            label = stringResource(R.string.vibrate),
-            value = overrides.vibrate?.let { onOffText(it) },
-            default = onOffText(global.vibrate),
-            onEdit = { editing = OverrideField.VIBRATE },
-            onReset = { onChange(overrides.copy(vibrate = null)) },
-        )
-        OverrideRow(
-            label = stringResource(R.string.raise_volume),
-            value = overrides.raiseVolume?.let { onOffText(it) },
-            default = onOffText(global.raiseVolume),
-            onEdit = { editing = OverrideField.RAISE_VOLUME },
-            onReset = { onChange(overrides.copy(raiseVolume = null)) },
         )
         OverrideRow(
             label = stringResource(R.string.early_window),
@@ -121,16 +100,6 @@ fun AlertOverridesSection(
             onDismiss = close,
             onConfirm = { onChange(overrides.copy(preAlertMinutes = it)); close() },
         )
-        OverrideField.REPEAT -> MinutesDialog(
-            title = stringResource(R.string.repeat_every),
-            default = minutesText(global.repeatMinutes),
-            current = overrides.repeatMinutes,
-            initial = global.repeatMinutes,
-            range = GlobalSettings.REPEAT_RANGE,
-            hint = stringResource(R.string.error_repeat_invalid),
-            onDismiss = close,
-            onConfirm = { onChange(overrides.copy(repeatMinutes = it)); close() },
-        )
         OverrideField.EARLY_WINDOW -> MinutesDialog(
             title = stringResource(R.string.early_window),
             default = earlyWindowText(global.earlyWindowMinutes),
@@ -147,20 +116,6 @@ fun AlertOverridesSection(
             current = overrides.keepRinging,
             onDismiss = close,
             onConfirm = { onChange(overrides.copy(keepRinging = it)); close() },
-        )
-        OverrideField.VIBRATE -> OnOffDialog(
-            title = stringResource(R.string.vibrate),
-            default = onOffText(global.vibrate),
-            current = overrides.vibrate,
-            onDismiss = close,
-            onConfirm = { onChange(overrides.copy(vibrate = it)); close() },
-        )
-        OverrideField.RAISE_VOLUME -> OnOffDialog(
-            title = stringResource(R.string.raise_volume),
-            default = onOffText(global.raiseVolume),
-            current = overrides.raiseVolume,
-            onDismiss = close,
-            onConfirm = { onChange(overrides.copy(raiseVolume = it)); close() },
         )
         OverrideField.SOUND -> {
             val sound = overrides.alarmSound
