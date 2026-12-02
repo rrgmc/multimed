@@ -7,7 +7,7 @@ features: [release, changelog]              # any of: ci, release, changelog, de
 release-environment: release  # GitHub environment holding the signing secrets; '' = repository secrets
 # Features whose workflow the repository writes itself (ci, release): check audits what the rules
 # rely on, and never replaces the file with the template.
-custom: []
+custom: [release]
 # ci-check: CI result       # the check branch protection requires, when not "CI result"
 # Other parts of the repository, each in its own folder, built on the main code:
 # components:
