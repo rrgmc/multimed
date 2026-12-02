@@ -1,0 +1,1 @@
+- The next-dose picker keeps its buttons in shape with a large font: -15m and +15m stay on one line at equal width, and the round-to buttons move to the next line instead of being squeezed empty.
