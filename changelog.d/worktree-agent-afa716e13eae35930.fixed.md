@@ -1,1 +1,0 @@
-- Take from the alarm, the heads-up banner or an overdue widget row now always opens the take sheet, even right after a medicine was changed on another tab (it could open Home without it).

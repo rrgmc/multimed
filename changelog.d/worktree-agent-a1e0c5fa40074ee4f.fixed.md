@@ -1,1 +1,0 @@
-- The medicine editor keeps its scroll position after closing a dialog that used the keyboard.

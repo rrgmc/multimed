@@ -6,3 +6,59 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2026-12-02
+
+### Added
+
+- History tab: every dose by day, newest first, as taken (with the time it was taken and its
+  planned time when they differ), skipped, missed or extra, with the time since the previous
+  dose of the same medicine. Filter by medicine.
+- Correct the history: tap an entry to change its time, mark it taken, skipped or missed, or
+  delete it (with Undo); add a forgotten past dose, counted as the scheduled dose it answered.
+  Reminders follow the corrected history: a dose made due again reminds after the repeat
+  interval, and a course a deleted dose had completed starts again.
+- A heads-up banner a few minutes before each dose (10 by default, 0 turns it off): silent,
+  shown on the lock screen with a countdown to the dose, with Take and Hide. Medicines due close
+  together share one banner; a hidden banner does not come back, and the banner goes away once
+  the dose is logged, snoozed, stopped or starts ringing.
+- Every alert setting can be overridden per medicine in its editor's Alerts section: heads-up
+  minutes, repeat, keep ringing, alarm sound (the default, the system default or a chosen
+  sound), vibrate, volume boost and early dose window. Each shows "Use default" with the global
+  value, or the chosen value with a way back to the default.
+- Due times inside sentences read naturally, e.g. "Resumes tomorrow at 3:35 AM".
+- Medicines can be added and edited with their schedule: fixed times, every few hours within a
+  daily window, or a set time after each dose, on every day, chosen weekdays or every N days,
+  with an optional start date, end date or number of doses.
+- The Next tab lists the doses coming up with a countdown, overdue doses on top with Take and
+  Skip, and Take now logs a dose of any medicine at the time it was really taken.
+- Taking a dose of an after-dose medicine chooses when the next one is due, as in tdtt: quick
+  durations (the medicine's default and the last ones used), 15-minute steps, one tap to round to
+  :00 or :30, or a clock time, with the taken time editable. This works from the Next tab, Take
+  now, the alarm notification and the alarm screen, where Take silences the alarm and the dose
+  stays due until it is logged.
+- Edit next reminder changes when an after-dose medicine is due next.
+- Stop for today, per medicine, from the Next tab or the alarm screen: an after-dose medicine
+  stays stopped until its next dose is logged, a fixed schedule resumes the next day. Stopped
+  medicines show in their own section with when their effect ends, or when they resume, and a
+  Resume button.
+- Home-screen widget with the next doses due, as many as fit its size (overdue first, as on the
+  Next tab), and a countdown to the first one: red near the time, "Due now" or "5m late" once due,
+  the snooze time when snoozed. Stopped medicines are left out. It updates at once after a dose is
+  taken, skipped or snoozed and after clock or time-zone changes, and each minute while the
+  screen is on. Tap it to open the app; tap an overdue dose to log it.
+- Medicines ring like an alarm clock when a dose is due: on the alarm volume, with vibration,
+  full screen over the lock screen, and again every few minutes while ignored. Doses due within a
+  few minutes of each other ring together as one alarm.
+- The alarm screen lists every medicine due with Take, Skip and Snooze (5, 15 or 30 minutes), plus
+  Take all and Snooze all; the alarm notification has Take and Snooze 5 or 15 minutes.
+- Overdue doses on the Next tab can be snoozed.
+- The Settings tab sets the alarm defaults (repeat interval, keep ringing, sound, vibration, volume
+  boost, heads-up minutes, early dose window, ring-together window) and shows which permissions the
+  alarms need, with a button to allow each. The Next tab warns when alarms cannot ring on time.
+- Alarms are restored after a restart, an app update, and clock or time-zone changes.
+
+### Fixed
+
+- The medicine editor keeps its scroll position after closing a dialog that used the keyboard.
+- Take from the alarm, the heads-up banner or an overdue widget row now always opens the take sheet, even right after a medicine was changed on another tab (it could open Home without it).
