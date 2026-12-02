@@ -38,7 +38,10 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   snooze, stop for today, last alert, heads-up shown). `resolveAlertSettings` applies a
   medicine's overrides (null column = use global): heads-up minutes, keep ringing, sound and
   early window. Repeat, vibrate and volume boost are global only (no column since database
-  version 2).
+  version 2). `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
+  settings, recent durations; ids kept, alert state left out); a new column or setting goes in
+  the codec too, readable from older files. `BackupDao` snapshots and replaces all tables in one
+  transaction.
 - `reminder/ScheduleLogic`: the pure scheduling engine (no Android, no clock; every function
   takes `now` and a `ZoneId`). Occurrences are derived on demand, never stored. It answers
   pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
@@ -48,7 +51,8 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   past dose answered (`suggestDueAt`). Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
   `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `stopForToday`, `resume`, `editNextReminder`,
-  `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`, medicine
+  `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`,
+  `exportBackup` / `importBackup` (replaces everything, then reschedules), medicine
   edits, history corrections), one mutex, each
   ending in `applyLocked()`. History corrections (`editTakenTime`, `changeStatus`, `deleteDose` /
   `restoreDose` for Undo, `addPastDose`) run through `correctLocked`: the usual missed / course-end
