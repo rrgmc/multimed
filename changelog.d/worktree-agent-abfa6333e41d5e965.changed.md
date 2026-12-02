@@ -1,0 +1,1 @@
+- Repeat interval, vibration and "Make sure it is audible" are now set only in Settings, for every medicine; the medicine editor no longer overrides them, and values set per medicine are dropped.

@@ -32,10 +32,13 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
 Packages under `app/src/main/java/com/rangelreale/multimed/`:
 
 - `data/`: Room (`AppDatabase`; `medicines`, `schedule_rules`, `dose_events` with their DAOs;
-  schema exported to `app/schemas`, add a migration for every version bump) and the DataStore
+  schema exported to `app/schemas`, add a migration for every version bump and cover it in
+  `MigrationTest`, which builds the old version from its schema JSON) and the DataStore
   `SettingsRepository` (global `GlobalSettings` plus per-medicine `MedicineAlertState`:
   snooze, stop for today, last alert, heads-up shown). `resolveAlertSettings` applies a
-  medicine's overrides (null column = use global).
+  medicine's overrides (null column = use global): heads-up minutes, keep ringing, sound and
+  early window. Repeat, vibrate and volume boost are global only (no column since database
+  version 2).
 - `reminder/ScheduleLogic`: the pure scheduling engine (no Android, no clock; every function
   takes `now` and a `ZoneId`). Occurrences are derived on demand, never stored. It answers
   pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
@@ -94,7 +97,8 @@ Alarm pipeline (copied from tdtt; keep its hard-won details):
   dismisses it when nothing rings. `AlarmReceiver` → `onAlarmFired()` ignores stale alarms,
   stores `lastAlertAt` for the whole group (so a dose rung early with its group does not ring
   again at its own time) and starts `AlarmService` with the group and its strongest settings
-  (`combineAlerts`: keep ringing if any, shortest repeat, first medicine's sound).
+  (`combineAlerts`: keep ringing if any, first medicine's sound; repeat, vibrate and volume
+  boost are global, the same for every medicine).
 - `AlarmService` is a `mediaPlayback` foreground service ringing on the alarm stream with audio
   focus, `USAGE_ALARM` vibration and the optional volume boost; "keep ringing" loops until
   answered, otherwise it rings one minute and the repeat alarm starts it again. Its notification
