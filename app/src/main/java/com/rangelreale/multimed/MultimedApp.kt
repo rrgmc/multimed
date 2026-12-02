@@ -36,7 +36,7 @@ class AppContainer(private val context: Context) {
             scheduleRuleDao,
             doseEventDao,
             settings,
-            AndroidAlerts(scheduler, notifications),
+            AndroidAlerts(context, scheduler, notifications),
             clock = { clock() },
             zone = { zone() },
         )
