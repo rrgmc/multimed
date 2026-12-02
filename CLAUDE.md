@@ -85,6 +85,11 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   `AlarmManager.RTC` alarm redraws it each minute while the screen is on, cancelled when no widget
   is placed. A refresh restarts a still-open Glance session's flows, so a time-zone change shows
   at once. Tapping it opens Home; an overdue row opens that medicine's take sheet.
+- `i18n/`: the app's language (Settings → Language). `AppLanguage` (pure, tested) lists the
+  languages and matches tags; `AppLocales` keeps the choice in the system's per-app language on
+  Android 13+ and in shared preferences on Android 12, where `AppLocales.wrap` in
+  `attachBaseContext` (application, both activities, `AlarmService`) applies it. A new entry point
+  with its own context needs that hook too.
 - `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs, settings, `AlarmScheduler`,
   `Notifications` and the controller, and the `clock` / `zone` they read (tests fix them); it
   creates the notification channels at start.
@@ -138,4 +143,4 @@ write the database or the alert state directly.
 - `ReminderController` is the single entry point for every state change, as in the spec.
 - UI text in `res/values/strings.xml` (English, the default) and `res/values-pt-rBR/strings.xml`:
   change both in the same change. A new language also goes in `res/xml/locales_config.xml` and
-  `localeFilters` in `app/build.gradle.kts`.
+  `localeFilters` in `app/build.gradle.kts`, and in `AppLanguage`.
