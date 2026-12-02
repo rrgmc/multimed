@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -95,6 +98,13 @@ fun MedicineEditorScreen(
     val errors = if (state.showErrors) state.errors() else emptyList()
     // Index of the rule being edited; -1 adds a new one.
     var editingRule by remember { mutableStateOf<Int?>(null) }
+    // A dialog or picker takes the window focus: drop the text focus here, or the field that had
+    // it is brought back into view (scrolling the editor to it) when the dialog's keyboard closes.
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val focusManager = LocalFocusManager.current
+    LaunchedEffect(windowFocused) {
+        if (!windowFocused) focusManager.clearFocus()
+    }
 
     Scaffold(
         topBar = {
