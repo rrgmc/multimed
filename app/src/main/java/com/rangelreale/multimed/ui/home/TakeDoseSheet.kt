@@ -1,0 +1,156 @@
+package com.rangelreale.multimed.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import com.rangelreale.multimed.R
+import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.ui.ColorDot
+import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.TimePickerDialog
+import com.rangelreale.multimed.ui.formatTime
+import com.rangelreale.multimed.ui.toLocalTime
+import java.time.LocalDate
+import java.time.ZoneId
+
+/**
+ * Bottom sheet to log a dose: which medicine (fixed when [initialMedicineId] comes from an
+ * overdue row) and when it was taken (default now). AfterDose medicines show the next dose,
+ * their rule's default interval after the dose.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TakeDoseSheet(
+    choices: List<TakeChoice>,
+    initialMedicineId: Long?,
+    onDismiss: () -> Unit,
+    onConfirm: (Medicine, takenAt: Long) -> Unit,
+) {
+    val context = LocalContext.current
+    var selectedId by rememberSaveable { mutableStateOf(initialMedicineId ?: choices.singleOrNull()?.medicine?.id) }
+    var takenAt by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    var takenAtEdited by rememberSaveable { mutableStateOf(false) }
+    var pickTakenAt by remember { mutableStateOf(false) }
+    val selected = choices.firstOrNull { it.medicine.id == selectedId }
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Text(stringResource(R.string.log_dose_title), style = MaterialTheme.typography.headlineSmall)
+            if (initialMedicineId != null) {
+                selected?.let { MedicineLabel(it.medicine) }
+            } else {
+                MedicineChoices(choices, selectedId) { selectedId = it }
+            }
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.taken_at, if (takenAtEdited) formatTime(context, takenAt) else stringResource(R.string.now)),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                TextButton(onClick = { pickTakenAt = true }) { Text(stringResource(R.string.change)) }
+            }
+            selected?.afterDoseMinutes?.let { minutes ->
+                val next = takenAt + minutes * Countdown.MINUTE_MS
+                Text(
+                    stringResource(
+                        R.string.next_dose_at,
+                        formatTime(context, next),
+                        Countdown.formatRemaining(next - System.currentTimeMillis()),
+                    ),
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Button(
+                onClick = { selected?.let { onConfirm(it.medicine, if (takenAtEdited) takenAt else System.currentTimeMillis()) } },
+                enabled = selected != null,
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text(stringResource(R.string.log_dose)) }
+        }
+    }
+
+    if (pickTakenAt) {
+        TimePickerDialog(
+            title = stringResource(R.string.taken_at_title),
+            initial = takenAt.toLocalTime(),
+            onDismiss = { pickTakenAt = false },
+            onConfirm = { time ->
+                val zone = ZoneId.systemDefault()
+                val now = System.currentTimeMillis()
+                var candidate = LocalDate.now(zone).atTime(time).atZone(zone)
+                // A time later than now means it was taken yesterday.
+                if (candidate.toInstant().toEpochMilli() > now) candidate = candidate.minusDays(1)
+                takenAt = candidate.toInstant().toEpochMilli()
+                takenAtEdited = true
+                pickTakenAt = false
+            },
+        )
+    }
+}
+
+@Composable
+private fun MedicineChoices(choices: List<TakeChoice>, selectedId: Long?, onSelect: (Long) -> Unit) {
+    Column(Modifier.selectableGroup()) {
+        choices.forEach { choice ->
+            val id = choice.medicine.id
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .selectable(selected = id == selectedId, onClick = { onSelect(id) }, role = Role.RadioButton)
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = id == selectedId, onClick = null)
+                MedicineLabel(choice.medicine, Modifier.padding(start = 12.dp))
+            }
+        }
+    }
+}
+
+/** Color dot, name and dose text of a medicine. */
+@Composable
+fun MedicineLabel(medicine: Medicine, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ColorDot(medicine.color)
+        Column {
+            Text(medicine.name, style = MaterialTheme.typography.titleMedium)
+            if (medicine.doseText.isNotBlank()) {
+                Text(medicine.doseText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}

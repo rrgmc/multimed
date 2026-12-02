@@ -26,6 +26,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.rangelreale.multimed.ui.home.HomeScreen
+import com.rangelreale.multimed.ui.medicines.MedicineEditorScreen
+import com.rangelreale.multimed.ui.medicines.MedicinesScreen
+import com.rangelreale.multimed.ui.medicines.MedicinesViewModel
 import com.rangelreale.multimed.ui.theme.MultimedTheme
 
 enum class Tab(val label: Int, val icon: ImageVector) {
@@ -45,8 +51,21 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun MainScreen() {
+fun MainScreen(medicinesViewModel: MedicinesViewModel = viewModel()) {
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    val editor by medicinesViewModel.editor.collectAsStateWithLifecycle()
+
+    // The medicine editor covers the whole screen, tabs included.
+    editor?.let { state ->
+        MedicineEditorScreen(
+            state = state,
+            onChange = medicinesViewModel::updateDraft,
+            onSave = medicinesViewModel::save,
+            onClose = medicinesViewModel::closeEditor,
+        )
+        return
+    }
+
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -61,8 +80,23 @@ fun MainScreen() {
             }
         },
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.coming_soon))
+        val modifier = Modifier.fillMaxSize().padding(padding)
+        when (tab) {
+            Tab.Home -> HomeScreen(onOpenMedicines = { tab = Tab.Medicines }, modifier = modifier)
+            Tab.Medicines -> {
+                val medicines by medicinesViewModel.medicines.collectAsStateWithLifecycle()
+                MedicinesScreen(
+                    medicines = medicines,
+                    onAdd = medicinesViewModel::add,
+                    onEdit = { medicinesViewModel.edit(it.id) },
+                    onSetActive = { m, active -> medicinesViewModel.setActive(m, active) },
+                    onDelete = { medicinesViewModel.delete(it) },
+                    modifier = modifier,
+                )
+            }
+            Tab.History, Tab.Settings -> Box(modifier, contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.coming_soon))
+            }
         }
     }
 }
