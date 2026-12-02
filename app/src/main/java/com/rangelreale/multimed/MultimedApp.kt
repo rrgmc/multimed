@@ -36,6 +36,7 @@ class AppContainer(private val context: Context) {
             medicineDao,
             scheduleRuleDao,
             doseEventDao,
+            database.backupDao(),
             settings,
             AndroidAlerts(context, scheduler, notifications),
             clock = { clock() },

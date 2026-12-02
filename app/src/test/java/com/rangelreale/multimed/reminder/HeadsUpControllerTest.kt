@@ -30,6 +30,7 @@ class HeadsUpControllerTest {
         db.medicineDao(),
         db.scheduleRuleDao(),
         db.doseEventDao(),
+        db.backupDao(),
         settings,
         alerts,
         clock = { now },

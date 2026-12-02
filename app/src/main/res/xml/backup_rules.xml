@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older (unused at minSdk 31, kept in step with data_extraction_rules). -->
 <full-backup-content>
     <include domain="database" path="." />
     <include domain="file" path="datastore/" />
+    <include domain="sharedpref" path="." />
 </full-backup-content>

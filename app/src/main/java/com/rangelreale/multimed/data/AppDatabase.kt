@@ -23,6 +23,8 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun doseEventDao(): DoseEventDao
 
+    abstract fun backupDao(): BackupDao
+
     /** Version 2: repeat, vibrate and volume boost became global only; their overrides are dropped. */
     @DeleteColumn.Entries(
         DeleteColumn(tableName = "medicines", columnName = "repeatMinutes"),

@@ -1,5 +1,7 @@
 package com.rangelreale.multimed.reminder
 
+import com.rangelreale.multimed.data.Backup
+import com.rangelreale.multimed.data.BackupDao
 import com.rangelreale.multimed.data.DayFilterKind
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseEventDao
@@ -14,6 +16,7 @@ import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.data.ScheduleRuleDao
 import com.rangelreale.multimed.data.SettingsRepository
 import com.rangelreale.multimed.data.resolveAlertSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.Instant
@@ -84,6 +87,7 @@ class ReminderController(
     private val medicineDao: MedicineDao,
     private val ruleDao: ScheduleRuleDao,
     private val doseDao: DoseEventDao,
+    private val backupDao: BackupDao,
     private val settings: SettingsRepository,
     private val alerts: AlertEffects,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -543,6 +547,32 @@ class ReminderController(
         applyLocked()
         // Updates and reboots are when Android tends to revoke the full-screen permission.
         alerts.updateSetupWarnings()
+    }
+
+    /** Everything a JSON backup holds, read as one snapshot. */
+    suspend fun exportBackup(): Backup = mutex.withLock {
+        val (medicines, doses) = backupDao.snapshot()
+        Backup(
+            exportedAt = clock(),
+            settings = settings.current(),
+            medicines = medicines,
+            doses = doses,
+            recentIntervals = settings.recentIntervals.first(),
+        )
+    }
+
+    /**
+     * Replaces every medicine, rule, dose and setting with [backup]'s, forgets the alert state
+     * (snooze, stop for today, last alert), then reschedules everything as after a reboot: doses
+     * due since the export are pending or missed under the usual rules, and courses that ended
+     * meanwhile are deactivated.
+     */
+    suspend fun importBackup(backup: Backup) = mutex.withLock {
+        backupDao.replaceAll(backup.medicines, backup.doses)
+        val known = backup.medicines.map { it.medicine.id }.toSet()
+        settings.restore(backup.settings, backup.recentIntervals.filterKeys { it in known })
+        syncAllLocked(clock(), zone())
+        applyLocked()
     }
 
     /** Changes global settings through [change], then reschedules (repeat or group window may change). */
