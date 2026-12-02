@@ -20,13 +20,11 @@ import com.rangelreale.multimed.ui.Countdown
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
@@ -120,7 +118,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     ) { medicines, events, (settings, alertStates, recent), now ->
         buildState(medicines, events, settings, alertStates, recent, now, ZoneId.systemDefault())
     }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeState())
+        .homeStateIn(viewModelScope)
 
     fun take(medicine: Medicine, takenAt: Long, next: NextDose?) = viewModelScope.launch {
         val result = controller.takeDose(medicine.id, takenAt, next) ?: return@launch
