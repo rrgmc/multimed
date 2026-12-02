@@ -43,15 +43,23 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   (`ringing`: the alarm's group), the next heads-up (`nextHeadsUp`) and course end
   (`shouldDeactivate`). Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
-  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `onAlarmFired`, `reschedule`, `refresh`,
-  `updateSettings`, medicine edits), one mutex, each ending in `applyLocked()`. Android side
+  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `stopForToday`, `resume`, `editNextReminder`,
+  `onAlarmFired`, `reschedule`, `refresh`, `updateSettings`, medicine edits), one mutex, each
+  ending in `applyLocked()`. Stop for today: a medicine with only an AfterDose rule resumes when
+  a dose is logged; fixed rules stay stopped until the next day, and `resume` records the doses
+  the stop hid as skipped. Chosen AfterDose durations are kept per medicine
+  (`SettingsRepository.recentIntervals`, `RecentIntervals`). Android side
   effects go through the `AlertEffects` interface (`AndroidAlerts` on the device, `FakeAlerts`
   in tests); its `scheduleHeadsUp` (M5) and `refreshWidget` (M7) are the empty hooks.
 - `ui/`: Compose screens with `StateFlow` view models (`AndroidViewModel`, dependencies from
   `appContainer`). `ui/home` (Home list, Take dose sheet), `ui/medicines` (list, editor, rule
   dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
   `RuleSummary` the one-line rule text), `ui/alarm` (alarm screen state), `ui/settings`
-  (alert defaults, `Permissions`), `Countdown` the pure "in 1h 23m" formatting.
+  (alert defaults, `Permissions`), `Countdown` the pure "in 1h 23m" formatting,
+  `NextReminderPicker` (tdtt's next-dose picker, used by the take sheet and *Edit next
+  reminder*) with its pure rules in `NextReminderMath`. An AfterDose medicine's Take on the alarm
+  screen silences the service, unlocks and opens the take sheet (`MainActivity.takeIntent`); the
+  dose stays due and repeats until logged.
   Pure parts are unit-tested; keep them free of Compose.
 - `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs, settings, `AlarmScheduler`,
   `Notifications` and the controller; it creates the notification channels at start.
