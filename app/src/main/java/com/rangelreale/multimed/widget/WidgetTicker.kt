@@ -30,7 +30,7 @@ import kotlinx.coroutines.launch
  * Keeps the widget current: redraws it after every state change ([refreshAsync], from
  * `AndroidAlerts.refreshWidget`) and each time its countdown or times change ([schedule]).
  *
- * The minute refresh is a non-wakeup alarm (tdtt's ticker): nothing runs while the screen is
+ * The minute refresh is a non-wakeup alarm: nothing runs while the screen is
  * off, and the pending refresh is delivered as soon as the device wakes up. It is cancelled when
  * no widget is placed.
  */

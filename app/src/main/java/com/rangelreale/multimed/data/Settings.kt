@@ -122,7 +122,7 @@ object AlertStateCodec {
 }
 
 /**
- * Per-medicine recently chosen AfterDose durations (tdtt's quick choices), most recent first,
+ * Per-medicine recently chosen AfterDose durations (the picker's quick choices), most recent first,
  * kept in one DataStore value: one `id:m1,m2,...` entry per medicine, separated by `;`.
  * Malformed entries and values are dropped.
  */

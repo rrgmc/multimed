@@ -32,7 +32,7 @@ class AlertTriggerTest {
     private fun headsUp(vararg inputs: MedicineInput, now: Long, window: Int = group) =
         ScheduleLogic.nextHeadsUp(inputs.toList(), now, NY, window)
 
-    // --- Basic trigger and repeat (tdtt rules) ----------------------------------------------
+    // --- Basic trigger and repeat ----------------------------------------------------------
 
     @Test
     fun triggerIsTheDueTimeUntilItRang() {

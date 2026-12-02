@@ -2,8 +2,7 @@
 
 The order in which to build [PLAN.md](PLAN.md). Each milestone ends in a signed APK that installs
 over the previous one and works on its own; the alarm is reliable before features pile up on it,
-because a medicine reminder that does not ring is worse than none. Copy from tdtt wherever the
-spec says "as in tdtt", generalized from one dose to many medicines.
+because a medicine reminder that does not ring is worse than none.
 
 Every milestone: unit tests and lint green (`./gradlew testDebugUnitTest lintDebug
 assembleRelease`), a changelog fragment for what people notice, checked on a real phone before
@@ -50,25 +49,25 @@ checklist.
   `setAlarmClock` alarm for the earliest trigger.
 - `AlarmService` (alarm stream, audio focus, vibration, volume boost), `AlarmActivity` over the
   lock screen, listing every grouped medicine with Take / Skip / Snooze and *Take all* /
-  *Snooze all*; overlay fallback and fix-it notification as in tdtt.
+  *Snooze all*; overlay fallback and fix-it notification.
 - Snooze 5/15/30 (alarm screen) and 5/15 (notification); repeat every `repeatMinutes` while
   ignored; *keep ringing*.
 - Global alert settings: sound, vibrate, volume boost, repeat minutes, keep ringing.
 - Receivers: boot, app update, time and time-zone change.
 - Permissions screen (notifications, exact alarms, full-screen, overlay, battery, DND).
-- Robolectric app-flow test (as tdtt's `AppFlowTest`) for alarm, notification and controller.
+- Robolectric app-flow test (`AppFlowTest`) for alarm, notification and controller.
 
 **Done when** alarms ring reliably for several medicines through a night with the phone locked
 and idle, after a reboot, and across a time change. Tag `v0.1.0`.
 
-## M4 — AfterDose parity with tdtt
+## M4 — AfterDose doses
 
 - Log-dose sheet: duration choices (rule default, ±15 min, recent durations), round to
   :00/:30, explicit clock time, editable *taken at*.
 - *Edit next reminder*.
 - *Stop for today* per medicine for every rule kind; *effect ends at* on Home.
 
-**Done when** tdtt's daily use works the same in multimed.
+**Done when** an AfterDose medicine works for daily use.
 
 ## M5 — Heads-up banner and per-medicine overrides
 
@@ -110,4 +109,4 @@ alarms.
 - Edge cases from real use: long-ignored alarms, many medicines due at once, course ending
   mid-day, phone off over a due time.
 - Battery and reliability check on the real phone for a week.
-- Tag `v1.0.0`; multimed replaces tdtt on the phone.
+- Tag `v1.0.0`.

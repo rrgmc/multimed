@@ -73,7 +73,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   (alert defaults, `Permissions`), `ui/medicines/AlertOverridesSection` (per-medicine overrides,
   `AlertOverrides` in the draft: null = *Use default*), `SoundPicker` (system alarm-sound picker
   shared by Settings and the editor), `Countdown` the pure "in 1h 23m" formatting,
-  `NextReminderPicker` (tdtt's next-dose picker, used by the take sheet and *Edit next
+  `NextReminderPicker` (the next-dose picker, used by the take sheet and *Edit next
   reminder*) with its pure rules in `NextReminderMath`, `ui/history` (History tab: rows,
   day grouping, time since previous and the actions per status in the pure `HistoryLogic`;
   messages such as Undo go through `HistoryViewModel.messages`). An AfterDose medicine's Take on the alarm
@@ -83,7 +83,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
 - `widget/`: the Glance home-screen widget (`DoseWidget`, `DoseWidgetReceiver`). `WidgetLogic` (pure,
   tested) turns `HomeViewModel.buildState` into the widget's rows (Home's list and order; stopped
   medicines left out), how many fit (`SizeMode.Responsive`: compact below 100dp tall), the first
-  row's label and the next refresh. The widget only reads the data. `WidgetTicker` (tdtt's):
+  row's label and the next refresh. The widget only reads the data. `WidgetTicker`:
   `refreshWidget` → `refreshAsync` redraws every instance after each controller change (so also on
   the reschedule receiver paths) and never throws into the alarm path; a non-wakeup
   `AlarmManager.RTC` alarm redraws it each minute while the screen is on, cancelled when no widget
@@ -98,7 +98,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   `Notifications` and the controller, and the `clock` / `zone` they read (tests fix them); it
   creates the notification channels at start.
 
-Alarm pipeline (copied from tdtt; keep its hard-won details):
+Alarm pipeline (keep its hard-won details):
 
 - `applyLocked()` schedules one exact `AlarmManager.setAlarmClock` alarm (`AlarmScheduler`) for
   the earliest trigger over all medicines (due, snooze end, or repeat while ignored, from
@@ -120,7 +120,7 @@ Alarm pipeline (copied from tdtt; keep its hard-won details):
   updates), so `AlarmService` also starts `AlarmActivity` directly when "Display over other
   apps" is granted, and `Notifications.updateSetupWarnings()` posts a fix-it notification when
   neither works (and when exact alarms are not allowed).
-- Heads-up banner (tdtt's pre-alert): `applyLocked()` also schedules an exact
+- Heads-up banner (pre-alert): `applyLocked()` also schedules an exact
   `setExactAndAllowWhileIdle` alarm (never `setAlarmClock`, so the status bar keeps the dose's
   alarm) at the next `dueAt - preAlertMinutes` (per medicine, 0 = off) → `HeadsUpReceiver` →
   `onHeadsUp()`, which marks the doses `preAlertShownFor` (once per due time) and posts a silent,

@@ -262,7 +262,7 @@ class Notifications(private val context: Context) {
     }
 
     /**
-     * The heads-up banner (tdtt's pre-alert): silent, dismissible, public on the lock screen,
+     * The heads-up banner (pre-alert): silent, dismissible, public on the lock screen,
      * counting down to the first due time and timing out then (the alarm takes over), with
      * Take (that medicine's take sheet, or Home for a group) and Hide.
      */

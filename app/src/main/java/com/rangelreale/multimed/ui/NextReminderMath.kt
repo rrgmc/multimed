@@ -8,7 +8,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * The pure rules of the next-reminder picker (tdtt's `NextReminderPicker`): ±15 minute steps,
+ * The pure rules of the next-reminder picker ([NextReminderPicker]): ±15 minute steps,
  * rounding to :00 / :30, an explicit clock time, and the edited *taken at* time.
  */
 object NextReminderMath {

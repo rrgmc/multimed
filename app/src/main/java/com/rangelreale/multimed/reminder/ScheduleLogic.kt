@@ -115,7 +115,7 @@ object ScheduleLogic {
     private const val SEARCH_CHUNK_DAYS = 7
 
     /**
-     * Resolves when the next dose of an AfterDose medicine is due (as tdtt does).
+     * Resolves when the next dose of an AfterDose medicine is due.
      *
      * For [NextDose.At], the next occurrence of that time after both [takenAt] and [now] is
      * used, so picking a time earlier than now means tomorrow.
@@ -346,7 +346,7 @@ object ScheduleLogic {
     }
 
     /**
-     * When an alert for due time [base] rings (tdtt's repeat-while-ignored rule): at [base],
+     * When an alert for due time [base] rings (the repeat-while-ignored rule): at [base],
      * unless it already rang for it (lastAlertAt >= base - [toleranceMs]), then every
      * [repeatMinutes] after the last ring.
      */

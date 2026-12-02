@@ -268,7 +268,7 @@ private fun RowMenu(medicine: Medicine, canEditNext: Boolean, actions: MedicineA
 
 /**
  * A medicine stopped for today with Resume. AfterDose: "Effect ends at" its planned next dose
- * with a countdown (red when close, as in tdtt); fixed rules: when it resumes.
+ * with a countdown (red when close); fixed rules: when it resumes.
  */
 @Composable
 private fun StoppedCard(row: StoppedRow, now: Long, onResume: () -> Unit) {
