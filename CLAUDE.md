@@ -1,7 +1,8 @@
 # multimed
 
 Native Android app that reminds one person to take several medicines, each on its own schedule.
-`README.md` is for people who use the project; keep build details here or in `BUILDING.md`.
+`README.md` is for people who use the app (with screenshots in `docs/screenshots`); build, signing
+and release details go in `BUILDING.md`.
 
 The `personal-rules` plugin supplies the general rules (worktrees, commits, merging by stage,
 releases, changelog). This file holds only what is specific to this repository.
