@@ -96,7 +96,6 @@
     <string name="keep_ringing">Keep ringing</string>
     <string name="keep_ringing_hint">Loop the alarm sound until you respond; otherwise each ring lasts a minute</string>
     <string name="alarm_sound">Alarm sound</string>
-    <string name="default_sound">Default alarm sound</string>
     <string name="vibrate">Vibrate</string>
     <string name="raise_volume">Make sure it is audible</string>
     <string name="raise_volume_hint">Raise the alarm volume to at least 60% while ringing, then restore it</string>

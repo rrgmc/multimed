@@ -42,10 +42,10 @@ fun rememberAlarmSoundPicker(onPicked: (String?) -> Unit): (String?) -> Unit {
     }
 }
 
-/** The title of an alarm sound URI, or "Default alarm sound" for null (or an unknown sound). */
+/** The title of an alarm sound URI, or "System default alarm sound" for null (or an unknown sound). */
 @Composable
 fun soundTitle(uri: String?): String {
     val context = LocalContext.current
     val title = remember(uri) { uri?.let { RingtoneManager.getRingtone(context, it.toUri())?.getTitle(context) } }
-    return title ?: stringResource(R.string.default_sound)
+    return title ?: stringResource(R.string.system_default_sound)
 }
