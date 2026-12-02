@@ -18,9 +18,9 @@ alarm beats everything else: use the strongest alerting Android allows.
   with snooze, repeat-every-N-minutes if ignored, optional keep ringing, configurable sound
   and "make sure it is audible" (volume boost, DND override).
 - Heads-up banner N minutes before a dose (default 10), global with a per-medicine override.
-- Alert settings global, every one overridable per medicine: heads-up minutes, repeat
-  minutes, keep ringing, sound, vibrate, volume boost, early window. Each override shows
-  *Use default* or a value.
+- Alert settings global; heads-up minutes, keep ringing, sound and early window are also
+  overridable per medicine, each override showing *Use default* or a value. Repeat minutes,
+  vibrate and volume boost are global only, the same for every medicine.
 - History of every dose: taken (with actual time), skipped, missed.
 - Home-screen widget listing the next medicines due.
 - Survives reboot, app update, clock and time-zone changes.
@@ -135,7 +135,9 @@ None (standalone app). Internal entry points: `ReminderController` methods.
 Room database:
 
 - `medicines` — id, name, doseText, notes, color, active, startDate, endDate, alert
-  overrides (nullable columns: null = use global).
+  overrides (nullable columns: null = use global): preAlertMinutes, keepRinging, alarmSound,
+  earlyWindowMinutes. Repeat, vibrate and volume boost have no column (global only; dropped in
+  database version 2).
 - `schedule_rules` — id, medicineId, kind, JSON or columns for the rule's parameters.
 - `dose_events` — id, medicineId, dueAt (null for unscheduled), takenAt, status
   (taken / skipped / missed), nextDueAt + intervalMinutes for AfterDose rules.
@@ -186,7 +188,8 @@ committed.
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - No tdtt data import; start fresh (asked 2026-12-01)
 - AfterDose matches tdtt feature for feature so multimed can replace tdtt (asked 2026-12-01)
-- Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01)
+- Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01; amended 2026-12-02: repeat, vibrate and volume boost became global only, see below)
+- Repeat interval, vibrate and volume boost are global only; the other alert settings stay overridable per medicine (asked 2026-12-02)
 - Repository at stage early, on-demand CI APK build (asked 2026-12-01)
 - Sign every APK with the owner's personal release key, never a committed debug keystore (key stays private; asked 2026-12-01)
 

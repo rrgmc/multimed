@@ -206,8 +206,8 @@ class HeadsUpControllerTest {
         controller.saveMedicine(medicine.copy(preAlertMinutes = null), rules)
         assertEquals(at(3, 10, 7, 50), alerts.headsUp!!.showAt)
 
-        // The repeat override drives the repeat alarm.
-        controller.saveMedicine(medicine.copy(repeatMinutes = 12), rules)
+        // The global repeat drives the repeat alarm.
+        controller.updateSettings { it.setRepeatMinutes(12) }
         now = at(3, 10, 8)
         controller.onAlarmFired()
         assertEquals(12, alerts.rings.single().alert.repeatMinutes)
@@ -217,7 +217,7 @@ class HeadsUpControllerTest {
     @Test
     fun perMedicineSoundAndKeepRingingReachTheRing() = runBlocking {
         val aId = daily("A", 8, medicine = Medicine(name = "A", activeSince = 0, alarmSound = "content://a", keepRinging = false))
-        daily("B", 9, medicine = Medicine(name = "B", activeSince = 0, alarmSound = Medicine.SYSTEM_DEFAULT_SOUND, vibrate = false))
+        daily("B", 9, medicine = Medicine(name = "B", activeSince = 0, alarmSound = Medicine.SYSTEM_DEFAULT_SOUND))
         controller.updateSettings { it.setAlarmSound("content://global") }
         now = at(3, 10, 8)
         controller.onAlarmFired()
@@ -232,7 +232,22 @@ class HeadsUpControllerTest {
         // "System default" beats the global sound; keep ringing falls back to the global (on).
         assertNull(b.alarmSound)
         assertEquals(true, b.keepRinging)
-        assertEquals(false, b.vibrate)
+        assertEquals(true, b.vibrate)
+    }
+
+    @Test
+    fun vibrateAndVolumeBoostComeFromTheGlobalSettingsForEveryMedicine() = runBlocking {
+        daily("A", 8, medicine = Medicine(name = "A", activeSince = 0, alarmSound = "content://a", keepRinging = false))
+        controller.updateSettings {
+            it.setVibrate(false)
+            it.setRaiseVolume(false)
+        }
+        now = at(3, 10, 8)
+        controller.onAlarmFired()
+        val alert = alerts.rings.last().alert
+        assertEquals(false, alert.vibrate)
+        assertEquals(false, alert.raiseVolume)
+        assertEquals("content://a", alert.alarmSound)
     }
 
     @Test

@@ -1,15 +1,19 @@
 package com.rangelreale.multimed.data
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
+import androidx.room.DeleteColumn
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
+import androidx.room.migration.AutoMigrationSpec
 
 @Database(
     entities = [Medicine::class, ScheduleRule::class, DoseEvent::class],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2, spec = AppDatabase.GlobalOnlyAlerts::class)],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
@@ -18,6 +22,14 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun scheduleRuleDao(): ScheduleRuleDao
 
     abstract fun doseEventDao(): DoseEventDao
+
+    /** Version 2: repeat, vibrate and volume boost became global only; their overrides are dropped. */
+    @DeleteColumn.Entries(
+        DeleteColumn(tableName = "medicines", columnName = "repeatMinutes"),
+        DeleteColumn(tableName = "medicines", columnName = "vibrate"),
+        DeleteColumn(tableName = "medicines", columnName = "raiseVolume"),
+    )
+    class GlobalOnlyAlerts : AutoMigrationSpec
 
     companion object {
         const val NAME = "multimed.db"

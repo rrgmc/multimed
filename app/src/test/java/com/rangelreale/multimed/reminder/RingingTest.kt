@@ -1,8 +1,11 @@
 package com.rangelreale.multimed.reminder
 
 import com.rangelreale.multimed.data.AlertSettings
+import com.rangelreale.multimed.data.GlobalSettings
+import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineAlertState
 import com.rangelreale.multimed.data.ScheduleRule
+import com.rangelreale.multimed.data.resolveAlertSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -82,14 +85,24 @@ class RingingTest {
     }
 
     @Test
-    fun groupRingsWithTheStrongestSettings() {
-        val gentle = AlertSettings(repeatMinutes = 10, keepRinging = false, alarmSound = "a", vibrate = false, raiseVolume = false)
-        val strong = AlertSettings(repeatMinutes = 3, keepRinging = true, alarmSound = "b", vibrate = true, raiseVolume = true)
-        assertEquals(
-            AlertSettings(repeatMinutes = 3, keepRinging = true, alarmSound = "a", vibrate = true, raiseVolume = true),
-            ScheduleLogic.combineAlerts(listOf(gentle, strong)),
-        )
+    fun groupKeepsRingingIfAnyDoesAndUsesTheFirstSound() {
+        val gentle = AlertSettings(keepRinging = false, alarmSound = "a")
+        val strong = AlertSettings(keepRinging = true, alarmSound = "b")
+        assertEquals(AlertSettings(keepRinging = true, alarmSound = "a"), ScheduleLogic.combineAlerts(listOf(gentle, strong)))
         assertEquals(gentle, ScheduleLogic.combineAlerts(listOf(gentle)))
         assertNull(ScheduleLogic.combineAlerts(emptyList()))
+    }
+
+    @Test
+    fun groupTakesRepeatVibrateAndVolumeBoostFromTheGlobalSettings() {
+        val global = GlobalSettings(repeatMinutes = 9, vibrate = false, raiseVolume = false, keepRinging = false)
+        val alerts = listOf(
+            resolveAlertSettings(global, Medicine(name = "A", activeSince = 0, alarmSound = "a")),
+            resolveAlertSettings(global, Medicine(name = "B", activeSince = 0, keepRinging = true, alarmSound = "b")),
+        )
+        assertEquals(
+            AlertSettings(repeatMinutes = 9, keepRinging = true, alarmSound = "a", vibrate = false, raiseVolume = false),
+            ScheduleLogic.combineAlerts(alerts),
+        )
     }
 }

@@ -24,7 +24,8 @@ import java.time.LocalDate
  * @param endDate last local date doses are due; the course ends after it.
  * @param totalDoses the course ends once this many doses were taken.
  *
- * The alert overrides are null to use the global setting (see [resolveAlertSettings]).
+ * The alert overrides are null to use the global setting (see [resolveAlertSettings]). The repeat
+ * interval, vibration and volume boost are global only and have no override here.
  * [alarmSound] is a sound URI, or [SYSTEM_DEFAULT_SOUND] for the system default alarm sound.
  */
 @Entity(tableName = "medicines")
@@ -40,11 +41,8 @@ data class Medicine(
     val endDate: LocalDate? = null,
     val totalDoses: Int? = null,
     val preAlertMinutes: Int? = null,
-    val repeatMinutes: Int? = null,
     val keepRinging: Boolean? = null,
     val alarmSound: String? = null,
-    val vibrate: Boolean? = null,
-    val raiseVolume: Boolean? = null,
     val earlyWindowMinutes: Int? = null,
 ) {
     companion object {

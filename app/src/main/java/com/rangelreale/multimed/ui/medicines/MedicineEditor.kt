@@ -76,7 +76,6 @@ fun DraftError.message(): Int = when (this) {
     DraftError.NO_WEEKDAYS -> R.string.error_no_weekdays
     DraftError.EVERY_N_DAYS_INVALID -> R.string.error_every_n_days_invalid
     DraftError.PRE_ALERT_INVALID -> R.string.error_pre_alert_invalid
-    DraftError.REPEAT_INVALID -> R.string.error_repeat_invalid
     DraftError.EARLY_WINDOW_INVALID -> R.string.error_early_window_invalid
 }
 

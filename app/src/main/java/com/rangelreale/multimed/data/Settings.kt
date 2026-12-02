@@ -1,6 +1,10 @@
 package com.rangelreale.multimed.data
 
-/** Global alert defaults; each one except [groupWindowMinutes] can be overridden per medicine. */
+/**
+ * Global alert settings. [preAlertMinutes], [keepRinging], [alarmSound] and [earlyWindowMinutes]
+ * are defaults a medicine can override; [repeatMinutes], [vibrate], [raiseVolume] and
+ * [groupWindowMinutes] apply to every medicine.
+ */
 data class GlobalSettings(
     /** Minutes before a dose to show the heads-up banner; 0 = off. */
     val preAlertMinutes: Int = DEFAULT_PRE_ALERT_MINUTES,
@@ -24,7 +28,7 @@ data class GlobalSettings(
         const val DEFAULT_EARLY_WINDOW_MINUTES = 120
         const val DEFAULT_GROUP_WINDOW_MINUTES = 5
 
-        /** Allowed values, for the global setting and for a medicine's override alike. */
+        /** Allowed values, for the global setting and for a medicine's override alike (where it has one). */
         val PRE_ALERT_RANGE = 0..60
         val REPEAT_RANGE = 1..60
         val EARLY_WINDOW_RANGE = 0..360
@@ -32,7 +36,10 @@ data class GlobalSettings(
     }
 }
 
-/** The alert settings that apply to one medicine: its overrides over the global defaults. */
+/**
+ * The alert settings that apply to one medicine: its overrides over the global defaults, and the
+ * global-only [repeatMinutes], [vibrate] and [raiseVolume].
+ */
 data class AlertSettings(
     val preAlertMinutes: Int = GlobalSettings.DEFAULT_PRE_ALERT_MINUTES,
     val repeatMinutes: Int = GlobalSettings.DEFAULT_REPEAT_MINUTES,
@@ -44,18 +51,18 @@ data class AlertSettings(
     val earlyWindowMinutes: Int = GlobalSettings.DEFAULT_EARLY_WINDOW_MINUTES,
 )
 
-/** Applies [medicine]'s overrides (non-null columns) over [global]. */
+/** Applies [medicine]'s overrides (non-null columns) over [global]; repeat, vibrate and volume boost are always global. */
 fun resolveAlertSettings(global: GlobalSettings, medicine: Medicine): AlertSettings = AlertSettings(
     preAlertMinutes = medicine.preAlertMinutes ?: global.preAlertMinutes,
-    repeatMinutes = medicine.repeatMinutes ?: global.repeatMinutes,
+    repeatMinutes = global.repeatMinutes,
     keepRinging = medicine.keepRinging ?: global.keepRinging,
     alarmSound = when (val sound = medicine.alarmSound) {
         null -> global.alarmSound
         Medicine.SYSTEM_DEFAULT_SOUND -> null
         else -> sound
     },
-    vibrate = medicine.vibrate ?: global.vibrate,
-    raiseVolume = medicine.raiseVolume ?: global.raiseVolume,
+    vibrate = global.vibrate,
+    raiseVolume = global.raiseVolume,
     earlyWindowMinutes = medicine.earlyWindowMinutes ?: global.earlyWindowMinutes,
 )
 

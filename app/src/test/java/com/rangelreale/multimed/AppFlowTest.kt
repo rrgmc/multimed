@@ -443,9 +443,16 @@ class AppFlowTest {
     }
 
     @Test
-    fun perMedicineSoundAndKeepRingingReachTheAlarmService() {
+    fun perMedicineSoundAndKeepRingingAndGlobalRepeatReachTheAlarmService() {
         val sound = "content://media/internal/audio/media/42"
-        medicine("Quiet", -10) { it.copy(alarmSound = sound, keepRinging = false, vibrate = false, raiseVolume = false, repeatMinutes = 3) }
+        runBlocking {
+            controller.updateSettings {
+                it.setRepeatMinutes(3)
+                it.setVibrate(false)
+                it.setRaiseVolume(false)
+            }
+        }
+        medicine("Quiet", -10) { it.copy(alarmSound = sound, keepRinging = false) }
         runBlocking { controller.onAlarmFired() }
         val started = startedAlarmService()
         assertNotNull(started)
@@ -455,7 +462,7 @@ class AppFlowTest {
         assertTrue(!alert.vibrate)
         assertTrue(!alert.raiseVolume)
         assertEquals(3, alert.repeatMinutes)
-        // The repeat follows the medicine's own repeat minutes.
+        // The repeat follows the global repeat minutes.
         val repeat = nextAlarmAt()!! - now
         assertTrue("$repeat", repeat in 2 * minute..3 * minute)
     }

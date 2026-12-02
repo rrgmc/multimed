@@ -37,17 +37,30 @@ class SettingsTest {
     fun everyOverrideReplacesItsGlobalSetting() {
         val overridden = medicine.copy(
             preAlertMinutes = 0,
-            repeatMinutes = 20,
             keepRinging = false,
             alarmSound = "content://b",
-            vibrate = false,
-            raiseVolume = false,
             earlyWindowMinutes = 30,
         )
         assertEquals(
-            AlertSettings(0, 20, keepRinging = false, alarmSound = "content://b", vibrate = false, raiseVolume = false, earlyWindowMinutes = 30),
+            AlertSettings(0, 5, keepRinging = false, alarmSound = "content://b", vibrate = true, raiseVolume = true, earlyWindowMinutes = 30),
             resolveAlertSettings(GlobalSettings(), overridden),
         )
+    }
+
+    @Test
+    fun repeatVibrateAndVolumeBoostAlwaysComeFromTheGlobalSettings() {
+        val overridden = medicine.copy(preAlertMinutes = 0, keepRinging = true, alarmSound = "content://b", earlyWindowMinutes = 30)
+        for (global in listOf(
+            GlobalSettings(repeatMinutes = 1, vibrate = true, raiseVolume = true),
+            GlobalSettings(repeatMinutes = 60, vibrate = false, raiseVolume = false),
+        )) {
+            for (m in listOf(medicine, overridden)) {
+                val resolved = resolveAlertSettings(global, m)
+                assertEquals(global.repeatMinutes, resolved.repeatMinutes)
+                assertEquals(global.vibrate, resolved.vibrate)
+                assertEquals(global.raiseVolume, resolved.raiseVolume)
+            }
+        }
     }
 
     @Test
