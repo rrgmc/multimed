@@ -36,9 +36,9 @@ import org.robolectric.annotation.Config
 import com.rangelreale.multimed.ui.formatTime
 import org.robolectric.shadows.ShadowAlarmManager
 import org.robolectric.shadows.ShadowSettings
-import java.time.LocalTime
-import java.time.ZoneOffset
-import java.time.ZonedDateTime
+import com.rangelreale.multimed.reminder.NY
+import com.rangelreale.multimed.reminder.at
+import java.time.Instant
 import java.util.TimeZone
 import java.time.temporal.ChronoUnit
 
@@ -55,11 +55,15 @@ class AppFlowTest {
 
     private val originalZone = TimeZone.getDefault()
 
+    /** The fixed time the tests run at: noon, so no dose placed around it crosses midnight. */
+    private val now = at(3, 10, 12)
+
     @Before
     fun reset() = runBlocking {
-        // The tests place doses up to 90 minutes around now on a daily schedule: run them in a
-        // zone where it is about noon, so no dose crosses midnight whenever they run.
-        TimeZone.setDefault(TimeZone.getTimeZone(zoneWhereItIsNoon()))
+        // A fixed clock and zone (as the controller tests use), so no test depends on when it runs.
+        TimeZone.setDefault(TimeZone.getTimeZone(NY))
+        container.clock = { now }
+        container.zone = { NY }
         container.settings.clear()
         ShadowSettings.setCanDrawOverlays(false)
         shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
@@ -71,24 +75,15 @@ class AppFlowTest {
         TimeZone.setDefault(originalZone)
     }
 
-    /** A fixed-offset zone (whole quarter hours) whose local time is now within 15 minutes of 12:00. */
-    private fun zoneWhereItIsNoon(): ZoneOffset {
-        val utc = LocalTime.now(ZoneOffset.UTC)
-        var minutes = 12 * 60 - (utc.hour * 60 + utc.minute)
-        if (minutes > 12 * 60) minutes -= 24 * 60
-        if (minutes < -12 * 60) minutes += 24 * 60
-        return ZoneOffset.ofTotalSeconds(minutes / 15 * 15 * 60)
-    }
-
     /** A daily time [minutes] from now (whole minute) and the epoch millis of that occurrence. */
     private fun inMinutes(minutes: Long): Pair<java.time.LocalTime, Long> {
-        val at = ZonedDateTime.now().plusMinutes(minutes).truncatedTo(ChronoUnit.MINUTES)
+        val at = Instant.ofEpochMilli(now).atZone(NY).plusMinutes(minutes).truncatedTo(ChronoUnit.MINUTES)
         return at.toLocalTime() to at.toInstant().toEpochMilli()
     }
 
     /** A medicine active since an hour ago, due daily [minutes] from now (negative: overdue). */
     private fun medicine(name: String, minutes: Long, overrides: (Medicine) -> Medicine = { it }): Long = runBlocking {
-        val medicine = Medicine(name = name, doseText = "1 pill", activeSince = System.currentTimeMillis() - 60 * minute)
+        val medicine = Medicine(name = name, doseText = "1 pill", activeSince = now - 60 * minute)
         val id = container.medicineDao.insert(overrides(medicine))
         container.scheduleRuleDao.replaceForMedicine(id, listOf(ScheduleRule.timesOfDay(id, listOf(inMinutes(minutes).first))))
         id
@@ -177,7 +172,7 @@ class AppFlowTest {
         // Snooze actions go to the receiver.
         assertTrue(shadowOf(notification.actions[1].actionIntent).isBroadcast)
         // Repeats after repeatMinutes (5) while ignored.
-        val repeat = nextAlarmAt()!! - System.currentTimeMillis()
+        val repeat = nextAlarmAt()!! - now
         assertTrue("$repeat", repeat in 4 * minute..5 * minute)
     }
 
@@ -200,9 +195,9 @@ class AppFlowTest {
         val a = medicine("A", -10)
         val b = medicine("B", -8)
         fire()
-        controller.takeDose(a, System.currentTimeMillis())
+        controller.takeDose(a, now)
         assertTrue(!stoppedAlarmService())
-        controller.takeDose(b, System.currentTimeMillis())
+        controller.takeDose(b, now)
         assertTrue(stoppedAlarmService())
         assertEquals(DoseStatus.TAKEN, container.doseEventDao.forMedicine(b).single().status)
     }
@@ -226,7 +221,7 @@ class AppFlowTest {
         fire()
         controller.snoozeAll(15)
         assertTrue(stoppedAlarmService())
-        val next = nextAlarmAt()!! - System.currentTimeMillis()
+        val next = nextAlarmAt()!! - now
         assertTrue("$next", next in 14 * minute..15 * minute)
     }
 
@@ -235,7 +230,7 @@ class AppFlowTest {
         medicine("A", -10)
         fire()
         val repeatAt = nextAlarmAt()!!
-        assertTrue(repeatAt > System.currentTimeMillis())
+        assertTrue(repeatAt > now)
         // The repeat fires early here (stale): nothing rings; at its time it would.
         controller.onAlarmFired()
         assertNull(startedAlarmService())
@@ -317,7 +312,6 @@ class AppFlowTest {
 
     /** An AfterDose medicine whose last dose (4h10 ago) planned the next one 10 minutes ago. */
     private fun overdueAfterDose(name: String): Long = runBlocking {
-        val now = System.currentTimeMillis()
         val id = container.medicineDao.insert(Medicine(name = name, doseText = "1 pill", activeSince = now - 300 * minute))
         container.scheduleRuleDao.replaceForMedicine(id, listOf(ScheduleRule.afterDose(id, 240)))
         container.doseEventDao.insert(
@@ -357,9 +351,9 @@ class AppFlowTest {
         assertEquals(repeatAt, nextAlarmAt())
 
         // Logged through the picker: the alarm stops and moves to the chosen next dose.
-        runBlocking { controller.takeDose(id, System.currentTimeMillis(), NextDose.After(120)) }
+        runBlocking { controller.takeDose(id, now, NextDose.After(120)) }
         assertTrue(stoppedAlarmService())
-        val next = nextAlarmAt()!! - System.currentTimeMillis()
+        val next = nextAlarmAt()!! - now
         assertTrue("$next", next in 119 * minute..120 * minute)
         assertEquals(listOf(120), runBlocking { container.settings.recentIntervals.first()[id] })
     }
@@ -401,8 +395,10 @@ class AppFlowTest {
         runBlocking {
             controller.saveMedicine(container.medicineDao.get(id)!!.copy(preAlertMinutes = 45), container.scheduleRuleDao.forMedicine(id))
         }
-        assertTrue(headsUpAlarm()!!.triggerAtMs <= System.currentTimeMillis())
-        deliver(fired) { banner() != null }
+        assertTrue(headsUpAlarm()!!.triggerAtMs <= now)
+        // The receiver runs off the main thread and posts the banner before it reschedules:
+        // wait for both, so the check below does not race the receiver.
+        deliver(fired) { banner() != null && headsUpAlarm() == null }
 
         val notification = banner()
         assertNotNull("banner posted", notification)
@@ -442,7 +438,7 @@ class AppFlowTest {
         val id = medicine("Aspirin", 5)
         controller.onHeadsUp()
         assertNotNull(banner())
-        controller.takeDose(id, System.currentTimeMillis())
+        controller.takeDose(id, now)
         assertNull(banner())
     }
 
@@ -460,7 +456,7 @@ class AppFlowTest {
         assertTrue(!alert.raiseVolume)
         assertEquals(3, alert.repeatMinutes)
         // The repeat follows the medicine's own repeat minutes.
-        val repeat = nextAlarmAt()!! - System.currentTimeMillis()
+        val repeat = nextAlarmAt()!! - now
         assertTrue("$repeat", repeat in 2 * minute..3 * minute)
     }
 

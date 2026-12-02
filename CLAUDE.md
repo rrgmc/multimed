@@ -58,7 +58,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   the stop hid as skipped. Chosen AfterDose durations are kept per medicine
   (`SettingsRepository.recentIntervals`, `RecentIntervals`). Android side
   effects go through the `AlertEffects` interface (`AndroidAlerts` on the device, `FakeAlerts`
-  in tests); its `refreshWidget` (M7) is the empty hook.
+  in tests); its `refreshWidget` redraws the widget.
 - `ui/`: Compose screens with `StateFlow` view models (`AndroidViewModel`, dependencies from
   `appContainer`). `ui/home` (Home list, Take dose sheet), `ui/medicines` (list, editor, rule
   dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
@@ -73,8 +73,18 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   screen silences the service, unlocks and opens the take sheet (`MainActivity.takeIntent`); the
   dose stays due and repeats until logged.
   Pure parts are unit-tested; keep them free of Compose.
+- `widget/`: the Glance home-screen widget (`DoseWidget`, `DoseWidgetReceiver`). `WidgetLogic` (pure,
+  tested) turns `HomeViewModel.buildState` into the widget's rows (Home's list and order; stopped
+  medicines left out), how many fit (`SizeMode.Responsive`: compact below 100dp tall), the first
+  row's label and the next refresh. The widget only reads the data. `WidgetTicker` (tdtt's):
+  `refreshWidget` → `refreshAsync` redraws every instance after each controller change (so also on
+  the reschedule receiver paths) and never throws into the alarm path; a non-wakeup
+  `AlarmManager.RTC` alarm redraws it each minute while the screen is on, cancelled when no widget
+  is placed. A refresh restarts a still-open Glance session's flows, so a time-zone change shows
+  at once. Tapping it opens Home; an overdue row opens that medicine's take sheet.
 - `MultimedApp`: `AppContainer` (manual DI) holds the database, DAOs, settings, `AlarmScheduler`,
-  `Notifications` and the controller; it creates the notification channels at start.
+  `Notifications` and the controller, and the `clock` / `zone` they read (tests fix them); it
+  creates the notification channels at start.
 
 Alarm pipeline (copied from tdtt; keep its hard-won details):
 

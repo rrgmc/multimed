@@ -1,7 +1,11 @@
 package com.rangelreale.multimed.reminder
 
-/** [AlertEffects] on the device: AlarmManager, the ringing service and notifications. */
+import android.content.Context
+import com.rangelreale.multimed.widget.WidgetTicker
+
+/** [AlertEffects] on the device: AlarmManager, the ringing service, notifications and the widget. */
 class AndroidAlerts(
+    private val context: Context,
     private val scheduler: AlarmScheduler,
     private val notifications: Notifications,
 ) : AlertEffects {
@@ -27,7 +31,5 @@ class AndroidAlerts(
 
     override fun hideHeadsUp() = notifications.cancelHeadsUp()
 
-    override fun refreshWidget() {
-        // M7: refresh the home-screen widget.
-    }
+    override fun refreshWidget() = WidgetTicker.refreshAsync(context)
 }

@@ -564,7 +564,7 @@ class ReminderController(
      * Ends every state change: schedules the one exact alarm for the earliest trigger over all
      * medicines (or cancels it), updates or dismisses the ringing alarm as its group changes,
      * schedules the next heads-up banner and removes or shrinks a visible one that no longer
-     * applies, and calls the widget (M7) hook.
+     * applies, and redraws the widget.
      */
     private suspend fun applyLocked() {
         val now = clock()

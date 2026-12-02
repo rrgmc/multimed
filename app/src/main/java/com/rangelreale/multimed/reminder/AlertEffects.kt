@@ -40,7 +40,7 @@ data class HeadsUpBanner(val doses: List<RingingDose>) {
 
 /**
  * The Android side effects [ReminderController.applyLocked] drives: the one exact alarm, the
- * ringing service with its notification, and the hooks later milestones fill in. An interface so
+ * ringing service with its notification, the heads-up banner and the widget. An interface so
  * the controller stays testable without a device.
  */
 interface AlertEffects {
@@ -82,6 +82,6 @@ interface AlertEffects {
     /** Removes the banner (its Hide action). */
     fun hideHeadsUp()
 
-    /** M7 hook: refresh the home-screen widget after a state change. Not implemented in M3. */
+    /** Redraws the home-screen widget after a state change (in the background, never throwing). */
     fun refreshWidget()
 }
