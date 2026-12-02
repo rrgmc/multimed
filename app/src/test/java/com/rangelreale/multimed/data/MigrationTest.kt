@@ -108,4 +108,37 @@ class MigrationTest {
             room.close()
         }
     }
+
+    @Test
+    fun version2ShowsEveryMedicineInTheWidget() = runBlocking {
+        createVersion(2).use { db ->
+            db.execSQL(
+                "INSERT INTO medicines (id, name, doseText, notes, color, active, activeSince, startDate, endDate, " +
+                    "totalDoses, preAlertMinutes, keepRinging, alarmSound, earlyWindowMinutes) " +
+                    "VALUES (1, 'A', '1 pill', 'n', 7, 0, 1000, NULL, '2026-04-01', NULL, NULL, 1, NULL, 20)",
+            )
+        }
+
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            assertEquals(
+                Medicine(
+                    id = 1,
+                    name = "A",
+                    doseText = "1 pill",
+                    notes = "n",
+                    color = 7,
+                    active = false,
+                    activeSince = 1000,
+                    endDate = LocalDate.of(2026, 4, 1),
+                    keepRinging = true,
+                    earlyWindowMinutes = 20,
+                    showInWidget = true,
+                ),
+                room.medicineDao().get(1),
+            )
+        } finally {
+            room.close()
+        }
+    }
 }

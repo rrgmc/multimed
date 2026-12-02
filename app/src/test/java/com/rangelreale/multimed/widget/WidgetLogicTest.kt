@@ -69,6 +69,18 @@ class WidgetLogicTest {
     }
 
     @Test
+    fun medicinesHiddenFromTheWidgetAreNotListed() {
+        val hidden = three.map { if (it.medicine.id == 1L) it.copy(medicine = it.medicine.copy(showInWidget = false)) else it }
+        val state = build(hidden)
+        // The overdue 11:50 dose and its next one are left out; the others keep Home's order.
+        assertEquals(listOf(2L, 3L), state.rows.map { it.medicine.id }.distinct())
+        assertEquals(false, state.rows.first().overdue)
+
+        val allHidden = build(hidden.map { it.copy(medicine = it.medicine.copy(showInWidget = false)) })
+        assertEquals(WidgetEmpty.NOTHING_SCHEDULED, allHidden.empty)
+    }
+
+    @Test
     fun emptyStates() {
         assertEquals(WidgetEmpty.NO_MEDICINES, build(emptyList()).empty)
         assertEquals(WidgetEmpty.NOTHING_SCHEDULED, build(listOf(daily(1, 9, active = false))).empty)

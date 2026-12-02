@@ -83,7 +83,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   Pure parts are unit-tested; keep them free of Compose.
 - `widget/`: the Glance home-screen widget (`DoseWidget`, `DoseWidgetReceiver`). `WidgetLogic` (pure,
   tested) turns `HomeViewModel.buildState` into the widget's rows (Home's list and order; stopped
-  medicines left out), how many fit (`SizeMode.Responsive`: compact below 100dp tall), the first
+  medicines and those with `Medicine.showInWidget` off left out), how many fit (`SizeMode.Responsive`: compact below 100dp tall), the first
   row's label and the next refresh. The widget only reads the data. `WidgetTicker`:
   `refreshWidget` → `refreshAsync` redraws every instance after each controller change (so also on
   the reschedule receiver paths) and never throws into the alarm path; a non-wakeup

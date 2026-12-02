@@ -76,7 +76,7 @@ class BackupTest {
                 ),
             ),
             MedicineWithRules(
-                Medicine(id = 5, name = "Ibuprofen", active = false, activeSince = at(3, 2, 0)),
+                Medicine(id = 5, name = "Ibuprofen", active = false, activeSince = at(3, 2, 0), showInWidget = false),
                 listOf(ScheduleRule.afterDose(5, 360).copy(id = 12)),
             ),
         ),
@@ -104,6 +104,7 @@ class BackupTest {
         assertEquals(GlobalSettings(), backup.settings)
         val medicine = backup.medicines.single()
         assertEquals(Medicine(id = 1, name = "A", activeSince = 0), medicine.medicine)
+        assertTrue("shown in the widget unless the file says otherwise", medicine.medicine.showInWidget)
         assertEquals(ScheduleRule(id = 1, medicineId = 1, kind = RuleKind.AFTER_DOSE), medicine.rules.single())
         assertEquals(emptyMap<Long, List<Int>>(), backup.recentIntervals)
     }

@@ -184,6 +184,7 @@
     <string name="dose_text_hint">e.g. 1 pill, 5 ml</string>
     <string name="notes">Notes</string>
     <string name="color">Color</string>
+    <string name="show_in_widget">Show in widget</string>
     <string name="color_option">Color %1$d</string>
     <string name="schedule">Schedule</string>
     <string name="add_rule">Add rule</string>

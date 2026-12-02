@@ -8,7 +8,9 @@ import com.rangelreale.multimed.data.RuleKind
 import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.reminder.t
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -97,6 +99,16 @@ class MedicineDraftTest {
         assertEquals(0L, fresh.id)
         assertEquals(10, fresh.totalDoses)
         assertNull(fresh.endDate)
+        assertTrue("a new medicine shows in the widget", fresh.showInWidget)
+    }
+
+    @Test
+    fun showInWidgetRoundTripsThroughTheDraft() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, showInWidget = false)
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
+        assertFalse(draft.showInWidget)
+        assertEquals(original, draft.toMedicine(now = 0))
+        assertTrue(draft.copy(showInWidget = true).toMedicine(now = 0).showInWidget)
     }
 
     @Test

@@ -11,9 +11,13 @@ import androidx.room.migration.AutoMigrationSpec
 
 @Database(
     entities = [Medicine::class, ScheduleRule::class, DoseEvent::class],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2, spec = AppDatabase.GlobalOnlyAlerts::class)],
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2, spec = AppDatabase.GlobalOnlyAlerts::class),
+        // Version 3: medicines.showInWidget (default 1, every medicine shown).
+        AutoMigration(from = 2, to = 3),
+    ],
 )
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {

@@ -1,5 +1,6 @@
 package com.rangelreale.multimed.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Embedded
 import androidx.room.Entity
@@ -27,6 +28,9 @@ import java.time.LocalDate
  * The alert overrides are null to use the global setting (see [resolveAlertSettings]). The repeat
  * interval, vibration and volume boost are global only and have no override here.
  * [alarmSound] is a sound URI, or [SYSTEM_DEFAULT_SOUND] for the system default alarm sound.
+ *
+ * @param showInWidget false to leave the medicine's doses out of the home-screen widget (Home
+ * still lists them).
  */
 @Entity(tableName = "medicines")
 data class Medicine(
@@ -44,6 +48,7 @@ data class Medicine(
     val keepRinging: Boolean? = null,
     val alarmSound: String? = null,
     val earlyWindowMinutes: Int? = null,
+    @ColumnInfo(defaultValue = "1") val showInWidget: Boolean = true,
 ) {
     companion object {
         const val DEFAULT_COLOR = 0xFF3F51B5.toInt()
