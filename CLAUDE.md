@@ -136,4 +136,6 @@ write the database or the alert state directly.
 - This is a medication reminder: alarm reliability beats everything else. Use the strongest
   alerting Android allows; never weaken it without being asked.
 - `ReminderController` is the single entry point for every state change, as in the spec.
-- UI text is English.
+- UI text in `res/values/strings.xml` (English, the default) and `res/values-pt-rBR/strings.xml`:
+  change both in the same change. A new language also goes in `res/xml/locales_config.xml` and
+  `localeFilters` in `app/build.gradle.kts`.

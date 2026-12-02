@@ -37,7 +37,9 @@ alarm beats everything else: use the strongest alerting Android allows.
 
 Copied and generalized from tdtt (`<your projects folder>/tdtt`, package
 `com.rangelreale.tdtt`). Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 35,
-manual DI through an `AppContainer`. Package `com.rangelreale.multimed`. UI text in English.
+manual DI through an `AppContainer`. Package `com.rangelreale.multimed`. UI text in English (en-US,
+the default) and Brazilian Portuguese (pt-BR), following the system language (per-app language on
+Android 13+).
 
 ### Medicine and schedule rules
 
