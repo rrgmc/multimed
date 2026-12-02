@@ -41,12 +41,19 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   pending / missed / next per medicine (`evaluate`), how a logged dose fits (`matchDose`),
   the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the doses ringing now
   (`ringing`: the alarm's group), the next heads-up (`nextHeadsUp`) and the doses a shown
-  banner still applies to (`headsUpShown`), and course end (`shouldDeactivate`). Keep logic here, tested on the JVM.
+  banner still applies to (`headsUpShown`), course end (`shouldDeactivate`) and the due time a
+  past dose answered (`suggestDueAt`). Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
   `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `stopForToday`, `resume`, `editNextReminder`,
   `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`, medicine
-  edits), one mutex, each
-  ending in `applyLocked()`. Stop for today: a medicine with only an AfterDose rule resumes when
+  edits, history corrections), one mutex, each
+  ending in `applyLocked()`. History corrections (`editTakenTime`, `changeStatus`, `deleteDose` /
+  `restoreDose` for Undo, `addPastDose`) run through `correctLocked`: the usual missed / course-end
+  sync, a dose they make due again counts as rung now (reminds after the repeat interval, never
+  at once), and a course they take back below `totalDoses` (deactivated by it, end date not
+  past) is reactivated from now. Deleting an entry makes its due time unanswered again under the
+  normal rules (pending if latest, missed if superseded, ignored past the 7-day cutoff), so a
+  missed entry is corrected (taken / skipped), never deleted. Stop for today: a medicine with only an AfterDose rule resumes when
   a dose is logged; fixed rules stay stopped until the next day, and `resume` records the doses
   the stop hid as skipped. Chosen AfterDose durations are kept per medicine
   (`SettingsRepository.recentIntervals`, `RecentIntervals`). Android side
@@ -60,7 +67,9 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   `AlertOverrides` in the draft: null = *Use default*), `SoundPicker` (system alarm-sound picker
   shared by Settings and the editor), `Countdown` the pure "in 1h 23m" formatting,
   `NextReminderPicker` (tdtt's next-dose picker, used by the take sheet and *Edit next
-  reminder*) with its pure rules in `NextReminderMath`. An AfterDose medicine's Take on the alarm
+  reminder*) with its pure rules in `NextReminderMath`, `ui/history` (History tab: rows,
+  day grouping, time since previous and the actions per status in the pure `HistoryLogic`;
+  messages such as Undo go through `HistoryViewModel.messages`). An AfterDose medicine's Take on the alarm
   screen silences the service, unlocks and opens the take sheet (`MainActivity.takeIntent`); the
   dose stays due and repeats until logged.
   Pure parts are unit-tested; keep them free of Compose.

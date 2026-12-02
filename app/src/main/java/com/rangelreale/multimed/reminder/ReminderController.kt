@@ -215,6 +215,172 @@ class ReminderController(
         settings.updateAlertState(id) { it.copy(stoppedAt = null) }
     }
 
+    /**
+     * History: moves taken dose [eventId] to [takenAt] (not in the future). It keeps the
+     * occurrence it answered; an AfterDose next dose chosen as a duration moves with it (a
+     * clock time stays). Returns false if the entry is gone, not taken, or [takenAt] is ahead.
+     */
+    suspend fun editTakenTime(eventId: Long, takenAt: Long): Boolean = mutex.withLock {
+        val event = doseDao.get(eventId) ?: return@withLock false
+        if (event.status != DoseStatus.TAKEN || takenAt > clock()) return@withLock false
+        correctLocked(event.medicineId) {
+            val minutes = event.intervalMinutes
+            val nextDueAt = if (event.nextDueAt != null && minutes != null) {
+                takenAt + minutes * ScheduleLogic.MINUTE_MS
+            } else {
+                event.nextDueAt
+            }
+            doseDao.update(event.copy(takenAt = takenAt, nextDueAt = nextDueAt))
+        }
+        true
+    }
+
+    /**
+     * History: changes entry [eventId] to [status]. Taken needs [takenAt] (not in the future;
+     * an AfterDose medicine plans its next dose from it with the rule's interval, as Take does).
+     * Skipped and missed need a scheduled entry (an extra dose can only be deleted), and missed
+     * a due time already past; they drop the taken time and the planned next dose. Returns false
+     * if the change is not possible.
+     */
+    suspend fun changeStatus(eventId: Long, status: DoseStatus, takenAt: Long? = null): Boolean = mutex.withLock {
+        val now = clock()
+        val event = doseDao.get(eventId) ?: return@withLock false
+        val updated = when (status) {
+            DoseStatus.TAKEN -> {
+                if (takenAt == null || takenAt > now) return@withLock false
+                if (event.status == DoseStatus.TAKEN) {
+                    event.copy(takenAt = takenAt)
+                } else {
+                    val interval = afterDoseInterval(event.medicineId)
+                    event.copy(
+                        status = status,
+                        takenAt = takenAt,
+                        nextDueAt = interval?.let { takenAt + it * ScheduleLogic.MINUTE_MS },
+                        intervalMinutes = interval,
+                    )
+                }
+            }
+            DoseStatus.SKIPPED, DoseStatus.MISSED -> {
+                val dueAt = event.dueAt ?: return@withLock false
+                if (status == DoseStatus.MISSED && dueAt > now) return@withLock false
+                event.copy(status = status, takenAt = null, nextDueAt = null, intervalMinutes = null)
+            }
+        }
+        if (updated != event) correctLocked(event.medicineId) { doseDao.update(updated) }
+        true
+    }
+
+    /**
+     * History: deletes entry [eventId] and returns it (for [restoreDose], the snackbar's Undo),
+     * or null if it is gone. The occurrence it answered is unanswered again and follows the
+     * usual rules: due again if it is still the latest one (it reminds after the repeat
+     * interval, not at once), missed if a later one came due since, ignored past the 7-day
+     * cutoff. A course the deleted dose had completed is active again.
+     */
+    suspend fun deleteDose(eventId: Long): DoseEvent? = mutex.withLock {
+        val event = doseDao.get(eventId) ?: return@withLock null
+        correctLocked(event.medicineId) { doseDao.delete(event) }
+        event
+    }
+
+    /**
+     * Undoes [deleteDose]: puts [event] back as it was, replacing a missed entry recorded for
+     * its due time meanwhile.
+     */
+    suspend fun restoreDose(event: DoseEvent) = mutex.withLock {
+        if (medicineDao.get(event.medicineId) == null || doseDao.get(event.id) != null) return@withLock
+        correctLocked(event.medicineId) {
+            if (event.dueAt != null) {
+                doseDao.forMedicine(event.medicineId)
+                    .filter { it.dueAt == event.dueAt && it.status == DoseStatus.MISSED }
+                    .forEach { doseDao.delete(it) }
+            }
+            doseDao.insert(event)
+        }
+    }
+
+    /**
+     * History: logs a forgotten dose of [medicineId] taken at [takenAt] (not in the future).
+     * With [dueAt] (see [ScheduleLogic.suggestDueAt]) it answers that occurrence: a missed or
+     * skipped entry for it becomes taken; one already taken leaves this an extra dose; a new
+     * one records the pending dose it supersedes as missed, as Take does. An AfterDose medicine
+     * plans its next dose with the rule's interval. Returns false if the medicine is gone or
+     * [takenAt] is ahead.
+     */
+    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?): Boolean = mutex.withLock {
+        val now = clock()
+        val zone = zone()
+        if (takenAt > now) return@withLock false
+        val input = loadInput(medicineId) ?: return@withLock false
+        val interval = afterDoseInterval(medicineId)
+        val existing = dueAt?.let { due -> input.events.firstOrNull { it.dueAt == due } }
+        val taken = DoseEvent(
+            medicineId = medicineId,
+            status = DoseStatus.TAKEN,
+            takenAt = takenAt,
+            nextDueAt = interval?.let { takenAt + it * ScheduleLogic.MINUTE_MS },
+            intervalMinutes = interval,
+        )
+        correctLocked(medicineId) {
+            when {
+                existing == null && dueAt != null -> {
+                    if (input.medicine.active) {
+                        syncLocked(medicineId, now, zone)
+                        loadInput(medicineId)?.let { current ->
+                            val pending = ScheduleLogic.evaluate(current, now, zone).pendingDueAt
+                            recordMissed(medicineId, listOfNotNull(pending?.takeIf { it < dueAt }))
+                        }
+                    }
+                    doseDao.insert(taken.copy(dueAt = dueAt))
+                }
+                existing != null && existing.status != DoseStatus.TAKEN ->
+                    doseDao.update(taken.copy(id = existing.id, dueAt = existing.dueAt, startsSession = existing.startsSession))
+                else -> doseDao.insert(taken)
+            }
+        }
+        true
+    }
+
+    /** The AfterDose rule's default interval of [medicineId], or null if it has none. */
+    private suspend fun afterDoseInterval(medicineId: Long): Int? =
+        medicineDao.getWithRules(medicineId)?.rules
+            ?.firstOrNull { it.kind == RuleKind.AFTER_DOSE }?.intervalMinutes?.takeIf { it > 0 }
+
+    /**
+     * Applies a history correction of [medicineId] ([change]) and brings the state in line:
+     * superseded doses are recorded missed and a completed course ends, as always. A dose the
+     * change made due again (a deleted take, a taken dose turned skipped) is not rung at once:
+     * it counts as rung now, so it shows overdue and reminds after the repeat interval. A course
+     * the change took back below its dose count (and not past its end date) is active again,
+     * from now. Ends in [applyLocked].
+     */
+    private suspend fun correctLocked(medicineId: Long, change: suspend () -> Unit) {
+        val now = clock()
+        val zone = zone()
+        val before = loadInput(medicineId)
+        val pendingBefore = before?.let { ScheduleLogic.evaluate(it, now, zone).pendingDueAt }
+        val takenBefore = before?.events?.count { it.status == DoseStatus.TAKEN } ?: 0
+        change()
+        val after = loadInput(medicineId)
+        if (after != null && !after.medicine.active) {
+            val total = after.medicine.totalDoses
+            val takenAfter = after.events.count { it.status == DoseStatus.TAKEN }
+            val today = Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+            val endPassed = after.medicine.endDate?.let { today.isAfter(it) } ?: false
+            if (total != null && takenBefore >= total && takenAfter < total && !endPassed) {
+                medicineDao.setActive(medicineId, true, now)
+                settings.clearAlertState(medicineId)
+            }
+        }
+        if (!syncLocked(medicineId, now, zone)) {
+            val pending = loadInput(medicineId)?.let { ScheduleLogic.evaluate(it, now, zone).pendingDueAt }
+            if (pending != null && pending != pendingBefore) {
+                settings.updateAlertState(medicineId) { state -> state.copy(lastAlertAt = maxOf(state.lastAlertAt ?: now, now)) }
+            }
+        }
+        applyLocked()
+    }
+
     /** Skips the occurrence of [medicineId] due at [dueAt]; earlier unanswered ones become missed. */
     suspend fun skipDose(medicineId: Long, dueAt: Long) = mutex.withLock {
         val now = clock()

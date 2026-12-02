@@ -84,6 +84,9 @@ interface DoseEventDao {
     )
     suspend fun forMedicine(medicineId: Long): List<DoseEvent>
 
+    @Query("SELECT * FROM dose_events WHERE id = :id")
+    suspend fun get(id: Long): DoseEvent?
+
     @Query("SELECT COUNT(*) FROM dose_events WHERE medicineId = :medicineId AND status = 'TAKEN'")
     suspend fun countTaken(medicineId: Long): Int
 }

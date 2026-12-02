@@ -290,6 +290,33 @@ object ScheduleLogic {
     }
 
     /**
+     * The scheduled dose a dose of [input]'s medicine taken at [takenAt] (in the past, logged
+     * later from History) most likely answered, or null for an extra dose. As in [matchDose]
+     * at that moment: the latest occurrence at or before [takenAt] (fixed rules, or the
+     * AfterDose time planned by the dose before it), else the next fixed one within the early
+     * window. Only occurrences since the medicine became active and at most
+     * [MISSED_LOOKBACK_MS] before [takenAt] count; one already answered by a taken dose does
+     * not (a missed or skipped one does: the past dose corrects it).
+     */
+    fun suggestDueAt(input: MedicineInput, takenAt: Long, zone: ZoneId): Long? {
+        val medicine = input.medicine
+        val fixed = input.rules.filter { it.kind != RuleKind.AFTER_DOSE }
+        val from = maxOf(medicine.activeSince, takenAt - MISSED_LOOKBACK_MS)
+        val takenDue = input.events.filter { it.status == DoseStatus.TAKEN }.mapNotNull { it.dueAt }.toSet()
+        val latestFixed = occurrences(medicine, fixed, from, takenAt, zone).lastOrNull()
+        val afterDose = if (input.rules.any { it.kind == RuleKind.AFTER_DOSE }) {
+            plannedDose(input.events.filter { it.status == DoseStatus.TAKEN && it.time < takenAt })
+                ?.nextDueAt?.takeIf { it in (from + 1)..takenAt }
+        } else {
+            null
+        }
+        val latest = listOfNotNull(latestFixed, afterDose).maxOrNull()
+        if (latest != null && latest !in takenDue) return latest
+        val early = occurrences(medicine, fixed, maxOf(takenAt, medicine.activeSince), takenAt + input.alert.earlyWindowMinutes * MINUTE_MS, zone)
+        return early.firstOrNull()?.takeIf { it !in takenDue }
+    }
+
+    /**
      * The Home list: every overdue dose, every occurrence within [horizonMs] after [now], and
      * each active medicine's next occurrence when it is further away. Overdue first, then by
      * due time.
