@@ -76,8 +76,10 @@ early-dose window instead of the defaults from Settings.
 ### The Next tab
 
 Lists the doses coming up with a countdown ("in 2h 19m"). Overdue doses are on top with **Take**,
-**Skip** and **Snooze**. The **⋮** menu on a dose has **Stop for today** and, for "after each
-dose" medicines, **Edit next reminder**. **Take now** logs a dose that was not scheduled.
+**Skip** and **Snooze**. Tap any entry for its details (due time, countdown, last dose, notes)
+and what you can do with it: take it now, skip or postpone the next dose, snooze an overdue one,
+**Stop for today** (or **Resume**), **Edit next reminder** for "after each dose" medicines and
+**Edit medicine**. **Take now** logs a dose that was not scheduled.
 
 ### When it rings
 

@@ -51,7 +51,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   banner still applies to (`headsUpShown`), course end (`shouldDeactivate`) and the due time a
   past dose answered (`suggestDueAt`). Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
-  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `stopForToday`, `resume`, `editNextReminder`,
+  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `postpone` (the next dose, from its due time), `stopForToday`, `resume`, `editNextReminder`,
   `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`,
   `exportBackup` / `importBackup` (replaces everything, then reschedules), medicine
   edits, history corrections), one mutex, each
@@ -68,7 +68,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   effects go through the `AlertEffects` interface (`AndroidAlerts` on the device, `FakeAlerts`
   in tests); its `refreshWidget` redraws the widget.
 - `ui/`: Compose screens with `StateFlow` view models (`AndroidViewModel`, dependencies from
-  `appContainer`). `ui/home` (Home list, Take dose sheet), `ui/medicines` (list, editor, rule
+  `appContainer`). `ui/home` (Home list, Take dose sheet, `DoseActionsDialog`: the popup of a tapped entry), `ui/medicines` (list, editor, rule
   dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
   `RuleSummary` the one-line rule text), `ui/alarm` (alarm screen state), `ui/settings`
   (alert defaults, `Permissions`), `ui/medicines/AlertOverridesSection` (per-medicine overrides,

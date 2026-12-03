@@ -466,6 +466,22 @@ class ReminderController(
         applyLocked()
     }
 
+    /**
+     * Postpones a medicine's next dose (not due yet, nothing pending) by [minutes] from its due
+     * time (or from where an earlier postpone put it): it rings then, as a snooze set ahead of
+     * time. Ignored unless [dueAt] is still that next dose.
+     */
+    suspend fun postpone(medicineId: Long, dueAt: Long, minutes: Int) = mutex.withLock {
+        val now = clock()
+        val input = loadInput(medicineId) ?: return@withLock
+        val status = ScheduleLogic.evaluate(input, now, zone())
+        if (status.pendingDueAt != null || status.stopped || status.nextDueAt != dueAt) return@withLock
+        val base = maxOf(dueAt, status.snoozedUntil ?: dueAt)
+        val until = base + minutes.coerceAtLeast(1) * ScheduleLogic.MINUTE_MS
+        settings.updateAlertState(medicineId) { it.copy(snoozedDueAt = dueAt, snoozedUntil = until) }
+        applyLocked()
+    }
+
     /** Snoozes every dose ringing now for [minutes]. */
     suspend fun snoozeAll(minutes: Int) = mutex.withLock {
         val now = clock()

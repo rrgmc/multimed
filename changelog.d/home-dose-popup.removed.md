@@ -1,0 +1,1 @@
+- The ⋮ menu on the Next tab's entries; its actions are in the new popup.
