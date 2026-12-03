@@ -206,6 +206,7 @@ fun MainScreen(
             Tab.Home -> HomeScreen(
                 onOpenMedicines = { tab = Tab.Medicines },
                 onOpenSettings = { tab = Tab.Settings },
+                onEditMedicine = { medicinesViewModel.edit(it.id) },
                 takeRequest = takeRequest,
                 onTakeRequestHandled = onTakeRequestHandled,
                 modifier = modifier,

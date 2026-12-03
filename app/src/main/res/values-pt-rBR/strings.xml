@@ -57,6 +57,12 @@
         <item quantity="other">Adiar %d minutos</item>
     </plurals>
     <string name="snoozed_until">Adiado até %1$s</string>
+    <string name="postpone">Adiar</string>
+    <string name="postponed_until">Adiado até %1$s</string>
+    <string name="skip_this_dose">Pular esta dose</string>
+    <!-- Popup of a Home item: when its dose is due, e.g. "Due at 8:00", "Due tomorrow at 8:00". -->
+    <string name="dose_due">Prevista %1$s</string>
+    <string name="close">Fechar</string>
     <string name="permissions_warning">Faltam algumas permissões: os lembretes podem não tocar na hora.</string>
     <string name="fix">Corrigir</string>
 

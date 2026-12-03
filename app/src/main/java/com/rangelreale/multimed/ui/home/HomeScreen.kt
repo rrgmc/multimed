@@ -1,6 +1,7 @@
 package com.rangelreale.multimed.ui.home
 
 import android.widget.Toast
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -16,7 +17,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -24,7 +24,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -38,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -60,6 +60,7 @@ import com.rangelreale.multimed.ui.settings.rememberPermissionStatus
 fun HomeScreen(
     onOpenMedicines: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEditMedicine: (Medicine) -> Unit,
     modifier: Modifier = Modifier,
     takeRequest: Long? = null,
     onTakeRequestHandled: () -> Unit = {},
@@ -69,6 +70,9 @@ fun HomeScreen(
     var takeFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var takeAny by rememberSaveable { mutableStateOf(false) }
     var editNextFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The item whose popup is open: a medicine, and the due time when it is a dose row.
+    var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedDueAt by rememberSaveable { mutableStateOf<Long?>(null) }
     val permissions = rememberPermissionStatus()
 
     // Take from the alarm, the heads-up banner or an overdue widget row: open the take flow for
@@ -95,14 +99,38 @@ fun HomeScreen(
                     onTake = { takeFor = it.medicine.id },
                     onSkip = viewModel::skip,
                     onSnooze = viewModel::snooze,
-                    actions = MedicineActions(
-                        onEditNext = { editNextFor = it.id },
-                        onStopForToday = viewModel::stopForToday,
-                        onResume = viewModel::resume,
-                    ),
+                    onResume = viewModel::resume,
+                    onSelect = { medicine, dueAt ->
+                        selectedId = medicine.id
+                        selectedDueAt = dueAt
+                    },
                 )
             }
             HomeFab(state, onClick = { takeAny = true })
+        }
+    }
+
+    selectedId?.let { id ->
+        val selection = state.findSelection(id, selectedDueAt)
+        if (selection == null) {
+            // Taken, skipped or otherwise gone from the list: nothing left to act on.
+            LaunchedEffect(id, selectedDueAt) { selectedId = null }
+        } else {
+            DoseActionsDialog(
+                selection = selection,
+                state = state,
+                actions = DoseActions(
+                    onTake = { takeFor = it.id },
+                    onSkip = viewModel::skip,
+                    onSnooze = viewModel::snooze,
+                    onPostpone = viewModel::postpone,
+                    onEditNext = { editNextFor = it.id },
+                    onStopForToday = viewModel::stopForToday,
+                    onResume = viewModel::resume,
+                    onEditMedicine = onEditMedicine,
+                ),
+                onDismiss = { selectedId = null },
+            )
         }
     }
 
@@ -179,24 +207,15 @@ private fun EmptyHome(onOpenMedicines: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/** The per-medicine actions of a Home row's menu and of the stopped section. */
-private class MedicineActions(
-    val onEditNext: (Medicine) -> Unit,
-    val onStopForToday: (Medicine) -> Unit,
-    val onResume: (Medicine) -> Unit,
-)
-
 @Composable
 private fun HomeList(
     state: HomeState,
     onTake: (HomeRow) -> Unit,
     onSkip: (HomeRow) -> Unit,
     onSnooze: (HomeRow, Int) -> Unit,
-    actions: MedicineActions,
+    onResume: (Medicine) -> Unit,
+    onSelect: (Medicine, Long?) -> Unit,
 ) {
-    val menu: @Composable (Medicine, Color) -> Unit = { medicine, color ->
-        RowMenu(medicine, canEditNext = medicine.id in state.nextReminders, actions, color)
-    }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -204,21 +223,28 @@ private fun HomeList(
         if (state.overdue.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_overdue)) }
             items(state.overdue, key = { "o${it.medicine.id}-${it.dueAt}" }) { row ->
-                OverdueCard(row, state.now, onTake = { onTake(row) }, onSkip = { onSkip(row) }, onSnooze = { onSnooze(row, it) }, menu = menu)
+                OverdueCard(
+                    row,
+                    state.now,
+                    onClick = { onSelect(row.medicine, row.dueAt) },
+                    onTake = { onTake(row) },
+                    onSkip = { onSkip(row) },
+                    onSnooze = { onSnooze(row, it) },
+                )
             }
         }
         item { SectionTitle(stringResource(R.string.section_upcoming)) }
         if (state.upcoming.isEmpty()) {
             item { Text(stringResource(R.string.home_nothing_due), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        items(state.upcoming, key = { "u${it.medicine.id}-${it.dueAt}" }) { row -> UpcomingRow(row, state.now, menu) }
+        items(state.upcoming, key = { "u${it.medicine.id}-${it.dueAt}" }) { row -> UpcomingRow(row, state.now, onClick = { onSelect(row.medicine, row.dueAt) }) }
         if (state.notScheduled.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_not_scheduled)) }
             items(state.notScheduled, key = { "n${it.id}" }) { medicine ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    MedicineLabel(medicine, Modifier.weight(1f).padding(vertical = 4.dp))
-                    menu(medicine, MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                MedicineLabel(
+                    medicine,
+                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onSelect(medicine, null) }.padding(vertical = 8.dp),
+                )
             }
             item {
                 Text(
@@ -231,37 +257,8 @@ private fun HomeList(
         if (state.stopped.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_stopped)) }
             items(state.stopped, key = { "s${it.medicine.id}" }) { row ->
-                StoppedCard(row, state.now, onResume = { actions.onResume(row.medicine) })
+                StoppedCard(row, state.now, onClick = { onSelect(row.medicine, null) }, onResume = { onResume(row.medicine) })
             }
-        }
-    }
-}
-
-/** The ⋮ menu of a medicine's row: Edit next reminder (AfterDose with a dose logged), Stop for today. */
-@Composable
-private fun RowMenu(medicine: Medicine, canEditNext: Boolean, actions: MedicineActions, color: Color) {
-    var open by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { open = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.more_options), tint = color)
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            if (canEditNext) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.edit_next_reminder)) },
-                    onClick = {
-                        open = false
-                        actions.onEditNext(medicine)
-                    },
-                )
-            }
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.stop_for_today)) },
-                onClick = {
-                    open = false
-                    actions.onStopForToday(medicine)
-                },
-            )
         }
     }
 }
@@ -271,9 +268,9 @@ private fun RowMenu(medicine: Medicine, canEditNext: Boolean, actions: MedicineA
  * with a countdown (red when close); fixed rules: when it resumes.
  */
 @Composable
-private fun StoppedCard(row: StoppedRow, now: Long, onResume: () -> Unit) {
+private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResume: () -> Unit) {
     val context = LocalContext.current
-    Card(Modifier.fillMaxWidth()) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MedicineLabel(row.medicine, Modifier.weight(1f))
@@ -332,21 +329,19 @@ private fun SectionTitle(text: String) {
 private fun OverdueCard(
     row: HomeRow,
     now: Long,
+    onClick: () -> Unit,
     onTake: () -> Unit,
     onSkip: () -> Unit,
     onSnooze: (Int) -> Unit,
-    menu: @Composable (Medicine, Color) -> Unit,
 ) {
     val context = LocalContext.current
     Card(
+        onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Column(Modifier.padding(start = 16.dp, end = 4.dp, top = 16.dp, bottom = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onErrorContainer) }
-                menu(row.medicine, MaterialTheme.colorScheme.onErrorContainer)
-            }
+        Column(Modifier.padding(16.dp)) {
+            DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onErrorContainer)
             row.snoozedUntil?.let {
                 Text(
                     stringResource(R.string.snoozed_until, formatTime(context, it)),
@@ -355,7 +350,7 @@ private fun OverdueCard(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End).padding(end = 12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
                 SnoozeButton(onSnooze)
                 OutlinedButton(onClick = onSkip) { Text(stringResource(R.string.skip)) }
                 Button(onClick = onTake) { Text(stringResource(R.string.take)) }
@@ -385,11 +380,18 @@ private fun SnoozeButton(onSnooze: (Int) -> Unit) {
 }
 
 @Composable
-private fun UpcomingRow(row: HomeRow, now: Long, menu: @Composable (Medicine, Color) -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onSurface) }
-            menu(row.medicine, MaterialTheme.colorScheme.onSurfaceVariant)
+private fun UpcomingRow(row: HomeRow, now: Long, onClick: () -> Unit) {
+    val context = LocalContext.current
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onSurface)
+            row.snoozedUntil?.let {
+                Text(
+                    stringResource(R.string.postponed_until, formatTime(context, it)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }

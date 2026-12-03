@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.appContainer
 import com.rangelreale.multimed.data.DoseEvent
+import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineAlertState
@@ -35,8 +36,10 @@ data class HomeRow(
     val overdue: Boolean,
     /** The medicine's heads-up minutes: the countdown turns red this long (+5 min) before. */
     val preAlertMinutes: Int,
-    /** An overdue dose that was snoozed: when it rings again. */
+    /** An overdue dose that was snoozed, or the next dose postponed: when it rings. */
     val snoozedUntil: Long? = null,
+    /** The medicine's next dose (not due yet, nothing overdue): it can be skipped or postponed. */
+    val isNext: Boolean = false,
 )
 
 /**
@@ -88,6 +91,8 @@ data class HomeState(
     val choices: List<TakeChoice> = emptyList(),
     /** AfterDose medicines whose next dose can be edited, by medicine id. */
     val nextReminders: Map<Long, NextReminderInfo> = emptyMap(),
+    /** When each medicine's last dose was taken, by medicine id. */
+    val lastTakenAt: Map<Long, Long> = emptyMap(),
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -131,6 +136,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun snooze(row: HomeRow, minutes: Int) = viewModelScope.launch { controller.snooze(row.medicine.id, minutes) }
 
+    fun postpone(row: HomeRow, minutes: Int) = viewModelScope.launch {
+        controller.postpone(row.medicine.id, row.dueAt, minutes)
+    }
+
     fun editNextReminder(medicine: Medicine, next: NextDose) = viewModelScope.launch {
         controller.editNextReminder(medicine.id, next)
     }
@@ -159,7 +168,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val stoppedIds = statuses.filterValues { it.stopped }.keys
             val rows = ScheduleLogic.upcoming(inputs, now, zone).mapNotNull { dose ->
                 val input = byId[dose.medicineId] ?: return@mapNotNull null
-                HomeRow(input.medicine, dose.dueAt, dose.overdue, input.alert.preAlertMinutes, dose.snoozedUntil?.takeIf { it > now })
+                val status = statuses.getValue(dose.medicineId)
+                val isNext = !dose.overdue && status.pendingDueAt == null && !status.stopped && status.nextDueAt == dose.dueAt
+                val snoozedUntil = if (dose.overdue) dose.snoozedUntil else status.snoozedUntil.takeIf { isNext }
+                HomeRow(input.medicine, dose.dueAt, dose.overdue, input.alert.preAlertMinutes, snoozedUntil?.takeIf { it > now }, isNext)
             }
             val scheduled = rows.map { it.medicine.id }.toSet()
             val choices = active.map { item ->
@@ -192,6 +204,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 choices = choices,
                 nextReminders = nextReminders,
+                lastTakenAt = events.filter { it.status == DoseStatus.TAKEN }
+                    .mapNotNull { event -> event.takenAt?.let { event.medicineId to it } }
+                    .groupBy({ it.first }, { it.second })
+                    .mapValues { (_, times) -> times.max() },
             )
         }
     }
