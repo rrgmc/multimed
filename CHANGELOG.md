@@ -7,6 +7,23 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-03
+
+### Added
+
+- Tapping an entry on the Next tab opens a popup with its details and every action that applies:
+  take now, skip or postpone the next dose, snooze, stop for today or resume, edit next reminder
+  and edit medicine.
+- A second home-screen widget, **One medicine**, follows a single medicine: before its first dose
+  it offers to start it; then it shows the time left until the next dose with a progress bar, the
+  last dose and the course, with more details the bigger you make it.
+
+### Removed
+
+- The ⋮ menu on the Next tab's entries; its actions are in the new popup.
+- The Next tab's Take now button: tap an entry instead (Take now is in its popup), or Start on a
+  medicine with no dose scheduled yet.
+
 ## [0.8.1] - 2026-12-02
 
 ### Added
