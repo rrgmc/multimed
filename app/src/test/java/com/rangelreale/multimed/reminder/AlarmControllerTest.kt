@@ -174,6 +174,32 @@ class AlarmControllerTest {
     }
 
     @Test
+    fun postponingAnUpcomingDoseMovesItsAlarmLater() = runBlocking {
+        val a = daily("A", 8)
+        now = at(3, 10, 7)
+        controller.postpone(a, at(3, 10, 8), 30)
+        assertEquals(at(3, 10, 8, 30), alerts.alarmAt)
+        // Postponing again counts from the postponed time.
+        controller.postpone(a, at(3, 10, 8), 15)
+        assertEquals(at(3, 10, 8, 45), alerts.alarmAt)
+        // Nothing rings at the original time; the dose rings when the postpone ends.
+        now = at(3, 10, 8, 1)
+        controller.onAlarmFired()
+        assertTrue(alerts.rings.isEmpty())
+        now = at(3, 10, 8, 45)
+        controller.onAlarmFired()
+        assertEquals(listOf(a), alerts.rings.single().doses.map { it.medicineId })
+    }
+
+    @Test
+    fun postponeIgnoresADoseThatIsNotTheNextOne() = runBlocking {
+        val a = daily("A", 8)
+        now = at(3, 10, 7)
+        controller.postpone(a, at(3, 11, 8), 30)
+        assertEquals(at(3, 10, 8), alerts.alarmAt)
+    }
+
+    @Test
     fun snoozeEndingWithinTheGroupWindowRingsWithTheGroup() = runBlocking {
         val (a, b, _) = ringGroup()
         // A snoozed at 08:00:30 for 5 minutes; B rang early and repeats at 08:05.
