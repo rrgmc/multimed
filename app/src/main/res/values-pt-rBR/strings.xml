@@ -26,7 +26,10 @@
     <string name="section_overdue">Atrasadas</string>
     <string name="section_upcoming">A seguir</string>
     <string name="section_not_scheduled">Nenhuma dose agendada</string>
-    <string name="not_scheduled_hint">Registre uma dose com Tomar agora para iniciar os lembretes.</string>
+    <string name="not_scheduled_hint">Toque em um remédio para registrar a primeira dose e iniciar os lembretes.</string>
+    <string name="start">Iniciar</string>
+    <!-- Popup of a medicine with nothing scheduled, under "No dose scheduled". -->
+    <string name="start_hint">Iniciar registra uma dose, e os lembretes contam a partir dela.</string>
     <string name="section_stopped">Parados por hoje</string>
     <string name="stop_for_today">Parar por hoje</string>
     <string name="resume">Retomar</string>

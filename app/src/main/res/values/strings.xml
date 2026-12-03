@@ -26,7 +26,10 @@
     <string name="section_overdue">Overdue</string>
     <string name="section_upcoming">Coming up</string>
     <string name="section_not_scheduled">No dose scheduled</string>
-    <string name="not_scheduled_hint">Log a dose with Take now to start the reminders.</string>
+    <string name="not_scheduled_hint">Tap a medicine to log its first dose and start the reminders.</string>
+    <string name="start">Start</string>
+    <!-- Popup of a medicine with nothing scheduled, under "No dose scheduled". -->
+    <string name="start_hint">Start logs a dose, and the reminders count from it.</string>
     <string name="section_stopped">Stopped for today</string>
     <string name="stop_for_today">Stop for today</string>
     <string name="resume">Resume</string>
