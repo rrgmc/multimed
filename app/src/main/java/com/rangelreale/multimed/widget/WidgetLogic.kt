@@ -26,6 +26,26 @@ data class WidgetState(val now: Long, val zone: ZoneId, val hasMedicines: Boolea
         }
 }
 
+/**
+ * What both widget kinds are built from, read once: [list] for the list widget, [medicine] for the
+ * widget of one medicine.
+ */
+data class WidgetData(
+    val medicines: List<MedicineWithRules>,
+    val events: List<DoseEvent>,
+    val settings: GlobalSettings,
+    val alertStates: Map<Long, MedicineAlertState>,
+    val now: Long,
+    val zone: ZoneId,
+) {
+    private val home by lazy { HomeViewModel.buildState(medicines, events, settings, alertStates, emptyMap(), now, zone) }
+
+    val list: WidgetState get() = WidgetLogic.fromHome(home, zone)
+
+    /** The widget of [medicineId]; a medicine that no longer exists shows as removed. */
+    fun medicine(medicineId: Long): MedicineWidgetState = MedicineWidgetLogic.fromHome(medicineId, home, medicines, events, zone)
+}
+
 enum class WidgetEmpty { NO_MEDICINES, NOTHING_SCHEDULED }
 
 /** The first row's status line. */

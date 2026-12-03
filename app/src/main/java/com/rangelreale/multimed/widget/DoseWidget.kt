@@ -57,8 +57,8 @@ class DoseWidget : GlanceAppWidget() {
         WidgetTicker.schedule(context, initial)
         provideContent {
             // Live while the Glance session is open; WidgetTicker redraws it afterwards.
-            val state by remember { WidgetTicker.states(context) }.collectAsState(initial)
-            WidgetContent(context, state)
+            val data by remember { WidgetTicker.states(context) }.collectAsState(initial)
+            WidgetContent(context, data.list)
         }
     }
 
@@ -248,6 +248,7 @@ class DoseWidgetReceiver : GlanceAppWidgetReceiver() {
 
     override fun onDisabled(context: Context) {
         super.onDisabled(context)
-        WidgetTicker.cancel(context)
+        // Medicine widgets may still need the ticker.
+        if (WidgetTicker.hasMedicineWidgets(context)) WidgetTicker.refreshAsync(context) else WidgetTicker.cancel(context)
     }
 }
