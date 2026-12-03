@@ -132,8 +132,8 @@ Long-press the home screen, choose **Widgets** and add **MultiMed**. It shows th
 a countdown to the first; tap it to open the app, or tap an overdue dose to log it. To keep a
 medicine off the widget, untick **Show in widget** in its editor; Home still lists it.
 
-**One medicine** (also under MultiMed in the widget list) follows a single medicine, chosen when you add it (long-press it and
-tap the pencil to pick another). It suits a medicine whose next dose you choose as you take one:
+The second MultiMed widget, **One medicine**, follows a single medicine, chosen when you add it
+(long-press it and tap the pencil to pick another). It suits a medicine whose next dose you choose as you take one:
 before the first dose it says **Not started** and a tap logs it; then it shows the time left, a
 bar filling up until the next dose, and when you took the last one. For a fixed schedule it shows
 the next dose. It shows more as you make it bigger: one cell has the name and the time left, a
