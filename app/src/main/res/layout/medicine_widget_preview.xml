@@ -17,7 +17,8 @@
         android:textColor="#004D40"
         android:textSize="16sp"
         android:textStyle="bold"
-        android:drawableStart="@drawable/widget_dot" />
+        android:drawableStart="@drawable/widget_dot"
+        android:drawableTint="#3F51B5" />
 
     <TextView
         android:layout_width="wrap_content"

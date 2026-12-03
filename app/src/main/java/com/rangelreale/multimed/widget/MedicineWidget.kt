@@ -299,22 +299,19 @@ private fun Tiny(state: MedicineWidgetState, texts: Texts, tall: Boolean) {
     }
 }
 
-/** One row (2x1): pill, name, and the status line. */
+/**
+ * One row (2x1): name and the status line. No pill: the name's tinted dot is enough, and a tinted
+ * image left from another size could tint the pill too (Glance reuses the views).
+ */
 @Composable
 private fun Compact(context: Context, state: MedicineWidgetState, texts: Texts) {
-    Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Pill()
-        Spacer(GlanceModifier.width(8.dp))
-        Column(modifier = GlanceModifier.defaultWeight()) {
-            Name(state, 16.sp)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Line(texts.headline, if (texts.alert) ALERT_TEXT else SECONDARY_TEXT, 14.sp, bold = true)
-                val time = compactTime(context, state)
-                if (time != null) {
-                    Line(context.getString(R.string.widget_separator), SECONDARY_TEXT, 14.sp)
-                    Line(time, SECONDARY_TEXT, 14.sp)
-                }
-            }
+    Name(state, 16.sp)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Line(texts.headline, if (texts.alert) ALERT_TEXT else SECONDARY_TEXT, 14.sp, bold = true)
+        val time = compactTime(context, state)
+        if (time != null) {
+            Line(context.getString(R.string.widget_separator), SECONDARY_TEXT, 14.sp)
+            Line(time, SECONDARY_TEXT, 14.sp)
         }
     }
 }
@@ -407,15 +404,6 @@ private fun Progress(progress: Float, color: Int?) {
         modifier = GlanceModifier.fillMaxWidth().height(6.dp),
         color = ColorProvider(color?.let { Color(it) } ?: SECONDARY_TEXT),
         backgroundColor = ColorProvider(PROGRESS_TRACK),
-    )
-}
-
-@Composable
-private fun Pill() {
-    Image(
-        provider = ImageProvider(R.drawable.ic_widget_pill),
-        contentDescription = null,
-        modifier = GlanceModifier.size(26.dp),
     )
 }
 
