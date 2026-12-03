@@ -93,6 +93,8 @@ settings.
 - Glance widget with as many next doses as fit (`SizeMode.Responsive`), countdown on the first,
   minute ticker while the screen is on, tap opens the app.
 
+- A second widget for one chosen medicine (`MedicineWidget`), its layout by size.
+
 **Done when** the widget stays correct through take, snooze and time changes.
 
 ## M8 — Backup

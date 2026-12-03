@@ -129,6 +129,15 @@ refreshed each minute while the screen is on (`WidgetTicker`); tap opens the app
 Each medicine has a *Show in widget* checkbox in its editor (on by default); an unchecked
 medicine is left out of the widget but still listed on Home.
 
+A second widget, **One medicine** (`MedicineWidget`), follows a single medicine picked when it is
+placed (`MedicineWidgetConfigActivity`, reconfigurable). It shows the state for its kind of
+schedule: AfterDose not started (tap logs the first dose), time left until the planned next dose
+with a progress bar from the last dose, *effect ends* while stopped; fixed rules: the next dose,
+late / snoozed, *resumes*. Also its last dose ("2h 10m ago") and the course count. Layout by
+size: one cell (name and time left), one row (status and due time), two rows (plus next time,
+progress, last dose), taller (plus course and a Take / Start button). Tap: the take sheet when a
+dose is due or it waits to be started, else Home; a deleted medicine asks for another one.
+
 ## API
 
 None (standalone app). Internal entry points: `ReminderController` methods.
@@ -187,6 +196,7 @@ committed.
 - Early dose within a window (default 2h) satisfies the next fixed occurrence without moving the grid; AfterDose counts from real time (asked 2026-12-01)
 - Home lists the next 24h plus each medicine's next dose; widget shows as many as fit (no medicine hidden; asked 2026-12-01; amended 2026-12-02: a medicine can opt out of the widget, see below)
 - Per-medicine *Show in widget*, on by default; Home is unaffected (asked 2026-12-02)
+- A second widget for one chosen medicine, showing what fits its kind of schedule (mainly AfterDose: not started, time left with progress, effect ends) and more details as it grows (asked 2026-12-03)
 - Tapping a Home entry opens a popup with its details and only the actions that apply (take, skip or postpone the next dose, snooze an overdue one, stop for today / resume, edit next reminder, edit medicine); no ⋮ menu. Postpone moves the next dose's alarm later from its due time (asked 2026-12-03)
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)

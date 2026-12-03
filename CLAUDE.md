@@ -90,6 +90,10 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   `AlarmManager.RTC` alarm redraws it each minute while the screen is on, cancelled when no widget
   is placed. A refresh restarts a still-open Glance session's flows, so a time-zone change shows
   at once. Tapping it opens Home; an overdue row opens that medicine's take sheet.
+  `MedicineWidget`: one medicine, chosen in `MedicineWidgetConfigActivity` and kept in the
+  widget's Glance state (`PreferencesGlanceStateDefinition`); `MedicineWidgetLogic` (pure, tested)
+  gives its status by schedule kind, AfterDose progress, layout by size (`MedicineLayout`) and
+  next refresh. Both kinds build from one `WidgetData` read, and the ticker serves both.
 - `i18n/`: the app's language (Settings → Language). `AppLanguage` (pure, tested) lists the
   languages and matches tags; `AppLocales` keeps the choice in the system's per-app language on
   Android 13+ and in shared preferences on Android 12, where `AppLocales.wrap` in
