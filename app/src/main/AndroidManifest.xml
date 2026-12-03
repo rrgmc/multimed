@@ -90,5 +90,26 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/dose_widget_info" />
         </receiver>
+        <receiver
+            android:name=".widget.MedicineWidgetReceiver"
+            android:exported="true"
+            android:label="@string/medicine_widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/medicine_widget_info" />
+        </receiver>
+        <!-- Picks the medicine widget's medicine; its own task, so it never clears the app's. -->
+        <activity
+            android:name=".widget.MedicineWidgetConfigActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:taskAffinity="">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

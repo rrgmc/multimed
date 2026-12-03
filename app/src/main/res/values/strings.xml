@@ -303,4 +303,30 @@
     <string name="widget_preview_first_time">9:00</string>
     <string name="widget_preview_second">Ibuprofen</string>
     <string name="widget_preview_second_time">14:00</string>
+
+    <!-- Widget of one medicine -->
+    <string name="medicine_widget_label">One medicine</string>
+    <string name="medicine_widget_description">One medicine: its next dose, last dose and, when the next dose is chosen as you take one, the time left</string>
+    <string name="widget_choose_medicine">Choose a medicine</string>
+    <string name="widget_no_medicines_to_choose">Add a medicine in the app first.</string>
+    <string name="widget_tap_to_choose">Tap to choose a medicine</string>
+    <string name="widget_choose_short">Choose</string>
+    <string name="widget_medicine_removed">Medicine deleted</string>
+    <string name="widget_inactive">Not active</string>
+    <string name="widget_not_started">Not started</string>
+    <string name="widget_tap_to_start">Tap to log the first dose</string>
+    <string name="widget_stopped_short">Stopped</string>
+    <string name="widget_due_at">Due %1$s</string>
+    <string name="widget_next_at">Next %1$s</string>
+    <!-- The last dose's time and how long ago it was: "Last 08:15 · 2h 10m ago". -->
+    <string name="widget_last_taken">Last %1$s · %2$s ago</string>
+    <string name="widget_never_taken">No dose taken yet</string>
+    <plurals name="widget_course">
+        <item quantity="one">%1$d of %2$d dose</item>
+        <item quantity="other">%1$d of %2$d doses</item>
+    </plurals>
+    <!-- Sample medicine of the widget picker's preview. -->
+    <string name="medicine_widget_preview_countdown">in 2h 10m</string>
+    <string name="medicine_widget_preview_next">Next 14:30</string>
+    <string name="medicine_widget_preview_last">Last 08:15 · 4h 10m ago</string>
 </resources>

@@ -17,7 +17,8 @@ until you answer them.
   few minutes while ignored, and can raise the volume so you hear it.
 - **Heads-up banner** a few minutes before each dose, with a countdown.
 - **History** of every dose taken, skipped or missed, which you can correct.
-- **Home-screen widget** with the next doses due.
+- **Home-screen widgets**: the next doses due, or one medicine with the time left until its
+  next dose.
 - **Courses** that end on a date or after a number of doses.
 - **Backup** to a file you keep, and in English or Brazilian Portuguese.
 
@@ -130,6 +131,14 @@ Undo). **Add past dose** records one you forgot to log. Reminders follow the cor
 Long-press the home screen, choose **Widgets** and add **MultiMed**. It shows the next doses with
 a countdown to the first; tap it to open the app, or tap an overdue dose to log it. To keep a
 medicine off the widget, untick **Show in widget** in its editor; Home still lists it.
+
+The second MultiMed widget, **One medicine**, follows a single medicine, chosen when you add it
+(long-press it and tap the pencil to pick another). It suits a medicine whose next dose you choose as you take one:
+before the first dose it says **Not started** and a tap logs it; then it shows the time left, a
+bar filling up until the next dose, and when you took the last one. For a fixed schedule it shows
+the next dose. It shows more as you make it bigger: one cell has the name and the time left, a
+row adds the time of the next dose, two rows add the last dose and the bar, and a taller one the
+course (*3 of 10 doses*) and a **Take now** button. Tapping it logs the dose when one is due.
 
 ## Settings
 

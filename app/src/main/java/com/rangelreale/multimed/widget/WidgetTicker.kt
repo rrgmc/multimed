@@ -46,11 +46,15 @@ object WidgetTicker {
      */
     private val refreshes = MutableStateFlow(0L)
 
-    /** Whether at least one widget is on a home screen. */
-    fun hasWidgets(context: Context): Boolean =
-        AppWidgetManager.getInstance(context)
-            .getAppWidgetIds(ComponentName(context, DoseWidgetReceiver::class.java))
-            .isNotEmpty()
+    /** Whether at least one widget (of either kind) is on a home screen. */
+    fun hasWidgets(context: Context): Boolean = hasListWidgets(context) || hasMedicineWidgets(context)
+
+    fun hasListWidgets(context: Context): Boolean = placed(context, DoseWidgetReceiver::class.java)
+
+    fun hasMedicineWidgets(context: Context): Boolean = placed(context, MedicineWidgetReceiver::class.java)
+
+    private fun placed(context: Context, receiver: Class<*>): Boolean =
+        AppWidgetManager.getInstance(context).getAppWidgetIds(ComponentName(context, receiver)).isNotEmpty()
 
     /**
      * Redraws every widget in the background after a state change. Without a widget it only
@@ -80,6 +84,7 @@ object WidgetTicker {
             schedule(context, load(context))
             refreshes.update { it + 1 }
             DoseWidget().updateAll(context)
+            MedicineWidget().updateAll(context)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -87,10 +92,10 @@ object WidgetTicker {
         }
     }
 
-    /** The widget's state now, from the stored data (read only). */
-    suspend fun load(context: Context): WidgetState {
+    /** The widgets' data now, from the stored data (read only). */
+    suspend fun load(context: Context): WidgetData {
         val c = context.appContainer
-        return WidgetLogic.build(
+        return WidgetData(
             c.medicineDao.allWithRules(),
             c.doseEventDao.all(),
             c.settings.current(),
@@ -100,9 +105,9 @@ object WidgetTicker {
         )
     }
 
-    /** The widget's state as the data changes, recomputed at every whole minute and refresh. */
+    /** The widgets' data as it changes, recomputed at every whole minute and refresh. */
     @OptIn(ExperimentalCoroutinesApi::class)
-    fun states(context: Context): Flow<WidgetState> {
+    fun states(context: Context): Flow<WidgetData> {
         val c = context.appContainer
         val minutes = refreshes.flatMapLatest {
             flow {
@@ -120,14 +125,23 @@ object WidgetTicker {
             c.settings.alertStates,
             minutes,
         ) { medicines, events, settings, alertStates, now ->
-            WidgetLogic.build(medicines, events, settings, alertStates, now, c.zone())
+            WidgetData(medicines, events, settings, alertStates, now, c.zone())
         }.flowOn(Dispatchers.Default)
     }
 
-    /** Schedules the next refresh for [state] (non-wakeup), or cancels it when not needed. */
-    fun schedule(context: Context, state: WidgetState) {
-        val next = WidgetLogic.nextRefresh(state, state.now)
-        if (next == null || !hasWidgets(context)) {
+    /**
+     * Schedules the next refresh for [data] (non-wakeup): the earliest one the placed widgets
+     * need (the list and each medicine widget's medicine), or cancels it when none is needed.
+     */
+    suspend fun schedule(context: Context, data: WidgetData) {
+        val list = if (hasListWidgets(context)) WidgetLogic.nextRefresh(data.list, data.now) else null
+        val medicines = if (hasMedicineWidgets(context)) {
+            MedicineWidget.medicineIds(context).mapNotNull { MedicineWidgetLogic.nextRefresh(data.medicine(it)) }
+        } else {
+            emptyList()
+        }
+        val next = (listOfNotNull(list) + medicines).minOrNull()
+        if (next == null) {
             cancel(context)
             return
         }
