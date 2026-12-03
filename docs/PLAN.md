@@ -114,7 +114,8 @@ the widget.
 - **Home** — every dose due in the next 24 hours, plus each active medicine's next dose if
   it is further away (medicine, dose text, due time, "in 1h 23m", red near the time);
   overdue doses on top with Take / Skip / Snooze; stopped medicines show *effect ends at*.
-  A *Take now* action logs an unscheduled / early dose of any medicine.
+  Tapping an entry opens its popup, whose *Take now* logs an early dose; a medicine with
+  nothing scheduled is listed with *Start* (logs its first dose). No separate Take now button.
 - **Medicines** — list, add/edit medicine and its rules, alert overrides.
 - **History** — doses grouped by day, filterable by medicine, time since previous dose of
   the same medicine; edit time or status, delete, add a forgotten past dose.

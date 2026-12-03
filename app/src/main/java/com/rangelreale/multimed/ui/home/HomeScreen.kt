@@ -1,10 +1,8 @@
 package com.rangelreale.multimed.ui.home
 
 import android.widget.Toast
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -15,15 +13,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -37,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
@@ -68,7 +61,6 @@ fun HomeScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var takeFor by rememberSaveable { mutableStateOf<Long?>(null) }
-    var takeAny by rememberSaveable { mutableStateOf(false) }
     var editNextFor by rememberSaveable { mutableStateOf<Long?>(null) }
     // The item whose popup is open: a medicine, and the due time when it is a dose row.
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -106,7 +98,6 @@ fun HomeScreen(
                     },
                 )
             }
-            HomeFab(state, onClick = { takeAny = true })
         }
     }
 
@@ -150,12 +141,9 @@ fun HomeScreen(
         }
     }
 
-    // Take now: any medicine; Take on an overdue row: that medicine.
-    if (takeFor != null || takeAny) {
-        val dismiss = {
-            takeFor = null
-            takeAny = false
-        }
+    // Take from a row, its popup, the alarm, the heads-up banner or the widget: that medicine.
+    if (takeFor != null) {
+        val dismiss = { takeFor = null }
         TakeDoseSheet(
             choices = state.choices,
             initialMedicineId = takeFor,
@@ -166,17 +154,6 @@ fun HomeScreen(
             },
         )
     }
-}
-
-@Composable
-private fun BoxScope.HomeFab(state: HomeState, onClick: () -> Unit) {
-    if (state.choices.isEmpty()) return
-    ExtendedFloatingActionButton(
-        onClick = onClick,
-        icon = { Icon(Icons.Filled.Check, contentDescription = null) },
-        text = { Text(stringResource(R.string.take_now)) },
-        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-    )
 }
 
 /** Exact alarms, notifications or the alarm screen are not allowed: reminders may not ring. */
@@ -217,7 +194,7 @@ private fun HomeList(
     onSelect: (Medicine, Long?) -> Unit,
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (state.overdue.isNotEmpty()) {
@@ -241,10 +218,9 @@ private fun HomeList(
         if (state.notScheduled.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_not_scheduled)) }
             items(state.notScheduled, key = { "n${it.id}" }) { medicine ->
-                MedicineLabel(
-                    medicine,
-                    Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable { onSelect(medicine, null) }.padding(vertical = 8.dp),
-                )
+                Card(onClick = { onSelect(medicine, null) }, modifier = Modifier.fillMaxWidth()) {
+                    MedicineLabel(medicine, Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+                }
             }
             item {
                 Text(

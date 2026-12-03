@@ -83,6 +83,9 @@ fun DoseActionsDialog(
     val medicine = selection.medicine
     val dose = (selection as? HomeSelection.Dose)?.row
     val stopped = selection is HomeSelection.Stopped
+    // Nothing scheduled (AfterDose not started, or its dose skipped): Start logs the dose the
+    // reminders count from; stopping it for today would change nothing.
+    val unscheduled = selection is HomeSelection.Unscheduled
     fun run(action: () -> Unit) {
         onDismiss()
         action()
@@ -97,7 +100,15 @@ fun DoseActionsDialog(
                 HorizontalDivider(Modifier.padding(vertical = 4.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(onClick = { run { actions.onTake(medicine) } }, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(if (dose?.overdue == true) R.string.take else R.string.take_now))
+                        Text(
+                            stringResource(
+                                when {
+                                    unscheduled -> R.string.start
+                                    dose?.overdue == true -> R.string.take
+                                    else -> R.string.take_now
+                                },
+                            ),
+                        )
                     }
                     if (dose != null && (dose.overdue || dose.isNext)) {
                         OutlinedButton(onClick = { run { actions.onSkip(dose) } }, modifier = Modifier.weight(1f)) {
@@ -119,7 +130,7 @@ fun DoseActionsDialog(
                     OutlinedButton(onClick = { run { actions.onResume(medicine) } }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.resume))
                     }
-                } else {
+                } else if (!unscheduled) {
                     OutlinedButton(onClick = { run { actions.onStopForToday(medicine) } }, modifier = Modifier.fillMaxWidth()) {
                         Text(stringResource(R.string.stop_for_today))
                     }
@@ -167,7 +178,7 @@ private fun Details(selection: HomeSelection, state: HomeState) {
         }
         is HomeSelection.Unscheduled -> {
             Text(stringResource(R.string.section_not_scheduled), style = MaterialTheme.typography.titleMedium)
-            Text(stringResource(R.string.not_scheduled_hint), style = MaterialTheme.typography.bodyMedium, color = secondary)
+            Text(stringResource(R.string.start_hint), style = MaterialTheme.typography.bodyMedium, color = secondary)
         }
         is HomeSelection.Stopped -> {
             val row = selection.row

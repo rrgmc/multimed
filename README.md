@@ -79,7 +79,8 @@ Lists the doses coming up with a countdown ("in 2h 19m"). Overdue doses are on t
 **Skip** and **Snooze**. Tap any entry for its details (due time, countdown, last dose, notes)
 and what you can do with it: take it now, skip or postpone the next dose, snooze an overdue one,
 **Stop for today** (or **Resume**), **Edit next reminder** for "after each dose" medicines and
-**Edit medicine**. **Take now** logs a dose that was not scheduled.
+**Edit medicine**. **Take now** there logs a dose early. A medicine with no dose scheduled (an
+"after each dose" one not started yet) is listed too: tap it and **Start** to log its first dose.
 
 ### When it rings
 
