@@ -66,7 +66,7 @@ class BackupTest {
         medicines = listOf(
             MedicineWithRules(
                 Medicine(
-                    id = 3, name = "Amoxicillin", doseText = "500 mg", notes = "with food", color = 0xFF00FF00.toInt(),
+                    id = 3, name = "Amoxicillin", doseText = "500 mg", notes = "with food", memo = "Prescribed by Dr. A.\nRefill in March.", color = 0xFF00FF00.toInt(),
                     activeSince = at(3, 1, 0), startDate = LocalDate.of(2026, 3, 1), endDate = LocalDate.of(2026, 3, 20),
                     totalDoses = 30, preAlertMinutes = 0, keepRinging = true, alarmSound = Medicine.SYSTEM_DEFAULT_SOUND, earlyWindowMinutes = 30,
                 ),

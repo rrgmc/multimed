@@ -1,0 +1,3 @@
+- The alarm screen shows each medicine's notes.
+- A medicine has a Memo field for longer text kept for the record, shown only in the editor.
+- Leaving the medicine editor with unsaved changes asks before discarding them.

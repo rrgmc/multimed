@@ -24,6 +24,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -84,7 +85,7 @@ fun DraftError.message(): Int = when (this) {
 
 /**
  * Full-screen editor of a medicine, its rules and its alert overrides (shown against the
- * [global] defaults); [onClose] discards the changes.
+ * [global] defaults); [onClose] discards the changes, after asking when there are any.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -95,7 +96,10 @@ fun MedicineEditorScreen(
     onSave: () -> Unit,
     onClose: () -> Unit,
 ) {
-    BackHandler(onBack = onClose)
+    // Leaving with unsaved changes asks first.
+    var confirmingDiscard by remember { mutableStateOf(false) }
+    val leave = { if (state.changed) confirmingDiscard = true else onClose() }
+    BackHandler(onBack = leave)
     val draft = state.draft
     val errors = if (state.showErrors) state.errors() else emptyList()
     // Index of the rule being edited; -1 adds a new one.
@@ -113,7 +117,7 @@ fun MedicineEditorScreen(
             TopAppBar(
                 title = { Text(stringResource(if (draft.isNew) R.string.new_medicine else R.string.edit_medicine)) },
                 navigationIcon = {
-                    IconButton(onClick = onClose) {
+                    IconButton(onClick = leave) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back))
                     }
                 },
@@ -137,9 +141,36 @@ fun MedicineEditorScreen(
             SectionTitle(stringResource(R.string.course))
             ErrorLines(errors, setOf(DraftError.END_BEFORE_START, DraftError.END_IN_PAST))
             CourseSection(draft, errors, onChange)
+            SectionTitle(stringResource(R.string.memo))
+            OutlinedTextField(
+                value = draft.memo,
+                onValueChange = { v -> onChange { it.copy(memo = v) } },
+                label = { Text(stringResource(R.string.memo)) },
+                supportingText = { Text(stringResource(R.string.memo_hint)) },
+                minLines = 4,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                modifier = Modifier.fillMaxWidth(),
+            )
             SectionTitle(stringResource(R.string.alerts))
             AlertOverridesSection(draft.alerts, global, errors) { alerts -> onChange { it.copy(alerts = alerts) } }
         }
+    }
+
+    if (confirmingDiscard) {
+        AlertDialog(
+            onDismissRequest = { confirmingDiscard = false },
+            title = { Text(stringResource(R.string.discard_changes_title)) },
+            text = { Text(stringResource(R.string.discard_changes_message)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmingDiscard = false
+                    onClose()
+                }) { Text(stringResource(R.string.discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmingDiscard = false }) { Text(stringResource(R.string.keep_editing)) }
+            },
+        )
     }
 
     editingRule?.let { index ->

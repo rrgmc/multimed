@@ -145,6 +145,7 @@ object BackupCodec {
             .putOpt("alarmSound", m.alarmSound)
             .putOpt("earlyWindowMinutes", m.earlyWindowMinutes)
             .put("showInWidget", m.showInWidget)
+            .put("memo", m.memo)
             .put("rules", JSONArray(rules.sortedBy { it.id }.map { it.toJson() }))
     }
 
@@ -166,6 +167,7 @@ object BackupCodec {
             alarmSound = optStringOrNull("alarmSound"),
             earlyWindowMinutes = optIntOrNull("earlyWindowMinutes")?.coerceIn(GlobalSettings.EARLY_WINDOW_RANGE),
             showInWidget = optBoolean("showInWidget", true),
+            memo = optString("memo", ""),
         )
         val rules = optJSONArray("rules")?.objects()?.map { it.toRule(id) }.orEmpty()
         return MedicineWithRules(medicine, rules)

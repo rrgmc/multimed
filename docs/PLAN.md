@@ -41,8 +41,9 @@ Settings (per-app language on Android 13+).
 
 ### Medicine and schedule rules
 
-A `Medicine` has a name, an optional dose text ("1 pill", "5 ml"), notes, a color, an active
-flag, an optional start and end date, alert overrides (see Settings), and a list of
+A `Medicine` has a name, an optional dose text ("1 pill", "5 ml"), notes (also shown on the
+alarm screen), a memo (longer text for the record, shown only in the editor), a color, an
+active flag, an optional start and end date, alert overrides (see Settings), and a list of
 `ScheduleRule`s. Rule kinds:
 
 - **TimesOfDay** — a list of clock times (08:00, 14:00, 20:00) on the days allowed by a
@@ -146,8 +147,8 @@ None (standalone app). Internal entry points: `ReminderController` methods.
 
 Room database:
 
-- `medicines` — id, name, doseText, notes, color, active, startDate, endDate, alert
-  overrides (nullable columns: null = use global): preAlertMinutes, keepRinging, alarmSound,
+- `medicines` — id, name, doseText, notes, memo (database version 4), color, active, startDate,
+  endDate, alert overrides (nullable columns: null = use global): preAlertMinutes, keepRinging, alarmSound,
   earlyWindowMinutes. Repeat, vibrate and volume boost have no column (global only; dropped in
   database version 2).
 - `schedule_rules` — id, medicineId, kind, JSON or columns for the rule's parameters.

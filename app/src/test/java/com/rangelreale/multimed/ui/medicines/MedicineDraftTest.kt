@@ -112,6 +112,26 @@ class MedicineDraftTest {
     }
 
     @Test
+    fun memoRoundTripsThroughTheDraft() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, notes = "with food", memo = "line 1\nline 2")
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
+        assertEquals("line 1\nline 2", draft.memo)
+        assertEquals(original, draft.toMedicine(now = 0))
+        assertEquals("x", draft.copy(memo = "  x \n").toMedicine(now = 0).memo)
+    }
+
+    @Test
+    fun editorStateTellsWhetherTheDraftChanged() {
+        val draft = MedicineDraft.from(MedicineWithRules(Medicine(id = 4, name = "A", activeSince = 99), listOf(ScheduleRule.afterDose(4, 60))))
+        val state = EditorState(draft)
+        assertFalse(state.changed)
+        val edited = state.copy(draft = draft.copy(memo = "m"))
+        assertTrue(edited.changed)
+        assertFalse(edited.copy(draft = draft).changed)
+        assertFalse(EditorState(MedicineDraft()).changed)
+    }
+
+    @Test
     fun overridesRoundTripThroughTheDraft() {
         val original = Medicine(
             id = 4,

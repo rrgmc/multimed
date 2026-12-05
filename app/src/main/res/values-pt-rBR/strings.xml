@@ -192,6 +192,12 @@
     <string name="dose_text">Dose</string>
     <string name="dose_text_hint">ex.: 1 comprimido, 5 ml</string>
     <string name="notes">Observações</string>
+    <string name="memo">Anotações</string>
+    <string name="memo_hint">Anotações mais longas para registro; não aparecem no alarme.</string>
+    <string name="discard_changes_title">Descartar alterações?</string>
+    <string name="discard_changes_message">As alterações neste remédio não foram salvas.</string>
+    <string name="discard">Descartar</string>
+    <string name="keep_editing">Continuar editando</string>
     <string name="color">Cor</string>
     <string name="show_in_widget">Mostrar no widget</string>
     <string name="color_option">Cor %1$d</string>
