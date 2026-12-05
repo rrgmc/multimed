@@ -19,7 +19,8 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
   release falls back to the debug key, which cannot update a release-signed install.
 - Version: `-PappVersion=X.Y.Z` (CI passes the tag); never edit `versionName`/`versionCode`.
 - `.github/workflows/build.yml` runs on demand only (`workflow_dispatch`): never add push or PR
-  triggers, to save Actions minutes.
+  triggers, to save Actions minutes. `.github/workflows/ci.yml` (personal-rules) runs on pull
+  requests and `master` and gives the `CI result` check that `master`'s ruleset requires.
 
 ## Layout
 
