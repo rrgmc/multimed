@@ -19,9 +19,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 
-/** The medicine being edited; errors show only after the first attempt to save. */
-data class EditorState(val draft: MedicineDraft, val showErrors: Boolean = false, val saving: Boolean = false) {
+/**
+ * The medicine being edited; errors show only after the first attempt to save. [initial] is the
+ * draft as opened, to tell whether leaving would discard changes.
+ */
+data class EditorState(
+    val draft: MedicineDraft,
+    val showErrors: Boolean = false,
+    val saving: Boolean = false,
+    val initial: MedicineDraft = draft,
+) {
     fun errors(today: LocalDate = LocalDate.now()): List<DraftError> = draft.errors(today)
+
+    /** True when the draft differs from what was opened. */
+    val changed: Boolean get() = draft != initial
 }
 
 class MedicinesViewModel(app: Application) : AndroidViewModel(app) {

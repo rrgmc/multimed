@@ -31,6 +31,8 @@ import java.time.LocalDate
  *
  * @param showInWidget false to leave the medicine's doses out of the home-screen widget (Home
  * still lists them).
+ * @param notes short text shown with the medicine, also on the alarm screen.
+ * @param memo longer free text kept for the record; shown only in the editor.
  */
 @Entity(tableName = "medicines")
 data class Medicine(
@@ -49,6 +51,7 @@ data class Medicine(
     val alarmSound: String? = null,
     val earlyWindowMinutes: Int? = null,
     @ColumnInfo(defaultValue = "1") val showInWidget: Boolean = true,
+    @ColumnInfo(defaultValue = "") val memo: String = "",
 ) {
     companion object {
         const val DEFAULT_COLOR = 0xFF3F51B5.toInt()

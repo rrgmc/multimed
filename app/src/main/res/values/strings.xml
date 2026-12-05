@@ -192,6 +192,12 @@
     <string name="dose_text">Dose</string>
     <string name="dose_text_hint">e.g. 1 pill, 5 ml</string>
     <string name="notes">Notes</string>
+    <string name="memo">Memo</string>
+    <string name="memo_hint">Longer notes for your records; not shown on the alarm.</string>
+    <string name="discard_changes_title">Discard changes?</string>
+    <string name="discard_changes_message">The changes to this medicine have not been saved.</string>
+    <string name="discard">Discard</string>
+    <string name="keep_editing">Keep editing</string>
     <string name="color">Color</string>
     <string name="show_in_widget">Show in widget</string>
     <string name="color_option">Color %1$d</string>

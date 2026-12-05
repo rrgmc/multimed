@@ -229,6 +229,9 @@ private fun AlarmCard(
                     )
                 }
             }
+            if (row.medicine.notes.isNotBlank()) {
+                Text(row.medicine.notes, style = MaterialTheme.typography.bodyLarge)
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = onTake, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.take)) }
                 OutlinedButton(onClick = onSkip, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.skip)) }

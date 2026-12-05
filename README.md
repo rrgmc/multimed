@@ -56,7 +56,7 @@ important is missing, MultiMed also posts a notification telling you what to fix
 <img src="docs/screenshots/editor.png" width="240" align="right" alt="The medicine editor">
 
 In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose ("500 mg",
-"2 drops"), notes and a color, then add one or more **schedule rules**:
+"2 drops"), notes (shown on the alarm screen) and a color, then add one or more **schedule rules**:
 
 - **Times of day**: fixed times such as 08:00, 16:00 and 00:00.
 - **Every few hours**: for example every 4 hours from 07:00, only between 07:00 and 23:00.
@@ -65,7 +65,10 @@ In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose
 
 Each rule can apply every day, on chosen weekdays, or every N days. Under **Course** you can set a
 start date, an end date or a total number of doses; when the course ends the medicine stops
-reminding you (you can turn it back on).
+reminding you (you can turn it back on). **Memo** holds longer text for your records, such as who
+prescribed it or when to refill; it shows only in the editor.
+
+Leaving the editor with unsaved changes asks before discarding them.
 
 Under **Alerts**, a medicine can have its own heads-up time, alarm sound, keep-ringing setting and
 early-dose window instead of the defaults from Settings.
@@ -88,7 +91,7 @@ and what you can do with it: take it now, skip or postpone the next dose, snooze
 <img src="docs/screenshots/take.png" width="240" align="right" alt="Logging a dose of a medicine taken every 6 hours">
 
 The alarm screen lists every dose due at that moment (doses due within a few minutes of each other
-ring together). For each one:
+ring together), with the medicine's notes. For each one:
 
 - **Take** logs it. For an "after each dose" medicine you then choose when the next one is due:
   the usual interval, a recent one, ±15 minutes, a round time or an exact clock time. You can also

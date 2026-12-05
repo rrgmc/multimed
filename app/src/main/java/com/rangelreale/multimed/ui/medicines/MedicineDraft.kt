@@ -182,13 +182,15 @@ data class RuleDraft(
 
 /**
  * A medicine being added or edited; [original] is null for a new one. [showInWidget] false leaves
- * its doses out of the home-screen widget.
+ * its doses out of the home-screen widget. [notes] show on the alarm screen; [memo] is longer
+ * text kept for the record.
  */
 data class MedicineDraft(
     val original: Medicine? = null,
     val name: String = "",
     val doseText: String = "",
     val notes: String = "",
+    val memo: String = "",
     val color: Int = MEDICINE_COLORS.first(),
     val startDate: LocalDate? = null,
     val endDate: LocalDate? = null,
@@ -222,6 +224,7 @@ data class MedicineDraft(
             name = name.trim(),
             doseText = doseText.trim(),
             notes = notes.trim(),
+            memo = memo.trim(),
             color = color,
             startDate = startDate,
             endDate = endDate,
@@ -240,6 +243,7 @@ data class MedicineDraft(
                 name = m.name,
                 doseText = m.doseText,
                 notes = m.notes,
+                memo = m.memo,
                 color = m.color,
                 startDate = m.startDate,
                 endDate = m.endDate,
