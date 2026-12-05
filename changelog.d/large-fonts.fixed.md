@@ -1,1 +1,0 @@
-- With large fonts, a medicine's name no longer shrinks to a sliver beside a long time or status on Home and the alarm screen, and the Overdue buttons wrap instead of breaking words.
