@@ -38,12 +38,14 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.rangelreale.multimed.i18n.AppLocales
 import com.rangelreale.multimed.reminder.AlarmService
 import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.SplitRow
 import com.rangelreale.multimed.ui.alarm.AlarmRow
 import com.rangelreale.multimed.ui.alarm.AlarmUiState
 import com.rangelreale.multimed.ui.alarm.AlarmViewModel
@@ -213,10 +215,9 @@ private fun AlarmCard(
     val remaining = row.dueAt - now
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MedicineLabel(row.medicine, Modifier.weight(1f))
+            SplitRow(leading = { MedicineLabel(row.medicine) }) {
                 Column(horizontalAlignment = Alignment.End) {
-                    Text(formatTime(context, row.dueAt), style = MaterialTheme.typography.titleMedium)
+                    Text(formatTime(context, row.dueAt), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
                     Text(
                         when {
                             remaining >= Countdown.MINUTE_MS ->
@@ -225,6 +226,7 @@ private fun AlarmCard(
                             else -> stringResource(R.string.countdown_late, Countdown.formatDuration(-remaining))
                         },
                         style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.End,
                         color = MaterialTheme.colorScheme.error,
                     )
                 }

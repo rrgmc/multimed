@@ -4,6 +4,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -44,6 +46,7 @@ import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.SplitRow
 import com.rangelreale.multimed.ui.formatDue
 import com.rangelreale.multimed.ui.formatDueInSentence
 import com.rangelreale.multimed.ui.formatTime
@@ -248,15 +251,15 @@ private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResum
     val context = LocalContext.current
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MedicineLabel(row.medicine, Modifier.weight(1f))
-                val endsAt = row.effectEndsAt
+            val endsAt = row.effectEndsAt
+            SplitRow(leading = { MedicineLabel(row.medicine) }) {
                 Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 8.dp)) {
                     when {
                         endsAt != null -> {
                             Text(
                                 stringResource(R.string.effect_ends_at, formatDueInSentence(context, endsAt, now)),
                                 style = MaterialTheme.typography.titleMedium,
+                                textAlign = TextAlign.End,
                             )
                             val remaining = endsAt - now
                             Text(
@@ -266,6 +269,7 @@ private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResum
                                     stringResource(R.string.effect_ended_ago, Countdown.formatDuration(-remaining))
                                 },
                                 style = MaterialTheme.typography.bodyLarge,
+                                textAlign = TextAlign.End,
                                 fontWeight = FontWeight.Bold,
                                 color = if (remaining > 0 && Countdown.isUrgent(remaining, row.preAlertMinutes)) {
                                     MaterialTheme.colorScheme.error
@@ -277,11 +281,13 @@ private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResum
                         row.afterDose && row.nextDueAt == null -> Text(
                             stringResource(R.string.stopped_until_next_dose),
                             style = MaterialTheme.typography.bodyMedium,
+                            textAlign = TextAlign.End,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         row.nextDueAt != null -> Text(
                             stringResource(R.string.resumes_at, formatDueInSentence(context, row.nextDueAt, now)),
                             style = MaterialTheme.typography.titleMedium,
+                            textAlign = TextAlign.End,
                         )
                     }
                 }
@@ -301,6 +307,7 @@ private fun SectionTitle(text: String) {
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun OverdueCard(
     row: HomeRow,
@@ -326,7 +333,12 @@ private fun OverdueCard(
                 )
             }
             Spacer(Modifier.height(12.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
+            // Wraps onto a second line when large fonts make the buttons wider than the card.
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
                 SnoozeButton(onSnooze)
                 OutlinedButton(onClick = onSkip) { Text(stringResource(R.string.skip)) }
                 Button(onClick = onTake) { Text(stringResource(R.string.take)) }
@@ -378,10 +390,12 @@ private fun DoseLine(row: HomeRow, now: Long, contentColor: Color) {
     val context = LocalContext.current
     val remaining = row.dueAt - now
     val urgent = Countdown.isUrgent(remaining, row.preAlertMinutes)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        MedicineLabel(row.medicine, Modifier.weight(1f))
+    SplitRow(
+        modifier = Modifier.fillMaxWidth(),
+        leading = { MedicineLabel(row.medicine) },
+    ) {
         Column(horizontalAlignment = Alignment.End) {
-            Text(formatDue(context, row.dueAt, now), style = MaterialTheme.typography.titleMedium, color = contentColor)
+            Text(formatDue(context, row.dueAt, now), style = MaterialTheme.typography.titleMedium, color = contentColor, textAlign = TextAlign.End)
             Text(
                 when {
                     remaining > 0 -> stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))
@@ -390,6 +404,7 @@ private fun DoseLine(row: HomeRow, now: Long, contentColor: Color) {
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.End,
                 color = if (urgent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
             )
         }
