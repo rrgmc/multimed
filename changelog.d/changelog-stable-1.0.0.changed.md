@@ -1,1 +1,0 @@
-- First stable release: the same app as 0.10.0, now version 1.0.0.
