@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-05
+
+### Changed
+
+- First stable release: the same app as 0.10.0, now version 1.0.0.
+
 ## [0.10.0] - 2026-12-05
 
 ### Added
