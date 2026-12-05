@@ -7,6 +7,18 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-05
+
+### Added
+
+- The alarm screen shows each medicine's notes.
+- A medicine has a Memo field for longer text kept for the record, shown only in the editor.
+- Leaving the medicine editor with unsaved changes asks before discarding them.
+
+### Fixed
+
+- With large fonts, a medicine's name no longer shrinks to a sliver beside a long time or status on Home and the alarm screen, and the Overdue buttons wrap instead of breaking words.
+
 ## [0.9.0] - 2026-12-03
 
 ### Added
