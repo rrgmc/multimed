@@ -13,7 +13,9 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 import java.util.TreeSet
+import kotlin.math.abs
 
 /** How the user chose the next reminder when logging a dose of an AfterDose medicine. */
 sealed interface NextDose {
@@ -50,6 +52,8 @@ data class DueDose(val medicineId: Long, val dueAt: Long)
  * @param resumesAt while fixed rules are stopped: start of the next local day.
  * @param effectEndsAt while an AfterDose medicine is stopped: its planned next dose.
  * @param courseEnded end date passed or total doses taken: the medicine should be deactivated.
+ * @param shiftMinutes for a medicine that follows the time taken, the offset its fixed due times
+ * are moved by ([ScheduleLogic.currentShift]); null otherwise.
  */
 data class MedicineStatus(
     val medicineId: Long,
@@ -61,14 +65,20 @@ data class MedicineStatus(
     val resumesAt: Long? = null,
     val effectEndsAt: Long? = null,
     val courseEnded: Boolean = false,
+    val shiftMinutes: Int? = null,
 )
 
-/** A row of the Home list. */
+/**
+ * A row of the Home list.
+ *
+ * @param usualAt the usual due time when [dueAt] is moved by following the time taken, else null.
+ */
 data class UpcomingDose(
     val medicineId: Long,
     val dueAt: Long,
     val overdue: Boolean,
     val snoozedUntil: Long? = null,
+    val usualAt: Long? = null,
 )
 
 /** The next alarm: it fires at [triggerAt] and rings for every dose in [doses]. */
@@ -81,7 +91,10 @@ enum class MatchKind {
     /** The dose answers the pending (due or overdue) occurrence. */
     DUE,
 
-    /** Taken within the early window before the next fixed occurrence, which it satisfies. */
+    /**
+     * Taken before the next fixed occurrence, which it satisfies: within the early window, or
+     * (following the time taken) closer to it than to the previous one.
+     */
     EARLY,
 
     /** Not tied to any occurrence: an unscheduled extra dose (or an early AfterDose dose). */
@@ -93,8 +106,14 @@ enum class MatchKind {
  *
  * @param dueAt the occurrence to store in [DoseEvent.dueAt], or null for an extra dose.
  * @param missedDueTimes occurrences to record as missed before it.
+ * @param shiftMinutes the offset [dueAt] was computed with, to store in [DoseEvent.shiftMinutes].
  */
-data class DoseMatch(val dueAt: Long?, val kind: MatchKind, val missedDueTimes: List<Long> = emptyList())
+data class DoseMatch(
+    val dueAt: Long?,
+    val kind: MatchKind,
+    val missedDueTimes: List<Long> = emptyList(),
+    val shiftMinutes: Int? = null,
+)
 
 /**
  * Pure scheduling rules: occurrences are derived on demand from the medicines, their rules and
@@ -102,7 +121,14 @@ data class DoseMatch(val dueAt: Long?, val kind: MatchKind, val missedDueTimes: 
  */
 object ScheduleLogic {
     const val MINUTE_MS = 60_000L
-    private const val DAY_MS = 24 * 60 * MINUTE_MS
+    private const val DAY_MINUTES = 24 * 60
+    private const val DAY_MS = DAY_MINUTES * MINUTE_MS
+
+    /**
+     * Following the time taken: a dose taken this close to its due time keeps the offset, and one
+     * taken this close to the usual time brings it back to 0.
+     */
+    const val FOLLOW_TOLERANCE_MS = 30 * MINUTE_MS
 
     /** Unanswered occurrences older than this are ignored (not reported as missed). */
     const val MISSED_LOOKBACK_MS = 7 * DAY_MS
@@ -169,6 +195,10 @@ object ScheduleLogic {
      * ([fromExclusive], [toInclusive]], ascending, equal times merged. Wall-clock times that
      * fall in a DST gap move forward by the gap; repeated ones use the earlier offset.
      * Respects the course's start and end dates, not [Medicine.active] nor the history.
+     *
+     * Following the time taken, each due time is its usual local date-time plus [shiftMinutes]
+     * (the day filter and the course dates apply to the usual time), and only those whose usual
+     * time is after [usualAfter] count (answered due times are compared without the offset).
      */
     fun occurrences(
         medicine: Medicine,
@@ -176,19 +206,23 @@ object ScheduleLogic {
         fromExclusive: Long,
         toInclusive: Long,
         zone: ZoneId,
+        shiftMinutes: Int = 0,
+        usualAfter: Long = Long.MIN_VALUE,
     ): List<Long> {
         if (toInclusive <= fromExclusive) return emptyList()
         val anchorDate = everyNDaysAnchor(medicine, zone)
         val result = TreeSet<Long>()
-        var day = localDate(fromExclusive, zone).minusDays(1)
-        val lastDay = localDate(toInclusive, zone)
+        // A positive offset moves times later, so their usual days start earlier (and back).
+        val shiftDays = (abs(shiftMinutes) + DAY_MINUTES - 1L) / DAY_MINUTES
+        var day = localDate(fromExclusive, zone).minusDays(1 + if (shiftMinutes > 0) shiftDays else 0)
+        val lastDay = localDate(toInclusive, zone).plusDays(if (shiftMinutes < 0) shiftDays else 0)
         while (!day.isAfter(lastDay)) {
             for (rule in rules) {
                 for (time in ruleTimesOn(rule, day, anchorDate)) {
-                    val at = time.atZone(zone).toInstant().toEpochMilli()
-                    if (at in (fromExclusive + 1)..toInclusive && withinCourseDates(medicine, at, zone)) {
-                        result += at
-                    }
+                    val usual = time.atZone(zone).toInstant().toEpochMilli()
+                    if (usual <= usualAfter || !withinCourseDates(medicine, usual, zone)) continue
+                    val at = if (shiftMinutes == 0) usual else time.plusMinutes(shiftMinutes.toLong()).atZone(zone).toInstant().toEpochMilli()
+                    if (at in (fromExclusive + 1)..toInclusive) result += at
                 }
             }
             day = day.plusDays(1)
@@ -196,20 +230,106 @@ object ScheduleLogic {
         return result.toList()
     }
 
-    /** The first fixed-rule occurrence after [after], or null if none within two years. */
-    fun firstOccurrenceAfter(medicine: Medicine, rules: List<ScheduleRule>, after: Long, zone: ZoneId): Long? {
+    /**
+     * The first fixed-rule occurrence after [after], or null if none within two years. See
+     * [occurrences] for [shiftMinutes] and [usualAfter].
+     */
+    fun firstOccurrenceAfter(
+        medicine: Medicine,
+        rules: List<ScheduleRule>,
+        after: Long,
+        zone: ZoneId,
+        shiftMinutes: Int = 0,
+        usualAfter: Long = Long.MIN_VALUE,
+    ): Long? {
         val fixed = rules.filter { it.kind != RuleKind.AFTER_DOSE }
         if (fixed.isEmpty()) return null
         val endLimit = medicine.endDate?.plusDays(1)?.atStartOfDay(zone)?.toInstant()?.toEpochMilli()
+            ?.plus(maxOf(shiftMinutes, 0) * MINUTE_MS)
         var from = after
         repeat(NEXT_SEARCH_DAYS / SEARCH_CHUNK_DAYS) {
             if (endLimit != null && from >= endLimit) return null
             val to = from + SEARCH_CHUNK_DAYS * DAY_MS
-            occurrences(medicine, fixed, from, to, zone).firstOrNull()?.let { return it }
+            occurrences(medicine, fixed, from, to, zone, shiftMinutes, usualAfter).firstOrNull()?.let { return it }
             from = to
         }
         return null
     }
+
+    /** The last fixed-rule occurrence at or before [at], ignoring the history, or null if none within two years. */
+    private fun lastOccurrenceAtOrBefore(medicine: Medicine, rules: List<ScheduleRule>, at: Long, zone: ZoneId, shiftMinutes: Int): Long? {
+        if (rules.isEmpty()) return null
+        var to = at
+        repeat(NEXT_SEARCH_DAYS / SEARCH_CHUNK_DAYS) {
+            val from = to - SEARCH_CHUNK_DAYS * DAY_MS
+            occurrences(medicine, rules, from, to, zone, shiftMinutes).lastOrNull()?.let { return it }
+            to = from
+        }
+        return null
+    }
+
+    /**
+     * The offset (wall-clock minutes) of a medicine that follows the time taken: derived from the
+     * latest taken dose that answered a fixed due time (taken before [before]), never stored on
+     * its own. Null when [input]'s medicine does not follow the time taken; 0 when no such dose
+     * exists, or it was logged while the medicine did not follow it.
+     */
+    fun currentShift(input: MedicineInput, zone: ZoneId, before: Long = Long.MAX_VALUE): Int? {
+        if (!input.medicine.followsDose) return null
+        val planned = plannedTimes(input.events)
+        val latest = input.events
+            .filter { it.status == DoseStatus.TAKEN && it.dueAt != null && it.dueAt !in planned && it.time < before }
+            .maxWithOrNull(compareBy<DoseEvent>({ it.time }, { it.id }))
+            ?: return 0
+        return shiftAfter(latest, zone)
+    }
+
+    /**
+     * The offset [event] (a taken dose that answered a fixed due time) leaves. With `due` its due
+     * time and `usual` that due time without its offset: taken within [FOLLOW_TOLERANCE_MS] of
+     * `due` keeps the offset, else within it of `usual` brings it back to 0, else it becomes
+     * `takenAt - usual` (wall clock, whole minutes).
+     */
+    fun shiftAfter(event: DoseEvent, zone: ZoneId): Int {
+        val shift = event.shiftMinutes ?: return 0
+        val due = event.dueAt ?: return shift
+        val takenAt = event.takenAt ?: return shift
+        if (abs(takenAt - due) <= FOLLOW_TOLERANCE_MS) return shift
+        val usualLocal = localDateTime(due, zone).minusMinutes(shift.toLong())
+        val usual = usualLocal.atZone(zone).toInstant().toEpochMilli()
+        if (abs(takenAt - usual) <= FOLLOW_TOLERANCE_MS) return 0
+        return ChronoUnit.MINUTES.between(usualLocal, localDateTime(takenAt, zone).truncatedTo(ChronoUnit.MINUTES)).toInt()
+    }
+
+    /**
+     * The offset to store with an event for [dueAt] of [input]'s medicine ([DoseEvent.shiftMinutes]):
+     * the current one ([currentShift], as of [before]), or null when the medicine does not follow
+     * the time taken or [dueAt] is an AfterDose due time.
+     */
+    fun shiftFor(input: MedicineInput, dueAt: Long?, zone: ZoneId, before: Long = Long.MAX_VALUE): Int? {
+        if (dueAt == null || dueAt in plannedTimes(input.events)) return null
+        return currentShift(input, zone, before)
+    }
+
+    /**
+     * The usual time of [dueAt] when following the time taken moves it, else null: the due time
+     * without the current offset. AfterDose due times are never moved.
+     */
+    fun usualTime(input: MedicineInput, dueAt: Long, zone: ZoneId): Long? {
+        val shift = shiftFor(input, dueAt, zone)?.takeIf { it != 0 } ?: return null
+        return usualOf(dueAt, shift, zone)
+    }
+
+    /** [dueAt] without its offset [shiftMinutes] (wall clock). */
+    private fun usualOf(dueAt: Long, shiftMinutes: Int?, zone: ZoneId): Long =
+        if (shiftMinutes == null || shiftMinutes == 0) {
+            dueAt
+        } else {
+            localDateTime(dueAt, zone).minusMinutes(shiftMinutes.toLong()).atZone(zone).toInstant().toEpochMilli()
+        }
+
+    /** The AfterDose due times planned by logged doses: an event answering one is not a fixed dose. */
+    private fun plannedTimes(events: List<DoseEvent>): Set<Long> = events.mapNotNullTo(HashSet()) { it.nextDueAt }
 
     /** The course ended: the total doses were taken, or the end date is past. */
     fun courseEnded(input: MedicineInput, now: Long, zone: ZoneId): Boolean =
@@ -237,7 +357,7 @@ object ScheduleLogic {
 
         val due = TreeSet<Long>()
         if (!completed) {
-            due += occurrences(medicine, plan.fixedRules, plan.fixedBound, now, zone)
+            due += plan.occurrences(medicine, plan.fixedBound, now, zone)
             plan.afterDoseDue?.takeIf { it <= now }?.let { due += it }
         }
         val pending = if (ended) null else due.lastOrNull()
@@ -246,7 +366,7 @@ object ScheduleLogic {
         val next = if (ended) {
             null
         } else {
-            val nextFixed = firstOccurrenceAfter(medicine, plan.fixedRules, maxOf(now, plan.fixedBound), zone)
+            val nextFixed = plan.firstAfter(medicine, maxOf(now, plan.fixedBound), zone)
             val nextAfterDose = plan.afterDoseDue?.takeIf { it > now }
             listOfNotNull(nextFixed, nextAfterDose).minOrNull()
         }
@@ -266,27 +386,39 @@ object ScheduleLogic {
             resumesAt = plan.resumesAt?.takeIf { fixedStopped },
             effectEndsAt = plan.effectEndsAt,
             courseEnded = ended,
+            shiftMinutes = plan.shiftMinutes,
         )
     }
 
     /**
      * How a dose of [input]'s medicine taken at [takenAt] fits its schedule: it answers the
      * pending occurrence if there is one; otherwise it satisfies the next fixed occurrence if
-     * that is at most the early window away; otherwise it is an extra dose. AfterDose doses
-     * taken before they are due are extra too: their next due time counts from [takenAt].
+     * that is at most the early window away (or, following the time taken, if the dose is closer
+     * to it than to the previous one); otherwise it is an extra dose. AfterDose doses taken
+     * before they are due are extra too: their next due time counts from [takenAt].
      */
     fun matchDose(input: MedicineInput, takenAt: Long, zone: ZoneId): DoseMatch {
         val status = evaluate(input, takenAt, zone)
-        status.pendingDueAt?.let { return DoseMatch(it, MatchKind.DUE, status.missedDueTimes) }
+        status.pendingDueAt?.let { return DoseMatch(it, MatchKind.DUE, status.missedDueTimes, shiftFor(input, it, zone)) }
         if (!input.medicine.active || status.courseEnded) return DoseMatch(null, MatchKind.EXTRA, status.missedDueTimes)
         val plan = plan(input, takenAt, zone)
-        val nextFixed = firstOccurrenceAfter(input.medicine, plan.fixedRules, maxOf(takenAt, plan.fixedBound), zone)
-        val window = input.alert.earlyWindowMinutes * MINUTE_MS
-        return if (nextFixed != null && nextFixed - takenAt <= window) {
-            DoseMatch(nextFixed, MatchKind.EARLY, status.missedDueTimes)
+        val nextFixed = plan.firstAfter(input.medicine, maxOf(takenAt, plan.fixedBound), zone)
+        return if (nextFixed != null && answersEarly(input, plan, takenAt, nextFixed, zone)) {
+            DoseMatch(nextFixed, MatchKind.EARLY, status.missedDueTimes, plan.shiftMinutes)
         } else {
             DoseMatch(null, MatchKind.EXTRA, status.missedDueTimes)
         }
+    }
+
+    /**
+     * Whether a dose taken at [takenAt] answers the next fixed occurrence [next]: within the
+     * early window, or (following the time taken) closer to it than to the previous occurrence.
+     */
+    private fun answersEarly(input: MedicineInput, plan: Plan, takenAt: Long, next: Long, zone: ZoneId): Boolean {
+        if (next - takenAt <= input.alert.earlyWindowMinutes * MINUTE_MS) return true
+        val shift = plan.shiftMinutes ?: return false
+        val previous = lastOccurrenceAtOrBefore(input.medicine, plan.fixedRules, takenAt, zone, shift) ?: return false
+        return next - takenAt < takenAt - previous
     }
 
     /**
@@ -302,18 +434,26 @@ object ScheduleLogic {
         val medicine = input.medicine
         val fixed = input.rules.filter { it.kind != RuleKind.AFTER_DOSE }
         val from = maxOf(medicine.activeSince, takenAt - MISSED_LOOKBACK_MS)
-        val takenDue = input.events.filter { it.status == DoseStatus.TAKEN }.mapNotNull { it.dueAt }.toSet()
-        val latestFixed = occurrences(medicine, fixed, from, takenAt, zone).lastOrNull()
+        // Following the time taken: the offset in effect when the dose was taken.
+        val shiftAtTaken = currentShift(input, zone, before = takenAt)
+        val shift = shiftAtTaken ?: 0
+        val takenDue = input.events.filter { it.status == DoseStatus.TAKEN && it.dueAt != null }
+            .mapTo(HashSet()) { usualOf(it.dueAt!!, it.shiftMinutes, zone) }
+        val latestFixed = occurrences(medicine, fixed, from, takenAt, zone, shift).lastOrNull()
         val afterDose = if (input.rules.any { it.kind == RuleKind.AFTER_DOSE }) {
             plannedDose(input.events.filter { it.status == DoseStatus.TAKEN && it.time < takenAt })
                 ?.nextDueAt?.takeIf { it in (from + 1)..takenAt }
         } else {
             null
         }
+        fun answered(dueAt: Long) = usualOf(dueAt, if (dueAt == afterDose) null else shift, zone) in takenDue
         val latest = listOfNotNull(latestFixed, afterDose).maxOrNull()
-        if (latest != null && latest !in takenDue) return latest
-        val early = occurrences(medicine, fixed, maxOf(takenAt, medicine.activeSince), takenAt + input.alert.earlyWindowMinutes * MINUTE_MS, zone)
-        return early.firstOrNull()?.takeIf { it !in takenDue }
+        if (latest != null && !answered(latest)) return latest
+        val next = firstOccurrenceAfter(medicine, fixed, maxOf(takenAt, medicine.activeSince), zone, shift) ?: return null
+        val early = next - takenAt <= input.alert.earlyWindowMinutes * MINUTE_MS ||
+            shiftAtTaken != null && lastOccurrenceAtOrBefore(medicine, fixed, takenAt, zone, shift)
+                ?.let { previous -> next - takenAt < takenAt - previous } == true
+        return next.takeIf { early && !answered(it) }
     }
 
     /**
@@ -332,15 +472,21 @@ object ScheduleLogic {
             if (!input.medicine.active) continue
             val status = evaluate(input, now, zone)
             val id = input.medicine.id
-            status.pendingDueAt?.let { result += UpcomingDose(id, it, overdue = true, snoozedUntil = status.snoozedUntil) }
-            if (status.courseEnded) continue
             val plan = plan(input, now, zone)
+            fun usual(dueAt: Long): Long? {
+                val shift = plan.shiftMinutes?.takeIf { it != 0 && dueAt != plan.afterDoseDue } ?: return null
+                return usualOf(dueAt, shift, zone)
+            }
+            status.pendingDueAt?.let {
+                result += UpcomingDose(id, it, overdue = true, snoozedUntil = status.snoozedUntil, usualAt = usual(it))
+            }
+            if (status.courseEnded) continue
             val horizon = now + horizonMs
             val soon = TreeSet<Long>()
-            soon += occurrences(input.medicine, plan.fixedRules, maxOf(now, plan.fixedBound), horizon, zone)
+            soon += plan.occurrences(input.medicine, maxOf(now, plan.fixedBound), horizon, zone)
             plan.afterDoseDue?.takeIf { it > now && it <= horizon }?.let { soon += it }
             if (soon.isEmpty()) status.nextDueAt?.let { soon += it }
-            soon.forEach { result += UpcomingDose(id, it, overdue = false) }
+            soon.forEach { result += UpcomingDose(id, it, overdue = false, usualAt = usual(it)) }
         }
         return result.sortedWith(compareBy({ !it.overdue }, { it.dueAt }, { it.medicineId }))
     }
@@ -527,14 +673,26 @@ object ScheduleLogic {
     /** History-derived facts shared by the functions above. */
     private class Plan(
         val fixedRules: List<ScheduleRule>,
-        /** Fixed occurrences at or before this are answered, stopped or too old. */
+        /** Fixed occurrences at or before this are stopped, too old or from before the medicine became active. */
         val fixedBound: Long,
+        /** Fixed occurrences whose usual time is at or before this are answered. */
+        val usualBound: Long,
+        /** Following the time taken: the offset of the fixed occurrences; null otherwise. */
+        val shiftMinutes: Int?,
         val resumesAt: Long?,
         val afterDoseStopped: Boolean,
         /** The unanswered AfterDose occurrence (past or future), unless stopped. */
         val afterDoseDue: Long?,
         val effectEndsAt: Long?,
-    )
+    ) {
+        /** The unanswered fixed occurrences in ([fromExclusive], [toInclusive]]. */
+        fun occurrences(medicine: Medicine, fromExclusive: Long, toInclusive: Long, zone: ZoneId): List<Long> =
+            ScheduleLogic.occurrences(medicine, fixedRules, fromExclusive, toInclusive, zone, shiftMinutes ?: 0, usualBound)
+
+        /** The first unanswered fixed occurrence after [after]. */
+        fun firstAfter(medicine: Medicine, after: Long, zone: ZoneId): Long? =
+            ScheduleLogic.firstOccurrenceAfter(medicine, fixedRules, after, zone, shiftMinutes ?: 0, usualBound)
+    }
 
     private fun plan(input: MedicineInput, now: Long, zone: ZoneId): Plan {
         val medicine = input.medicine
@@ -547,8 +705,10 @@ object ScheduleLogic {
         // Fixed rules resume at the start of the local day after "stop for today".
         val resumesAt = stoppedAt?.let { localDate(it, zone).plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() }
         var fixedBound = maxOf(medicine.activeSince, oldest)
-        events.mapNotNull { it.dueAt }.maxOrNull()?.let { fixedBound = maxOf(fixedBound, it) }
         if (resumesAt != null) fixedBound = maxOf(fixedBound, resumesAt - 1)
+        // Answered due times are compared without their offset (AfterDose ones have none).
+        val usualBound = events.mapNotNull { event -> event.dueAt?.let { usualOf(it, event.shiftMinutes, zone) } }
+            .maxOrNull() ?: Long.MIN_VALUE
 
         // AfterDose stays stopped until a dose is logged after stopping.
         val afterDoseStopped = hasAfterDose && stoppedAt != null &&
@@ -561,6 +721,8 @@ object ScheduleLogic {
         return Plan(
             fixedRules = fixedRules,
             fixedBound = fixedBound,
+            usualBound = usualBound,
+            shiftMinutes = currentShift(input, zone),
             resumesAt = resumesAt,
             afterDoseStopped = afterDoseStopped,
             afterDoseDue = afterDoseDue,
@@ -578,6 +740,8 @@ object ScheduleLogic {
     }
 
     private fun localDate(millis: Long, zone: ZoneId): LocalDate = Instant.ofEpochMilli(millis).atZone(zone).toLocalDate()
+
+    private fun localDateTime(millis: Long, zone: ZoneId): LocalDateTime = Instant.ofEpochMilli(millis).atZone(zone).toLocalDateTime()
 
     private fun minOfNotNull(a: Long, b: Long?): Long = if (b == null) a else minOf(a, b)
 }

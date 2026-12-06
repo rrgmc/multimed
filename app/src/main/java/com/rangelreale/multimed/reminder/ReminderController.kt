@@ -126,7 +126,7 @@ class ReminderController(
         val zone = zone()
         val input = loadInput(medicineId) ?: return null
         val match = ScheduleLogic.matchDose(input, takenAt, zone)
-        recordMissed(medicineId, match.missedDueTimes)
+        recordMissed(input, match.missedDueTimes, zone)
 
         val afterDose = input.rules.firstOrNull { it.kind == RuleKind.AFTER_DOSE }
         val chosen = next ?: afterDose?.intervalMinutes?.let { NextDose.After(it) }
@@ -142,6 +142,7 @@ class ReminderController(
                 status = DoseStatus.TAKEN,
                 dueAt = match.dueAt,
                 takenAt = takenAt,
+                shiftMinutes = match.shiftMinutes,
                 nextDueAt = nextDueAt,
                 intervalMinutes = if (nextDueAt != null) (chosen as? NextDose.After)?.minutes else null,
                 // The first dose after "stop for today": the gap since the previous one is meaningless.
@@ -213,7 +214,11 @@ class ReminderController(
         if (ScheduleLogic.evaluate(input, now, zone).stopped) {
             val skipped = ScheduleLogic.stoppedFixedDueTimes(input, now, zone)
             if (skipped.isNotEmpty()) {
-                doseDao.insertAll(skipped.map { DoseEvent(medicineId = id, status = DoseStatus.SKIPPED, dueAt = it) })
+                doseDao.insertAll(
+                    skipped.map {
+                        DoseEvent(medicineId = id, status = DoseStatus.SKIPPED, dueAt = it, shiftMinutes = ScheduleLogic.shiftFor(input, it, zone))
+                    },
+                )
             }
         }
         settings.updateAlertState(id) { it.copy(stoppedAt = null) }
@@ -222,7 +227,8 @@ class ReminderController(
     /**
      * History: moves taken dose [eventId] to [takenAt] (not in the future). It keeps the
      * occurrence it answered; an AfterDose next dose chosen as a duration moves with it (a
-     * clock time stays). Returns false if the entry is gone, not taken, or [takenAt] is ahead.
+     * clock time stays). Following the time taken, the offset derived from it moves too.
+     * Returns false if the entry is gone, not taken, or [takenAt] is ahead.
      */
     suspend fun editTakenTime(eventId: Long, takenAt: Long): Boolean = mutex.withLock {
         val event = doseDao.get(eventId) ?: return@withLock false
@@ -307,9 +313,9 @@ class ReminderController(
      * History: logs a forgotten dose of [medicineId] taken at [takenAt] (not in the future).
      * With [dueAt] (see [ScheduleLogic.suggestDueAt]) it answers that occurrence: a missed or
      * skipped entry for it becomes taken; one already taken leaves this an extra dose; a new
-     * one records the pending dose it supersedes as missed, as Take does. An AfterDose medicine
-     * plans its next dose with the rule's interval. Returns false if the medicine is gone or
-     * [takenAt] is ahead.
+     * one records the pending dose it supersedes as missed, as Take does, and stores the offset in
+     * effect at [takenAt] (following the time taken). An AfterDose medicine plans its next dose
+     * with the rule's interval. Returns false if the medicine is gone or [takenAt] is ahead.
      */
     suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?): Boolean = mutex.withLock {
         val now = clock()
@@ -332,13 +338,20 @@ class ReminderController(
                         syncLocked(medicineId, now, zone)
                         loadInput(medicineId)?.let { current ->
                             val pending = ScheduleLogic.evaluate(current, now, zone).pendingDueAt
-                            recordMissed(medicineId, listOfNotNull(pending?.takeIf { it < dueAt }))
+                            recordMissed(current, listOfNotNull(pending?.takeIf { it < dueAt }), zone)
                         }
                     }
-                    doseDao.insert(taken.copy(dueAt = dueAt))
+                    doseDao.insert(taken.copy(dueAt = dueAt, shiftMinutes = ScheduleLogic.shiftFor(input, dueAt, zone, before = takenAt)))
                 }
                 existing != null && existing.status != DoseStatus.TAKEN ->
-                    doseDao.update(taken.copy(id = existing.id, dueAt = existing.dueAt, startsSession = existing.startsSession))
+                    doseDao.update(
+                        taken.copy(
+                            id = existing.id,
+                            dueAt = existing.dueAt,
+                            shiftMinutes = existing.shiftMinutes,
+                            startsSession = existing.startsSession,
+                        ),
+                    )
                 else -> doseDao.insert(taken)
             }
         }
@@ -391,17 +404,20 @@ class ReminderController(
         val zone = zone()
         val input = loadInput(medicineId) ?: return@withLock
         val status = ScheduleLogic.evaluate(input, now, zone)
-        recordMissed(medicineId, status.missedDueTimes.filter { it < dueAt })
-        doseDao.insert(DoseEvent(medicineId = medicineId, status = DoseStatus.SKIPPED, dueAt = dueAt))
+        recordMissed(input, status.missedDueTimes.filter { it < dueAt }, zone)
+        doseDao.insert(
+            DoseEvent(medicineId = medicineId, status = DoseStatus.SKIPPED, dueAt = dueAt, shiftMinutes = ScheduleLogic.shiftFor(input, dueAt, zone)),
+        )
         syncLocked(medicineId, now, zone)
         applyLocked()
     }
 
     /**
      * Inserts ([Medicine.id] 0) or updates a medicine and replaces its rules. A new medicine is
-     * active from now. When the schedule of an active medicine changes, its unanswered doses so
-     * far are recorded as missed first, and the new schedule applies from now on, so a time
-     * added before now does not show as overdue. Returns the medicine's id.
+     * active from now. When the schedule of an active medicine changes (its rules, start date or
+     * *Follow the time I take it*), its unanswered doses so far are recorded as missed first, and
+     * the new schedule applies from now on, so a time added before now does not show as overdue.
+     * Returns the medicine's id.
      */
     suspend fun saveMedicine(medicine: Medicine, rules: List<ScheduleRule>): Long = mutex.withLock {
         val now = clock()
@@ -646,16 +662,26 @@ class ReminderController(
     private suspend fun syncLocked(medicineId: Long, now: Long, zone: ZoneId): Boolean {
         val input = loadInput(medicineId) ?: return false
         if (!input.medicine.active) return false
-        recordMissed(medicineId, ScheduleLogic.evaluate(input, now, zone).missedDueTimes)
+        recordMissed(input, ScheduleLogic.evaluate(input, now, zone).missedDueTimes, zone)
         if (!ScheduleLogic.shouldDeactivate(input, now, zone)) return false
         medicineDao.deactivate(medicineId)
         settings.clearAlertState(medicineId)
         return true
     }
 
-    private suspend fun recordMissed(medicineId: Long, dueTimes: List<Long>) {
+    /** Records [dueTimes] of [input]'s medicine as missed, each with the offset it was computed with. */
+    private suspend fun recordMissed(input: MedicineInput, dueTimes: List<Long>, zone: ZoneId) {
         if (dueTimes.isEmpty()) return
-        doseDao.insertAll(dueTimes.map { DoseEvent(medicineId = medicineId, status = DoseStatus.MISSED, dueAt = it) })
+        doseDao.insertAll(
+            dueTimes.map {
+                DoseEvent(
+                    medicineId = input.medicine.id,
+                    status = DoseStatus.MISSED,
+                    dueAt = it,
+                    shiftMinutes = ScheduleLogic.shiftFor(input, it, zone),
+                )
+            },
+        )
     }
 
     private suspend fun loadInput(medicineId: Long): MedicineInput? {
@@ -671,7 +697,8 @@ class ReminderController(
     }
 
     private fun scheduleChanged(old: Medicine, oldRules: List<ScheduleRule>, new: Medicine, newRules: List<ScheduleRule>) =
-        old.startDate != new.startDate || oldRules.map { it.normalized() } != newRules.map { it.normalized() }
+        old.startDate != new.startDate || old.followsDose != new.followsDose ||
+            oldRules.map { it.normalized() } != newRules.map { it.normalized() }
 
     private fun ScheduleRule.normalized() = copy(id = 0, medicineId = 0)
 
