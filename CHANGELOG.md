@@ -7,6 +7,17 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-06
+
+### Added
+
+- *Follow the time I take it*: a medicine with fixed times can follow the time you really take
+  it (taken at 10:00 instead of 08:00, the next dose is due at 10:00); a few minutes late does not
+  move it, and taking it near the usual time brings it back. Home shows the usual time next to a
+  moved one.
+- *Postpone to…*: the next dose can be postponed, before it is due, by any duration or to a clock
+  time; the postponed time shows its day.
+
 ## [1.0.0] - 2026-12-05
 
 ### Changed
