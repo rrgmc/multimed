@@ -414,10 +414,10 @@ class ReminderController(
 
     /**
      * Inserts ([Medicine.id] 0) or updates a medicine and replaces its rules. A new medicine is
-     * active from now. When the schedule of an active medicine changes (its rules, start date or
-     * *Follow the time I take it*), its unanswered doses so far are recorded as missed first, and
-     * the new schedule applies from now on, so a time added before now does not show as overdue.
-     * Returns the medicine's id.
+     * active from now. When the schedule of an active medicine changes (its rules, its start date,
+     * or the offset *Follow the time I take it* moves it by), its unanswered doses so far are
+     * recorded as missed first, and the new schedule applies from now on, so a time added before
+     * now does not show as overdue. Returns the medicine's id.
      */
     suspend fun saveMedicine(medicine: Medicine, rules: List<ScheduleRule>): Long = mutex.withLock {
         val now = clock()
@@ -427,7 +427,7 @@ class ReminderController(
         } else {
             val old = medicineDao.getWithRules(medicine.id) ?: return@withLock 0L
             var updated = medicine.copy(active = old.medicine.active, activeSince = old.medicine.activeSince)
-            if (updated.active && scheduleChanged(old.medicine, old.rules, updated, rules)) {
+            if (updated.active && scheduleChanged(old.medicine, old.rules, updated, rules, zone)) {
                 syncLocked(medicine.id, now, zone)
                 updated = restartSchedule(updated, rules, now, zone)
             }
@@ -696,9 +696,24 @@ class ReminderController(
         )
     }
 
-    private fun scheduleChanged(old: Medicine, oldRules: List<ScheduleRule>, new: Medicine, newRules: List<ScheduleRule>) =
-        old.startDate != new.startDate || old.followsDose != new.followsDose ||
-            oldRules.map { it.normalized() } != newRules.map { it.normalized() }
+    /**
+     * Whether saving changes when doses are due. Turning *Follow the time I take it* on or off
+     * counts only when it changes the offset (turning it on keeps the usual times until a dose is
+     * taken, so an overdue dose stays).
+     */
+    private suspend fun scheduleChanged(
+        old: Medicine,
+        oldRules: List<ScheduleRule>,
+        new: Medicine,
+        newRules: List<ScheduleRule>,
+        zone: ZoneId,
+    ): Boolean {
+        if (old.startDate != new.startDate || oldRules.map { it.normalized() } != newRules.map { it.normalized() }) return true
+        if (old.followsDose == new.followsDose) return false
+        val events = doseDao.forMedicine(old.id)
+        fun shift(medicine: Medicine) = ScheduleLogic.currentShift(MedicineInput(medicine, newRules, events), zone) ?: 0
+        return shift(old) != shift(new)
+    }
 
     private fun ScheduleRule.normalized() = copy(id = 0, medicineId = 0)
 

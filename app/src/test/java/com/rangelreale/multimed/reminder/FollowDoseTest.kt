@@ -241,15 +241,26 @@ class FollowDoseTest {
     }
 
     @Test
-    fun turningTheSwitchOnKeepsTheUsualTimesUntilADoseIsTaken() = runBlocking {
+    fun turningTheSwitchOnKeepsTheUsualTimesAndTheOverdueDoseUntilADoseIsTaken() = runBlocking {
         val id = add(daily8, follows = false)
         take(id, at(3, 10, 10))
-        now = at(3, 10, 12)
-        val medicine = db.medicineDao().get(id)!!
-        controller.saveMedicine(medicine.copy(followsDose = true), listOf(daily8))
+        now = at(3, 11, 8, 30)
+        controller.saveMedicine(db.medicineDao().get(id)!!.copy(followsDose = true), listOf(daily8))
         assertEquals(0, status(id).shiftMinutes)
-        assertEquals(at(3, 11, 8), status(id).nextDueAt)
+        assertEquals(at(3, 11, 8), status(id).pendingDueAt)
         take(id, at(3, 11, 9))
         assertEquals(at(3, 12, 9), status(id).nextDueAt)
+    }
+
+    @Test
+    fun turningTheSwitchOffBringsBackTheUsualTimesFromNow() = runBlocking {
+        val id = add(daily8)
+        take(id, at(3, 10, 10))
+        now = at(3, 11, 9)
+        controller.saveMedicine(db.medicineDao().get(id)!!.copy(followsDose = false), listOf(daily8))
+        // 08:00 today passed before the change: it does not show as overdue.
+        assertNull(status(id).pendingDueAt)
+        assertNull(status(id).shiftMinutes)
+        assertEquals(at(3, 12, 8), status(id).nextDueAt)
     }
 }
