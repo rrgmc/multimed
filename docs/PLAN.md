@@ -12,6 +12,8 @@ alarm beats everything else: use the strongest alerting Android allows.
 - Many medicines, each with one or more schedule rules that combine.
 - Rules cover: N times per day at specific times, every N days, every X hours, and a
   "next dose chosen when the dose is taken" style (with *effect ends* and *stop for today*).
+- A fixed schedule can follow the time a dose was really taken ("every day at 08:00, but if
+  I take it at 10:00, tomorrow at 10:00").
 - Main screen lists the next doses due: medicine, due time, and time left ("in 1h 23m").
 - Alarm-grade reminders (alarm stream, full-screen over the lock screen, exact scheduling)
   with snooze, repeat-every-N-minutes if ignored, optional keep ringing, configurable sound
@@ -59,6 +61,33 @@ active flag, an optional start and end date, alert overrides (see Settings), and
 
 Day filter: every day, specific weekdays, or every N days counted from the start date.
 
+**Follow the time taken** — a per-medicine switch, *Follow the time I take it* (off by
+default), shown in the editor when the medicine has a TimesOfDay or Interval rule. The rules'
+times become the *usual* times, and the medicine keeps one **offset** that moves all of them:
+every due time is its usual local date-time plus the offset (so 22:00 + 3h is 01:00 the next
+day, a day filter applies to the usual day, an Interval window moves with its times, and the
+wall clock holds across DST). AfterDose rules are not affected.
+
+- Only a taken dose that answers a due time changes the offset; skipped and missed doses
+  keep it. With `T` = 30 min (fixed, no setting), `due` the due time it answered and `usual`
+  that due time without the offset:
+  - taken within `T` of `due`: the offset stays (an alarm answered a few minutes late does
+    not creep later every day);
+  - otherwise taken within `T` of `usual`: the offset becomes 0 (back to the usual time);
+  - otherwise: the offset becomes `takenAt − usual`.
+- Which due time a dose answers: the pending one as usual; otherwise the next one, even
+  beyond the early window, as long as the dose is closer to it than to the previous due time
+  of the medicine (a dose closer to the one already answered stays an extra dose).
+- The offset is derived from history (the latest taken dose that answered a due time), never
+  stored on its own, so editing or deleting that dose (Undo included) moves the schedule back.
+  Each dose event keeps the offset its due time was computed with, so the engine can tell
+  which usual due times are already answered.
+- Home and the dose popup show *usual 08:00* next to a due time that is moved; the rule
+  summary adds *follows the time taken*.
+
+Example (every day at 08:00): taken at 08:10 → tomorrow 08:00; taken at 10:00 → tomorrow
+10:00, and 10:20 the day after keeps 10:00; taken at 08:15 that day → back to 08:00.
+
 A course can end on an optional end date or after an optional total number of taken doses;
 the medicine then becomes inactive automatically (it can be reactivated).
 
@@ -78,7 +107,8 @@ Taking a dose early: for TimesOfDay / Interval rules, a dose taken within
 `earlyWindowMinutes` (default 120, per-medicine override) before the next occurrence
 satisfies that occurrence, which then does not ring; the grid does not move. Earlier than
 that it is recorded as an extra, unscheduled dose. For AfterDose the next due time always
-counts from the real *taken at*.
+counts from the real *taken at*. A medicine that follows the time taken moves its grid
+instead (see above).
 
 ### Scheduling engine
 
@@ -150,10 +180,14 @@ Room database:
 - `medicines` — id, name, doseText, notes, memo (database version 4), color, active, startDate,
   endDate, alert overrides (nullable columns: null = use global): preAlertMinutes, keepRinging, alarmSound,
   earlyWindowMinutes. Repeat, vibrate and volume boost have no column (global only; dropped in
-  database version 2).
+  database version 2). followsDose (database version 5): *Follow the time I take it*.
 - `schedule_rules` — id, medicineId, kind, JSON or columns for the rule's parameters.
 - `dose_events` — id, medicineId, dueAt (null for unscheduled), takenAt, status
-  (taken / skipped / missed), nextDueAt + intervalMinutes for AfterDose rules.
+  (taken / skipped / missed), nextDueAt + intervalMinutes for AfterDose rules, shiftMinutes
+  (database version 5; the offset `dueAt` was computed with, null when the medicine does not
+  follow the time taken).
+
+The backup carries followsDose and shiftMinutes; older files read as off / null.
 
 DataStore for global settings and transient alert state (snoozedUntil per medicine,
 lastAlertAt, preAlertShownFor, stopped-for-today per medicine).
@@ -184,7 +218,9 @@ committed.
 
 ## Open questions
 
--
+- Follow the time taken: a *Back to usual time* action, and *Edit next reminder* for these
+  medicines, would need a stored offset instead of one derived from history; left out until
+  real use asks for them (taking the dose near the usual time already resets it).
 
 ## Decisions
 
@@ -204,6 +240,7 @@ committed.
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
 - Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01; amended 2026-12-02: repeat, vibrate and volume boost became global only, see below)
 - Repeat interval, vibrate and volume boost are global only; the other alert settings stay overridable per medicine (asked 2026-12-02)
+- A fixed schedule that follows the time taken is a per-medicine switch moving the fixed rules by one offset from the last taken dose, with a fixed 30 min tolerance; not a new rule kind, and not AfterDose with 24h (keeps one-tap take, missed doses, day filters and the early window; asked 2026-12-06)
 - Repository at stage early, on-demand CI APK build (asked 2026-12-01)
 - Sign every APK with the owner's personal release key, never a committed debug keystore (key stays private; asked 2026-12-01)
 
