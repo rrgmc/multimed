@@ -142,6 +142,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         controller.postpone(row.medicine.id, row.dueAt, minutes)
     }
 
+    fun postponeUntil(row: HomeRow, until: Long) = viewModelScope.launch {
+        controller.postponeUntil(row.medicine.id, row.dueAt, until)
+    }
+
     fun editNextReminder(medicine: Medicine, next: NextDose) = viewModelScope.launch {
         controller.editNextReminder(medicine.id, next)
     }

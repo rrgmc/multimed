@@ -218,9 +218,10 @@ committed.
 
 ## Open questions
 
-- Follow the time taken: a *Back to usual time* action, and *Edit next reminder* for these
-  medicines, would need a stored offset instead of one derived from history; left out until
-  real use asks for them (taking the dose near the usual time already resets it).
+- Follow the time taken: a *Back to usual time* action, and moving every later dose at once
+  for these medicines, would need a stored offset instead of one derived from history; left
+  out until real use asks for them (taking the dose near the usual time already resets it, and
+  *Postpone to…* plus taking the dose then moves the following days).
 
 ## Decisions
 
@@ -235,6 +236,7 @@ committed.
 - Per-medicine *Show in widget*, on by default; Home is unaffected (asked 2026-12-02)
 - A second widget for one chosen medicine, showing what fits its kind of schedule (mainly AfterDose: not started, time left with progress, effect ends) and more details as it grows (asked 2026-12-03)
 - Tapping a Home entry opens a popup with its details and only the actions that apply (take, skip or postpone the next dose, snooze an overdue one, stop for today / resume, edit next reminder, edit medicine); no ⋮ menu. Postpone moves the next dose's alarm later from its due time (asked 2026-12-03)
+- *Postpone to…* postpones the next dose, before it is due, by any duration from its due time or to a clock time, with the take sheet's picker; only that dose moves (a medicine that follows the time taken moves the next days when it is taken; asked 2026-12-06)
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)

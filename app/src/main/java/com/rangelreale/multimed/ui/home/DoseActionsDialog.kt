@@ -60,6 +60,8 @@ class DoseActions(
     val onSkip: (HomeRow) -> Unit,
     val onSnooze: (HomeRow, Int) -> Unit,
     val onPostpone: (HomeRow, Int) -> Unit,
+    /** Opens the picker to postpone the next dose by any duration or to a clock time. */
+    val onPostponeTo: (HomeRow) -> Unit,
     val onEditNext: (Medicine) -> Unit,
     val onStopForToday: (Medicine) -> Unit,
     val onResume: (Medicine) -> Unit,
@@ -119,7 +121,12 @@ fun DoseActionsDialog(
                 when {
                     dose == null -> Unit
                     dose.overdue -> MinutesRow(stringResource(R.string.snooze), SNOOZE_MINUTES) { m -> run { actions.onSnooze(dose, m) } }
-                    dose.isNext -> MinutesRow(stringResource(R.string.postpone), POSTPONE_MINUTES) { m -> run { actions.onPostpone(dose, m) } }
+                    dose.isNext -> {
+                        MinutesRow(stringResource(R.string.postpone), POSTPONE_MINUTES) { m -> run { actions.onPostpone(dose, m) } }
+                        OutlinedButton(onClick = { run { actions.onPostponeTo(dose) } }, modifier = Modifier.fillMaxWidth()) {
+                            Text(stringResource(R.string.postpone_to))
+                        }
+                    }
                 }
                 if (medicine.id in state.nextReminders) {
                     OutlinedButton(onClick = { run { actions.onEditNext(medicine) } }, modifier = Modifier.fillMaxWidth()) {
@@ -174,7 +181,11 @@ private fun Details(selection: HomeSelection, state: HomeState) {
             )
             row.snoozedUntil?.let {
                 Text(
-                    stringResource(if (row.overdue) R.string.snoozed_until else R.string.postponed_until, formatTime(context, it)),
+                    if (row.overdue) {
+                        stringResource(R.string.snoozed_until, formatTime(context, it))
+                    } else {
+                        stringResource(R.string.postponed_until, formatDueInSentence(context, it, now))
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }

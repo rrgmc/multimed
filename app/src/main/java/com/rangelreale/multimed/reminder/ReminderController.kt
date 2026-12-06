@@ -488,13 +488,29 @@ class ReminderController(
      * time. Ignored unless [dueAt] is still that next dose.
      */
     suspend fun postpone(medicineId: Long, dueAt: Long, minutes: Int) = mutex.withLock {
+        postponeLocked(medicineId, dueAt) { snoozedUntil ->
+            maxOf(dueAt, snoozedUntil ?: dueAt) + minutes.coerceAtLeast(1) * ScheduleLogic.MINUTE_MS
+        }
+    }
+
+    /**
+     * Postpones a medicine's next dose (not due yet, nothing pending) to [until], a time after
+     * its due time chosen as a duration or a clock time: it rings then, as a snooze set ahead of
+     * time. Only this dose moves (a medicine that follows the time taken moves the next ones
+     * when it is taken). Ignored unless [dueAt] is still that next dose and [until] is after it.
+     */
+    suspend fun postponeUntil(medicineId: Long, dueAt: Long, until: Long) = mutex.withLock {
+        if (until <= dueAt) return@withLock
+        postponeLocked(medicineId, dueAt) { until }
+    }
+
+    private suspend fun postponeLocked(medicineId: Long, dueAt: Long, until: (snoozedUntil: Long?) -> Long) {
         val now = clock()
-        val input = loadInput(medicineId) ?: return@withLock
+        val input = loadInput(medicineId) ?: return
         val status = ScheduleLogic.evaluate(input, now, zone())
-        if (status.pendingDueAt != null || status.stopped || status.nextDueAt != dueAt) return@withLock
-        val base = maxOf(dueAt, status.snoozedUntil ?: dueAt)
-        val until = base + minutes.coerceAtLeast(1) * ScheduleLogic.MINUTE_MS
-        settings.updateAlertState(medicineId) { it.copy(snoozedDueAt = dueAt, snoozedUntil = until) }
+        if (status.pendingDueAt != null || status.stopped || status.nextDueAt != dueAt) return
+        val end = until(status.snoozedUntil)
+        settings.updateAlertState(medicineId) { it.copy(snoozedDueAt = dueAt, snoozedUntil = end) }
         applyLocked()
     }
 

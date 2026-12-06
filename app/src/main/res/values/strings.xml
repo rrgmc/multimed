@@ -60,7 +60,8 @@
     </plurals>
     <string name="snoozed_until">Snoozed until %1$s</string>
     <string name="postpone">Postpone</string>
-    <string name="postponed_until">Postponed until %1$s</string>
+    <string name="postponed_until">Postponed, rings %1$s</string>
+    <string name="postpone_to">Postpone to…</string>
     <string name="skip_this_dose">Skip this dose</string>
     <!-- Popup of a Home item: when its dose is due, e.g. "Due at 8:00", "Due tomorrow at 8:00". -->
     <string name="dose_due">Due %1$s</string>

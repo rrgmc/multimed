@@ -116,6 +116,16 @@ class FollowDoseTest {
     }
 
     @Test
+    fun aPostponedDoseTakenWhenItRingsMovesTheNextDays() = runBlocking {
+        val id = add(daily8, since = at(3, 10, 6))
+        controller.postponeUntil(id, at(3, 10, 8), at(3, 10, 10))
+        // Only this dose moved: tomorrow is still 08:00 until it is taken.
+        assertEquals(at(3, 10, 10), alerts.alarmAt)
+        take(id, at(3, 10, 10))
+        assertEquals(at(3, 11, 10), status(id).nextDueAt)
+    }
+
+    @Test
     fun withoutTheSwitchNothingMoves() = runBlocking {
         val id = add(daily8, follows = false)
         take(id, at(3, 10, 10))

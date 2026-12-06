@@ -56,7 +56,7 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   times + offset, answered due times are compared without it (`usualBound`), and `shiftFor` is
   the offset to store with a new event. Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
-  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `postpone` (the next dose, from its due time), `stopForToday`, `resume`, `editNextReminder`,
+  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `postpone` / `postponeUntil` (the next dose, from its due time or to a chosen time), `stopForToday`, `resume`, `editNextReminder`,
   `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`,
   `exportBackup` / `importBackup` (replaces everything, then reschedules), medicine
   edits, history corrections), one mutex, each
