@@ -112,3 +112,22 @@ alarms.
   mid-day, phone off over a due time.
 - Battery and reliability check on the real phone for a week.
 - Tag `v1.0.0`.
+
+## M10 — Follow the time taken
+
+- Database version 5: `medicines.followsDose`, `dose_events.shiftMinutes`, with the migration
+  in `MigrationTest`; both in the backup codec, readable from older files.
+- `ScheduleLogic`: the offset from the latest taken dose (30 min tolerance, back to 0 near the
+  usual time), due times as usual time + offset in every function (`evaluate`, `matchDose`,
+  `upcoming`, `nextAlarm`, `nextHeadsUp`, `suggestDueAt`), answered due times compared without
+  the offset, and a dose closer to the next due time than to the previous one answering it
+  even beyond the early window.
+- Controller: taking or correcting a dose stores the offset its due time used; history
+  corrections and Undo move the schedule back through the same derivation.
+- Editor switch *Follow the time I take it*, rule summary text, *usual 08:00* on Home and in
+  the dose popup (English and pt-BR).
+- Tests: late within the tolerance, deliberate shift, back to usual, early beyond the window,
+  several times a day, Interval with a window, crossing midnight, DST, Undo of the shifting dose.
+
+**Done when** a daily medicine taken two hours late rings two hours later the next day, a few
+minutes late does not move it, and taking it near the usual time brings it back.
