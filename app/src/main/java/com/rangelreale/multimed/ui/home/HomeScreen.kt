@@ -65,6 +65,7 @@ fun HomeScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var takeFor by rememberSaveable { mutableStateOf<Long?>(null) }
     var editNextFor by rememberSaveable { mutableStateOf<Long?>(null) }
+    var postponeRow by remember { mutableStateOf<HomeRow?>(null) }
     // The item whose popup is open: a medicine, and the due time when it is a dose row.
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var selectedDueAt by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -118,12 +119,30 @@ fun HomeScreen(
                     onSkip = viewModel::skip,
                     onSnooze = viewModel::snooze,
                     onPostpone = viewModel::postpone,
+                    onPostponeTo = { postponeRow = it },
                     onEditNext = { editNextFor = it.id },
                     onStopForToday = viewModel::stopForToday,
                     onResume = viewModel::resume,
                     onEditMedicine = onEditMedicine,
                 ),
                 onDismiss = { selectedId = null },
+            )
+        }
+    }
+
+    postponeRow?.let { row ->
+        // The row as it is now: gone (taken, skipped, due) or no longer the next dose closes the sheet.
+        val current = state.upcoming.firstOrNull { it.medicine.id == row.medicine.id && it.dueAt == row.dueAt && it.isNext }
+        if (current == null) {
+            LaunchedEffect(row) { postponeRow = null }
+        } else {
+            PostponeSheet(
+                row = current,
+                onDismiss = { postponeRow = null },
+                onConfirm = { until ->
+                    viewModel.postponeUntil(current, until)
+                    postponeRow = null
+                },
             )
         }
     }
@@ -375,7 +394,7 @@ private fun UpcomingRow(row: HomeRow, now: Long, onClick: () -> Unit) {
             DoseLine(row, now, contentColor = MaterialTheme.colorScheme.onSurface)
             row.snoozedUntil?.let {
                 Text(
-                    stringResource(R.string.postponed_until, formatTime(context, it)),
+                    stringResource(R.string.postponed_until, formatDueInSentence(context, it, now)),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -396,6 +415,14 @@ private fun DoseLine(row: HomeRow, now: Long, contentColor: Color) {
     ) {
         Column(horizontalAlignment = Alignment.End) {
             Text(formatDue(context, row.dueAt, now), style = MaterialTheme.typography.titleMedium, color = contentColor, textAlign = TextAlign.End)
+            row.usualAt?.let {
+                Text(
+                    stringResource(R.string.usual_time, formatTime(context, it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor,
+                    textAlign = TextAlign.End,
+                )
+            }
             Text(
                 when {
                     remaining > 0 -> stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))

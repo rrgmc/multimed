@@ -40,7 +40,8 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   snooze, stop for today, last alert, heads-up shown). `resolveAlertSettings` applies a
   medicine's overrides (null column = use global): heads-up minutes, keep ringing, sound and
   early window. Repeat, vibrate and volume boost are global only (no column since database
-  version 2). `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
+  version 2). `Medicine.followsDose` / `DoseEvent.shiftMinutes` (database version 5): following
+  the time taken; each dated event keeps the offset its due time used. `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
   settings, recent durations; ids kept, alert state left out); a new column or setting goes in
   the codec too, readable from older files. `BackupDao` snapshots and replaces all tables in one
   transaction.
@@ -50,9 +51,12 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   the Home list (`upcoming`), the grouped next alarm (`nextAlarm`), the doses ringing now
   (`ringing`: the alarm's group), the next heads-up (`nextHeadsUp`) and the doses a shown
   banner still applies to (`headsUpShown`), course end (`shouldDeactivate`) and the due time a
-  past dose answered (`suggestDueAt`). Keep logic here, tested on the JVM.
+  past dose answered (`suggestDueAt`). Following the time taken: `currentShift` derives the
+  offset from the latest taken dose (never stored on its own), every function generates usual
+  times + offset, answered due times are compared without it (`usualBound`), and `shiftFor` is
+  the offset to store with a new event. Keep logic here, tested on the JVM.
 - `reminder/ReminderController`: the single entry point for state changes (`takeDose`,
-  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `postpone` (the next dose, from its due time), `stopForToday`, `resume`, `editNextReminder`,
+  `takeAll`, `skipDose`, `snooze`, `snoozeAll`, `postpone` / `postponeUntil` (the next dose, from its due time or to a chosen time), `stopForToday`, `resume`, `editNextReminder`,
   `onAlarmFired`, `onHeadsUp`, `hideHeadsUp`, `reschedule`, `refresh`, `updateSettings`,
   `exportBackup` / `importBackup` (replaces everything, then reschedules), medicine
   edits, history corrections), one mutex, each

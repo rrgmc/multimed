@@ -183,7 +183,8 @@ data class RuleDraft(
 /**
  * A medicine being added or edited; [original] is null for a new one. [showInWidget] false leaves
  * its doses out of the home-screen widget. [notes] show on the alarm screen; [memo] is longer
- * text kept for the record.
+ * text kept for the record. [followsDose] (*Follow the time I take it*) applies only while it has
+ * a fixed rule ([canFollowDose]).
  */
 data class MedicineDraft(
     val original: Medicine? = null,
@@ -198,8 +199,12 @@ data class MedicineDraft(
     val rules: List<RuleDraft> = emptyList(),
     val alerts: AlertOverrides = AlertOverrides(),
     val showInWidget: Boolean = true,
+    val followsDose: Boolean = false,
 ) {
     val isNew: Boolean get() = original == null
+
+    /** Following the time taken moves TimesOfDay and Interval rules; AfterDose ones never move. */
+    val canFollowDose: Boolean get() = rules.any { it.kind != RuleKind.AFTER_DOSE }
 
     private val totalDoses: Int? get() = totalDosesText.trim().toIntOrNull()
 
@@ -230,6 +235,7 @@ data class MedicineDraft(
             endDate = endDate,
             totalDoses = totalDoses?.takeIf { it > 0 },
             showInWidget = showInWidget,
+            followsDose = followsDose && canFollowDose,
         ),
     )
 
@@ -251,6 +257,7 @@ data class MedicineDraft(
                 rules = item.rules.map(RuleDraft::from),
                 alerts = AlertOverrides.from(m),
                 showInWidget = m.showInWidget,
+                followsDose = m.followsDose,
             )
         }
     }

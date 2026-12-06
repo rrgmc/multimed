@@ -69,6 +69,7 @@ class BackupTest {
                     id = 3, name = "Amoxicillin", doseText = "500 mg", notes = "with food", memo = "Prescribed by Dr. A.\nRefill in March.", color = 0xFF00FF00.toInt(),
                     activeSince = at(3, 1, 0), startDate = LocalDate.of(2026, 3, 1), endDate = LocalDate.of(2026, 3, 20),
                     totalDoses = 30, preAlertMinutes = 0, keepRinging = true, alarmSound = Medicine.SYSTEM_DEFAULT_SOUND, earlyWindowMinutes = 30,
+                    followsDose = true,
                 ),
                 listOf(
                     ScheduleRule(id = 10, medicineId = 3, kind = RuleKind.TIMES_OF_DAY, times = listOf(t(8), t(20)), days = DayFilter.weekdays(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)),
@@ -82,7 +83,7 @@ class BackupTest {
         ),
         doses = listOf(
             DoseEvent(id = 1, medicineId = 3, status = DoseStatus.TAKEN, dueAt = at(3, 2, 8), takenAt = at(3, 2, 8, 5)),
-            DoseEvent(id = 2, medicineId = 3, status = DoseStatus.MISSED, dueAt = at(3, 2, 20)),
+            DoseEvent(id = 2, medicineId = 3, status = DoseStatus.MISSED, dueAt = at(3, 2, 22), shiftMinutes = 120),
             DoseEvent(id = 4, medicineId = 5, status = DoseStatus.TAKEN, takenAt = at(3, 3, 9), nextDueAt = at(3, 3, 15), intervalMinutes = 360, startsSession = true),
         ),
         recentIntervals = mapOf(5L to listOf(360, 240)),
@@ -98,15 +99,17 @@ class BackupTest {
         val text = """
             {"format": "multimed-backup", "version": 1, "exportedAt": 5,
              "medicines": [{"id": 1, "name": "A", "activeSince": 0, "rules": [{"id": 1, "kind": "AFTER_DOSE"}]}],
-             "doses": []}
+             "doses": [{"id": 1, "medicineId": 1, "status": "TAKEN", "takenAt": 3}]}
         """
         val backup = BackupCodec.decode(text)
         assertEquals(GlobalSettings(), backup.settings)
         val medicine = backup.medicines.single()
         assertEquals(Medicine(id = 1, name = "A", activeSince = 0), medicine.medicine)
         assertTrue("shown in the widget unless the file says otherwise", medicine.medicine.showInWidget)
+        assertFalse("an older file does not follow the time taken", medicine.medicine.followsDose)
         assertEquals(ScheduleRule(id = 1, medicineId = 1, kind = RuleKind.AFTER_DOSE), medicine.rules.single())
         assertEquals(emptyMap<Long, List<Int>>(), backup.recentIntervals)
+        assertEquals(DoseEvent(id = 1, medicineId = 1, status = DoseStatus.TAKEN, takenAt = 3), backup.doses.single())
     }
 
     @Test

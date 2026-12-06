@@ -192,6 +192,20 @@ class AlarmControllerTest {
     }
 
     @Test
+    fun postponingToAChosenTimeMovesItsAlarmThere() = runBlocking {
+        val a = daily("A", 8)
+        now = at(3, 10, 6)
+        controller.postponeUntil(a, at(3, 10, 8), at(3, 10, 10, 20))
+        assertEquals(at(3, 10, 10, 20), alerts.alarmAt)
+        // A time not after the due time is refused.
+        controller.postponeUntil(a, at(3, 10, 8), at(3, 10, 7))
+        assertEquals(at(3, 10, 10, 20), alerts.alarmAt)
+        now = at(3, 10, 10, 20)
+        controller.onAlarmFired()
+        assertEquals(listOf(a), alerts.rings.single().doses.map { it.medicineId })
+    }
+
+    @Test
     fun postponeIgnoresADoseThatIsNotTheNextOne() = runBlocking {
         val a = daily("A", 8)
         now = at(3, 10, 7)

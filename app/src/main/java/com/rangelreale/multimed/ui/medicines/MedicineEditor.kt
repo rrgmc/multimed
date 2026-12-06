@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -138,6 +139,7 @@ fun MedicineEditorScreen(
             SectionTitle(stringResource(R.string.schedule))
             ErrorLines(errors, setOf(DraftError.NO_RULES, DraftError.MORE_THAN_ONE_AFTER_DOSE))
             RulesSection(draft, onEdit = { editingRule = it }, onDelete = { i -> onChange { d -> d.copy(rules = d.rules.filterIndexed { j, _ -> j != i }) } })
+            if (draft.canFollowDose) FollowDoseSwitch(draft.followsDose) { v -> onChange { it.copy(followsDose = v) } }
             SectionTitle(stringResource(R.string.course))
             ErrorLines(errors, setOf(DraftError.END_BEFORE_START, DraftError.END_IN_PAST))
             CourseSection(draft, errors, onChange)
@@ -289,6 +291,28 @@ private fun RulesSection(draft: MedicineDraft, onEdit: (Int) -> Unit, onDelete: 
     OutlinedButton(onClick = { onEdit(-1) }) {
         Icon(Icons.Filled.Add, contentDescription = null)
         Text(stringResource(R.string.add_rule), Modifier.padding(start = 8.dp))
+    }
+}
+
+/** *Follow the time I take it*, with what it does. */
+@Composable
+private fun FollowDoseSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .toggleable(value = checked, onValueChange = onChange, role = Role.Switch),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.follow_dose_time))
+            Text(
+                stringResource(R.string.follow_dose_time_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = null)
     }
 }
 

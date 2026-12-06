@@ -40,6 +40,8 @@ data class HomeRow(
     val snoozedUntil: Long? = null,
     /** The medicine's next dose (not due yet, nothing overdue): it can be skipped or postponed. */
     val isNext: Boolean = false,
+    /** The usual due time when following the time taken moved [dueAt], else null. */
+    val usualAt: Long? = null,
 )
 
 /**
@@ -140,6 +142,10 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
         controller.postpone(row.medicine.id, row.dueAt, minutes)
     }
 
+    fun postponeUntil(row: HomeRow, until: Long) = viewModelScope.launch {
+        controller.postponeUntil(row.medicine.id, row.dueAt, until)
+    }
+
     fun editNextReminder(medicine: Medicine, next: NextDose) = viewModelScope.launch {
         controller.editNextReminder(medicine.id, next)
     }
@@ -171,7 +177,15 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                 val status = statuses.getValue(dose.medicineId)
                 val isNext = !dose.overdue && status.pendingDueAt == null && !status.stopped && status.nextDueAt == dose.dueAt
                 val snoozedUntil = if (dose.overdue) dose.snoozedUntil else status.snoozedUntil.takeIf { isNext }
-                HomeRow(input.medicine, dose.dueAt, dose.overdue, input.alert.preAlertMinutes, snoozedUntil?.takeIf { it > now }, isNext)
+                HomeRow(
+                    input.medicine,
+                    dose.dueAt,
+                    dose.overdue,
+                    input.alert.preAlertMinutes,
+                    snoozedUntil?.takeIf { it > now },
+                    isNext,
+                    dose.usualAt,
+                )
             }
             val scheduled = rows.map { it.medicine.id }.toSet()
             val choices = active.map { item ->

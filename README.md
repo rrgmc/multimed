@@ -63,7 +63,14 @@ In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose
 - **After each dose**: the next dose is due a set time after you take the last one. When you take
   it you can pick a different interval, or a clock time, for that one dose.
 
-Each rule can apply every day, on chosen weekdays, or every N days. Under **Course** you can set a
+Each rule can apply every day, on chosen weekdays, or every N days.
+
+With times of day or every few hours, **Follow the time I take it** makes the schedule follow
+you: take the 08:00 dose at 10:00 and the next one is due at 10:00 too. A dose taken a few minutes
+late (up to 30) does not move it, and taking one near the usual time brings it back. The **Next**
+tab shows the usual time ("usual 08:00") next to a moved one.
+
+Under **Course** you can set a
 start date, an end date or a total number of doses; when the course ends the medicine stops
 reminding you (you can turn it back on). **Memo** holds longer text for your records, such as who
 prescribed it or when to refill; it shows only in the editor.
@@ -81,7 +88,8 @@ early-dose window instead of the defaults from Settings.
 
 Lists the doses coming up with a countdown ("in 2h 19m"). Overdue doses are on top with **Take**,
 **Skip** and **Snooze**. Tap any entry for its details (due time, countdown, last dose, notes)
-and what you can do with it: take it now, skip or postpone the next dose, snooze an overdue one,
+and what you can do with it: take it now, skip or postpone the next dose (15, 30 or 60 minutes,
+or **Postpone to…** any duration or clock time), snooze an overdue one,
 **Stop for today** (or **Resume**), **Edit next reminder** for "after each dose" medicines and
 **Edit medicine**. **Take now** there logs a dose early. A medicine with no dose scheduled (an
 "after each dose" one not started yet) is listed too: tap it and **Start** to log its first dose.
@@ -106,7 +114,8 @@ minute and starts again a few minutes later, until you answer. A dose you never 
 never pile up.
 
 Taking a dose up to two hours early (adjustable) counts as that scheduled dose, which then does
-not ring.
+not ring. A medicine that follows the time taken counts any dose closer to the next scheduled one
+than to the last as that next dose.
 
 <br clear="right">
 

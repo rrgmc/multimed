@@ -112,6 +112,19 @@ class MedicineDraftTest {
     }
 
     @Test
+    fun followsDoseRoundTripsAndNeedsAFixedRule() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, followsDose = true)
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.timesOfDay(4, listOf(t(8))))))
+        assertTrue(draft.followsDose)
+        assertTrue(draft.canFollowDose)
+        assertEquals(original, draft.toMedicine(now = 0))
+        // With only an AfterDose rule there is nothing to move: the switch is hidden and off.
+        val afterDoseOnly = draft.copy(rules = listOf(RuleDraft(kind = RuleKind.AFTER_DOSE)))
+        assertFalse(afterDoseOnly.canFollowDose)
+        assertFalse(afterDoseOnly.toMedicine(now = 0).followsDose)
+    }
+
+    @Test
     fun memoRoundTripsThroughTheDraft() {
         val original = Medicine(id = 4, name = "A", activeSince = 99, notes = "with food", memo = "line 1\nline 2")
         val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))

@@ -162,4 +162,33 @@ class MigrationTest {
             room.close()
         }
     }
+
+    @Test
+    fun version4FollowsNoDoseTimeAndKeepsNoOffset() = runBlocking {
+        createVersion(4).use { db ->
+            db.execSQL(
+                "INSERT INTO medicines (id, name, doseText, notes, color, active, activeSince, startDate, endDate, " +
+                    "totalDoses, preAlertMinutes, keepRinging, alarmSound, earlyWindowMinutes, showInWidget, memo) " +
+                    "VALUES (1, 'A', '', '', 7, 1, 1000, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 'm')",
+            )
+            db.execSQL(
+                "INSERT INTO dose_events (id, medicineId, status, dueAt, takenAt, nextDueAt, intervalMinutes, " +
+                    "startsSession) VALUES (1, 1, 'TAKEN', 400, 500, NULL, NULL, 0)",
+            )
+        }
+
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            assertEquals(
+                Medicine(id = 1, name = "A", color = 7, activeSince = 1000, memo = "m", followsDose = false),
+                room.medicineDao().get(1),
+            )
+            assertEquals(
+                listOf(DoseEvent(id = 1, medicineId = 1, status = DoseStatus.TAKEN, dueAt = 400, takenAt = 500, shiftMinutes = null)),
+                room.doseEventDao().forMedicine(1),
+            )
+        } finally {
+            room.close()
+        }
+    }
 }

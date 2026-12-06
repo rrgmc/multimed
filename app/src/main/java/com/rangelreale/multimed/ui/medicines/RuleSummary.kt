@@ -13,12 +13,17 @@ import java.time.format.TextStyle
 
 /** One-line descriptions of schedule rules for the Medicines list and the editor. */
 object RuleSummary {
-    /** Every rule of a medicine, separated by "; ". */
-    fun describeAll(rules: List<ScheduleRule>, res: Resources, time: (LocalTime) -> String): String =
+    /**
+     * Every rule of a medicine, separated by "; ", then *follows the time taken* when
+     * [followsDose] and it has a fixed rule.
+     */
+    fun describeAll(rules: List<ScheduleRule>, res: Resources, time: (LocalTime) -> String, followsDose: Boolean = false): String =
         if (rules.isEmpty()) {
             res.getString(R.string.summary_no_rules)
         } else {
-            rules.joinToString("; ") { describe(it, res, time) }
+            val parts = rules.map { describe(it, res, time) }
+            val follows = followsDose && rules.any { it.kind != RuleKind.AFTER_DOSE }
+            (if (follows) parts + res.getString(R.string.summary_follows_dose) else parts).joinToString("; ")
         }
 
     fun describe(rule: ScheduleRule, res: Resources, time: (LocalTime) -> String): String {

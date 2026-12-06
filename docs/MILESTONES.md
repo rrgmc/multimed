@@ -126,6 +126,8 @@ alarms.
   corrections and Undo move the schedule back through the same derivation.
 - Editor switch *Follow the time I take it*, rule summary text, *usual 08:00* on Home and in
   the dose popup (English and pt-BR).
+- *Postpone to…* in the dose popup: the next dose, before it is due, by any duration or to a
+  clock time (this dose only).
 - Tests: late within the tolerance, deliberate shift, back to usual, early beyond the window,
   several times a day, Interval with a window, crossing midnight, DST, Undo of the shifting dose.
 
