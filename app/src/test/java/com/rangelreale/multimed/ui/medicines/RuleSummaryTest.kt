@@ -54,4 +54,16 @@ class RuleSummaryTest {
             RuleSummary.describeAll(listOf(ScheduleRule.timesOfDay(1, listOf(t(8))), ScheduleRule.afterDose(1, 120)), res, clock),
         )
     }
+
+    @Test
+    fun followingTheTimeTaken() {
+        assertEquals(
+            "08:00 · every day; follows the time taken",
+            RuleSummary.describeAll(listOf(ScheduleRule.timesOfDay(1, listOf(t(8)))), res, clock, followsDose = true),
+        )
+        assertEquals(
+            "2h after each dose",
+            RuleSummary.describeAll(listOf(ScheduleRule.afterDose(1, 120)), res, clock, followsDose = true),
+        )
+    }
 }

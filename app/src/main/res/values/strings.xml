@@ -64,6 +64,7 @@
     <string name="skip_this_dose">Skip this dose</string>
     <!-- Popup of a Home item: when its dose is due, e.g. "Due at 8:00", "Due tomorrow at 8:00". -->
     <string name="dose_due">Due %1$s</string>
+    <string name="usual_time">usual %1$s</string>
     <string name="close">Close</string>
     <string name="permissions_warning">Some permissions are missing: reminders may not ring on time.</string>
     <string name="fix">Fix</string>
@@ -200,6 +201,8 @@
     <string name="keep_editing">Keep editing</string>
     <string name="color">Color</string>
     <string name="show_in_widget">Show in widget</string>
+    <string name="follow_dose_time">Follow the time I take it</string>
+    <string name="follow_dose_time_hint">A dose taken more than 30 min off its time moves the next ones by as much; one taken near the usual time brings them back.</string>
     <string name="color_option">Color %1$d</string>
     <string name="schedule">Schedule</string>
     <string name="add_rule">Add rule</string>
@@ -264,6 +267,7 @@
     <string name="summary_interval_window">Every %1$s from %2$s, %3$s–%4$s</string>
     <string name="summary_after_dose">%1$s after each dose</string>
     <string name="summary_every_day">every day</string>
+    <string name="summary_follows_dose">follows the time taken</string>
     <plurals name="summary_every_n_days">
         <item quantity="one">every day</item>
         <item quantity="other">every %d days</item>

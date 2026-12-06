@@ -396,6 +396,14 @@ private fun DoseLine(row: HomeRow, now: Long, contentColor: Color) {
     ) {
         Column(horizontalAlignment = Alignment.End) {
             Text(formatDue(context, row.dueAt, now), style = MaterialTheme.typography.titleMedium, color = contentColor, textAlign = TextAlign.End)
+            row.usualAt?.let {
+                Text(
+                    stringResource(R.string.usual_time, formatTime(context, it)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = contentColor,
+                    textAlign = TextAlign.End,
+                )
+            }
             Text(
                 when {
                     remaining > 0 -> stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))

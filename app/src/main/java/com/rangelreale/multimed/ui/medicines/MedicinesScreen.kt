@@ -111,7 +111,7 @@ private fun MedicineCard(
                     }
                 }
                 Text(
-                    RuleSummary.describeAll(item.rules, context.resources, clock),
+                    RuleSummary.describeAll(item.rules, context.resources, clock, medicine.followsDose),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

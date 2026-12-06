@@ -65,6 +65,7 @@
     <string name="skip_this_dose">Pular esta dose</string>
     <!-- Popup of a Home item: when its dose is due, e.g. "Due at 8:00", "Due tomorrow at 8:00". -->
     <string name="dose_due">Prevista %1$s</string>
+    <string name="usual_time">habitual %1$s</string>
     <string name="close">Fechar</string>
     <string name="permissions_warning">Faltam algumas permissões: os lembretes podem não tocar na hora.</string>
     <string name="fix">Corrigir</string>
@@ -200,6 +201,8 @@
     <string name="keep_editing">Continuar editando</string>
     <string name="color">Cor</string>
     <string name="show_in_widget">Mostrar no widget</string>
+    <string name="follow_dose_time">Seguir o horário em que tomo</string>
+    <string name="follow_dose_time_hint">Uma dose tomada mais de 30 min fora do horário muda as próximas na mesma medida; uma tomada perto do horário habitual as traz de volta.</string>
     <string name="color_option">Cor %1$d</string>
     <string name="schedule">Horários</string>
     <string name="add_rule">Adicionar regra</string>
@@ -264,6 +267,7 @@
     <string name="summary_interval_window">A cada %1$s a partir de %2$s, %3$s–%4$s</string>
     <string name="summary_after_dose">%1$s após cada dose</string>
     <string name="summary_every_day">todos os dias</string>
+    <string name="summary_follows_dose">segue o horário em que foi tomada</string>
     <plurals name="summary_every_n_days" tools:ignore="ImpliedQuantity">
         <item quantity="one">todos os dias</item>
         <item quantity="many">a cada %d dias</item>

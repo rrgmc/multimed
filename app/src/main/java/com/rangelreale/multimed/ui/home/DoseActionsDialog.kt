@@ -159,6 +159,9 @@ private fun Details(selection: HomeSelection, state: HomeState) {
             val row = selection.row
             val remaining = row.dueAt - now
             Text(stringResource(R.string.dose_due, formatDueInSentence(context, row.dueAt, now)), style = MaterialTheme.typography.titleMedium)
+            row.usualAt?.let {
+                Text(stringResource(R.string.usual_time, formatTime(context, it)), style = MaterialTheme.typography.bodyMedium, color = secondary)
+            }
             Text(
                 when {
                     remaining > 0 -> stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))
