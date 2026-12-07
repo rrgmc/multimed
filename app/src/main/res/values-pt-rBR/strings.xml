@@ -202,6 +202,8 @@
     <string name="keep_editing">Continuar editando</string>
     <string name="color">Cor</string>
     <string name="show_in_widget">Mostrar no widget</string>
+    <string name="medicine_active">Ativo</string>
+    <string name="medicine_active_hint">Desligado: sem lembretes, e sai de Próximas e dos widgets até você ligar de novo.</string>
     <string name="follow_dose_time">Seguir o horário em que tomo</string>
     <string name="follow_dose_time_hint">Uma dose tomada mais de 30 min fora do horário muda as próximas na mesma medida; uma tomada perto do horário habitual as traz de volta.</string>
     <string name="color_option">Cor %1$d</string>

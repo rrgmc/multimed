@@ -75,6 +75,10 @@ start date, an end date or a total number of doses; when the course ends the med
 reminding you (you can turn it back on). **Memo** holds longer text for your records, such as who
 prescribed it or when to refill; it shows only in the editor.
 
+To pause a medicine without deleting it, open it and turn off **Active** (or choose
+**Deactivate** in its ⋮ menu): it stops reminding you and leaves the **Next** tab and the widgets,
+keeping its history, until you turn it back on.
+
 Leaving the editor with unsaved changes asks before discarding them.
 
 Under **Alerts**, a medicine can have its own heads-up time, alarm sound, keep-ringing setting and

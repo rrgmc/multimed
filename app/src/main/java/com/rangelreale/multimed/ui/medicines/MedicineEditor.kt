@@ -134,6 +134,7 @@ fun MedicineEditorScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            if (!draft.isNew) ActiveSwitch(draft.active) { v -> onChange { it.copy(active = v) } }
             BasicsSection(draft, errors, onChange)
             // Errors show next to what they are about; rule errors on the rule itself.
             SectionTitle(stringResource(R.string.schedule))
@@ -294,9 +295,21 @@ private fun RulesSection(draft: MedicineDraft, onEdit: (Int) -> Unit, onDelete: 
     }
 }
 
+/** *Active*: off deactivates the medicine when saved (the same as *Deactivate* in its menu). */
+@Composable
+private fun ActiveSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    LabeledSwitch(stringResource(R.string.medicine_active), stringResource(R.string.medicine_active_hint), checked, onChange)
+}
+
 /** *Follow the time I take it*, with what it does. */
 @Composable
 private fun FollowDoseSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
+    LabeledSwitch(stringResource(R.string.follow_dose_time), stringResource(R.string.follow_dose_time_hint), checked, onChange)
+}
+
+/** A switch row with its [label] and a [hint] under it. */
+@Composable
+private fun LabeledSwitch(label: String, hint: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -305,9 +318,9 @@ private fun FollowDoseSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(stringResource(R.string.follow_dose_time))
+            Text(label)
             Text(
-                stringResource(R.string.follow_dose_time_hint),
+                hint,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

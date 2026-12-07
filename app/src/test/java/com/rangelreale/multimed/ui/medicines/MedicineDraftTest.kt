@@ -103,6 +103,17 @@ class MedicineDraftTest {
     }
 
     @Test
+    fun activeSwitchChangesOnlyAnExistingMedicine() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, active = false)
+        val draft = MedicineDraft.from(MedicineWithRules(original, emptyList()))
+        assertFalse(draft.active)
+        assertFalse("unchanged", draft.activeChanged)
+        assertTrue("turned on", draft.copy(active = true).activeChanged)
+        assertFalse("the saved medicine keeps its state; the switch applies through setActive", draft.copy(active = true).toMedicine(now = 0).active)
+        assertFalse("a new medicine is always active", MedicineDraft(active = false).activeChanged)
+    }
+
+    @Test
     fun showInWidgetRoundTripsThroughTheDraft() {
         val original = Medicine(id = 4, name = "A", activeSince = 99, showInWidget = false)
         val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
