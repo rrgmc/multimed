@@ -70,7 +70,10 @@ class MedicinesViewModel(app: Application) : AndroidViewModel(app) {
         _editor.value = null
     }
 
-    /** Saves the draft through the controller, or shows its errors. */
+    /**
+     * Saves the draft through the controller, or shows its errors. A changed *Active* switch is
+     * applied after the save, so a new end date or dose count can let an ended course reactivate.
+     */
     fun save() {
         val state = _editor.value ?: return
         if (state.saving) return
@@ -81,16 +84,20 @@ class MedicinesViewModel(app: Application) : AndroidViewModel(app) {
         _editor.value = state.copy(saving = true)
         viewModelScope.launch {
             val draft = state.draft
-            controller.saveMedicine(draft.toMedicine(System.currentTimeMillis()), draft.toRules())
+            val medicine = draft.toMedicine(System.currentTimeMillis())
+            val id = controller.saveMedicine(medicine, draft.toRules())
+            if (draft.activeChanged && id != 0L && !controller.setActive(id, draft.active)) showReactivateFailed(medicine.name)
             _editor.value = null
         }
     }
 
     fun setActive(medicine: Medicine, active: Boolean) = viewModelScope.launch {
-        if (!controller.setActive(medicine.id, active)) {
-            val app = getApplication<Application>()
-            Toast.makeText(app, app.getString(R.string.reactivate_failed, medicine.name), Toast.LENGTH_LONG).show()
-        }
+        if (!controller.setActive(medicine.id, active)) showReactivateFailed(medicine.name)
+    }
+
+    private fun showReactivateFailed(name: String) {
+        val app = getApplication<Application>()
+        Toast.makeText(app, app.getString(R.string.reactivate_failed, name), Toast.LENGTH_LONG).show()
     }
 
     fun delete(medicine: Medicine) = viewModelScope.launch { controller.deleteMedicine(medicine.id) }

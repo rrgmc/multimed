@@ -202,6 +202,8 @@
     <string name="keep_editing">Keep editing</string>
     <string name="color">Color</string>
     <string name="show_in_widget">Show in widget</string>
+    <string name="medicine_active">Active</string>
+    <string name="medicine_active_hint">Off: no reminders, and it leaves Next and the widgets until you turn it back on.</string>
     <string name="follow_dose_time">Follow the time I take it</string>
     <string name="follow_dose_time_hint">A dose taken more than 30 min off its time moves the next ones by as much; one taken near the usual time brings them back.</string>
     <string name="color_option">Color %1$d</string>
