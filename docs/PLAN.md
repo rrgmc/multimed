@@ -55,9 +55,10 @@ active flag, an optional start and end date, alert overrides (see Settings), and
 - **AfterDose** — the next dose is
   due a chosen duration after the previous one was taken. When logging, the user picks a
   duration (default = the rule's interval, ±15 min steps, recently used durations as quick
-  choices, one tap to round to the nearest :00/:30) or an explicit clock time, and can set
-  the real *taken at* time. *Edit next reminder* changes it later. Supports *stop for today*
-  and shows *effect ends at* while stopped.
+  choices) or an explicit clock time, and can set the real *taken at* time. *Edit next
+  reminder* changes it later. Supports *stop for today* and shows *effect ends at* while
+  stopped; *Log and stop for today* does both at once, for a medicine taken once a day whose
+  next dose only marks when the effect ends.
 
 Day filter: every day, specific weekdays, or every N days counted from the start date.
 
@@ -98,7 +99,7 @@ filter and, for Interval, its daily window.
 *Stop for today* works per medicine for every rule kind: an AfterDose medicine stays stopped
 until its next dose is logged; a fixed-schedule medicine resumes at its first occurrence of
 the next day. While stopped, Home shows *effect ends at* (the planned next dose) for
-AfterDose medicines.
+AfterDose medicines; Resume is in the entry's popup, not on the card.
 
 An overdue dose becomes **missed** (recorded in history) as soon as the next occurrence of
 the same medicine comes due; only the latest occurrence stays pending, so doses never stack.
@@ -240,6 +241,8 @@ committed.
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
+- The log-dose sheet of an AfterDose medicine also has *Log and stop for today*; the next-dose picker has no rounding to :00/:30, which was never used (asked 2026-12-15)
+- The stopped card on Home shows time, a short label and countdown like the other entries, with no Resume button (the popup has it) (asked 2026-12-15)
 - Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01; amended 2026-12-02: repeat, vibrate and volume boost became global only, see below)
 - Repeat interval, vibrate and volume boost are global only; the other alert settings stay overridable per medicine (asked 2026-12-02)
 - A fixed schedule that follows the time taken is a per-medicine switch moving the fixed rules by one offset from the last taken dose, with a fixed 30 min tolerance; not a new rule kind, and not AfterDose with 24h (keeps one-tap take, missed doses, day filters and the early window; asked 2026-12-06)

@@ -62,8 +62,8 @@ and idle, after a reboot, and across a time change. Tag `v0.1.0`.
 
 ## M4 — AfterDose doses
 
-- Log-dose sheet: duration choices (rule default, ±15 min, recent durations), round to
-  :00/:30, explicit clock time, editable *taken at*.
+- Log-dose sheet: duration choices (rule default, ±15 min, recent durations), explicit clock
+  time, editable *taken at*.
 - *Edit next reminder*.
 - *Stop for today* per medicine for every rule kind; *effect ends at* on Home.
 

@@ -20,24 +20,6 @@ class NextReminderMathTest {
     }
 
     @Test
-    fun roundsDownAndUpToTheNearestHalfHour() {
-        val due = at(3, 10, 11, 47)
-        assertEquals(at(3, 10, 11, 30), NextReminderMath.roundToHalfHour(due, up = false, NY))
-        assertEquals(at(3, 10, 12), NextReminderMath.roundToHalfHour(due, up = true, NY))
-        // Already on :00 / :30: no rounding offered.
-        assertEquals(emptyList<Long>(), NextReminderMath.roundChoices(at(3, 10, 12), at(3, 10, 9), NY))
-        // Up past midnight.
-        assertEquals(at(3, 11, 0), NextReminderMath.roundToHalfHour(at(3, 10, 23, 40), up = true, NY))
-    }
-
-    @Test
-    fun roundingToATimeAlreadyPastIsNotOffered() {
-        val due = at(3, 10, 9, 10)
-        assertEquals(listOf(at(3, 10, 9), at(3, 10, 9, 30)), NextReminderMath.roundChoices(due, at(3, 10, 8), NY))
-        assertEquals(listOf(at(3, 10, 9, 30)), NextReminderMath.roundChoices(due, at(3, 10, 9, 5), NY))
-    }
-
-    @Test
     fun durationCountsFromTheTakenTime() {
         assertEquals(at(3, 10, 11, 30), NextReminderMath.resolve(at(3, 10, 8), NextDose.After(210), at(3, 10, 9), NY))
         // Across midnight.

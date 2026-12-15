@@ -65,9 +65,8 @@ fun rememberNextReminderState(key: Any?, initialMinutes: Int, initialAt: LocalTi
     remember(key) { NextReminderState(initialMinutes, initialAt) }
 
 /**
- * The next-reminder picker: a duration (quick choices, ±15 min) or a clock time, the
- * resulting next dose time, and one tap to round it down or up to :00 / :30 (which switches to
- * that clock time).
+ * The next-reminder picker: a duration (quick choices, ±15 min) or a clock time, and the
+ * resulting next dose time.
  *
  * @param quickChoices the rule's default duration first, then the recently used ones.
  * @param takenAt when the dose was taken: durations count from it.
@@ -155,30 +154,6 @@ fun NextReminderPicker(
                 style = MaterialTheme.typography.bodyLarge,
                 color = if (due > now) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
             )
-            val rounded = NextReminderMath.roundChoices(due, now, zone)
-            if (rounded.isNotEmpty()) {
-                // Rounding switches to the clock time so the reminder lands exactly on :00 / :30.
-                // FlowRow: with a large font the buttons move to the next line instead of being squeezed.
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Text(
-                        stringResource(R.string.round_to),
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.align(Alignment.CenterVertically),
-                    )
-                    rounded.forEach { time ->
-                        OutlinedButton(onClick = {
-                            state.at = time.toLocalTime(zone)
-                            state.useTime = true
-                        }) {
-                            val arrow = if (time < due) R.string.round_down else R.string.round_up
-                            Text(stringResource(arrow, formatTime(context, time)), maxLines = 1, softWrap = false)
-                        }
-                    }
-                }
-            }
         }
     }
 

@@ -99,11 +99,23 @@ class ReminderController(
      * Logs a dose of [medicineId] taken at [takenAt]. It answers the pending dose, satisfies the
      * next fixed one when early enough, or is recorded as an extra dose ([ScheduleLogic.matchDose]);
      * occurrences it supersedes are recorded as missed. For an AfterDose medicine [next] sets the
-     * next reminder (default: the rule's interval after [takenAt]). Returns null if the medicine
-     * no longer exists.
+     * next reminder (default: the rule's interval after [takenAt]). With [stopForToday] the
+     * medicine is then stopped for today in the same step: an AfterDose next dose only marks when
+     * the effect ends, and nothing rings until the next dose is logged. Returns null if the
+     * medicine no longer exists.
      */
-    suspend fun takeDose(medicineId: Long, takenAt: Long, next: NextDose? = null): TakeResult? = mutex.withLock {
+    suspend fun takeDose(
+        medicineId: Long,
+        takenAt: Long,
+        next: NextDose? = null,
+        stopForToday: Boolean = false,
+    ): TakeResult? = mutex.withLock {
         val result = takeLocked(medicineId, takenAt, next)
+        if (result != null && stopForToday && medicineDao.get(medicineId)?.active == true) {
+            // After the dose just logged: an AfterDose stop ends at a dose taken at or after it.
+            val stoppedAt = maxOf(clock(), takenAt) + 1
+            settings.updateAlertState(medicineId) { it.copy(stoppedAt = stoppedAt, snoozedDueAt = null, snoozedUntil = null) }
+        }
         applyLocked()
         result
     }
