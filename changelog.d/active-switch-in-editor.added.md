@@ -1,1 +1,0 @@
-- The medicine editor has an **Active** switch: turn it off to stop a medicine's reminders and take it off Next and the widgets, without deleting it.
