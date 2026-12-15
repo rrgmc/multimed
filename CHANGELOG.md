@@ -7,6 +7,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+
+- The medicine editor has an **Active** switch: turn it off to stop a medicine's reminders and take it off Next and the widgets, without deleting it.
+- **Log and stop for today** when logging a dose of an "after each dose" medicine: for one taken once a day, the next dose only marks when the effect ends and nothing rings until the next dose.
+- **Stop for today** on the alarm notification of a single medicine, in place of Snooze 15.
+
+### Changed
+
+- A medicine stopped for today on Home shows its time, a short label and the countdown, like the other entries, instead of a sentence that wrapped over several lines, and no longer has its own Resume button (tap it: the popup has Resume). Its popup says the effect "ended" once that time has passed.
+
+### Removed
+
+- The buttons that rounded the next dose to :00 / :30 when logging a dose.
+
 ## [1.1.0] - 2026-12-06
 
 ### Added
