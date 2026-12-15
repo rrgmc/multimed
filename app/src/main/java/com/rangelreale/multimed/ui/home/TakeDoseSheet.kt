@@ -15,6 +15,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -48,7 +49,9 @@ import java.time.ZoneId
 /**
  * Bottom sheet to log a dose: which medicine (fixed when [initialMedicineId] comes from an
  * overdue row, the notification or the alarm screen) and when it was taken (default now). An
- * AfterDose medicine also chooses its next dose with the [NextReminderPicker].
+ * AfterDose medicine also chooses its next dose with the [NextReminderPicker], and can be logged
+ * and stopped for today at once (for a dose taken once a day: the next one only marks when the
+ * effect ends).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +59,7 @@ fun TakeDoseSheet(
     choices: List<TakeChoice>,
     initialMedicineId: Long?,
     onDismiss: () -> Unit,
-    onConfirm: (Medicine, takenAt: Long, next: NextDose?) -> Unit,
+    onConfirm: (Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val now = rememberNow()
@@ -96,15 +99,31 @@ fun TakeDoseSheet(
                 Text(stringResource(R.string.next_reminder), style = MaterialTheme.typography.titleMedium)
                 NextReminderPicker(next, selected.quickChoices, effectiveTakenAt, now)
             }
-            Button(
-                onClick = {
-                    val choice = selected ?: return@Button
+            val canLog = selected != null && (!selected.afterDose || next.toNextDose() != null)
+            val confirm = { stop: Boolean ->
+                selected?.let { choice ->
                     val at = if (takenAtEdited) takenAt else System.currentTimeMillis()
-                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null)
-                },
-                enabled = selected != null && (!selected.afterDose || next.toNextDose() != null),
+                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null, stop)
+                }
+                Unit
+            }
+            Button(
+                onClick = { confirm(false) },
+                enabled = canLog,
                 modifier = Modifier.fillMaxWidth().height(56.dp),
             ) { Text(stringResource(R.string.log_dose)) }
+            if (selected?.afterDose == true) {
+                OutlinedButton(
+                    onClick = { confirm(true) },
+                    enabled = canLog,
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                ) { Text(stringResource(R.string.log_dose_and_stop)) }
+                Text(
+                    stringResource(R.string.log_dose_and_stop_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 

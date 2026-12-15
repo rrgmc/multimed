@@ -47,6 +47,10 @@ class ActionReceiver : BroadcastReceiver() {
                 val minutes = intent.getIntExtra(EXTRA_MINUTES, DEFAULT_SNOOZE_MINUTES)
                 runAsync(context) { it.snoozeAll(minutes) }
             }
+            ACTION_STOP_FOR_TODAY -> {
+                val id = intent.getLongExtra(EXTRA_ID, 0)
+                if (id != 0L) runAsync(context) { it.stopForToday(id) }
+            }
             ACTION_HIDE_HEADS_UP -> {
                 val ids = intent.getLongArrayExtra(EXTRA_IDS) ?: LongArray(0)
                 val dueTimes = intent.getLongArrayExtra(EXTRA_DUE_TIMES) ?: LongArray(0)
@@ -59,6 +63,8 @@ class ActionReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_SNOOZE_ALL = "com.rangelreale.multimed.SNOOZE_ALL"
         const val ACTION_HIDE_HEADS_UP = "com.rangelreale.multimed.HIDE_HEADS_UP"
+        const val ACTION_STOP_FOR_TODAY = "com.rangelreale.multimed.STOP_FOR_TODAY"
+        const val EXTRA_ID = "id"
         const val EXTRA_MINUTES = "minutes"
         const val EXTRA_IDS = "ids"
         const val EXTRA_DUE_TIMES = "due_times"

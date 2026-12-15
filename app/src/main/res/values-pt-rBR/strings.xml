@@ -35,6 +35,10 @@
     <string name="resume">Retomar</string>
     <string name="effect_ends_at">O efeito termina %1$s</string>
     <string name="effect_ended_ago">Terminou há %1$s</string>
+    <string name="effect_ended_at">O efeito terminou %1$s</string>
+    <!-- Stopped card on Home: a small label between the time and its countdown. -->
+    <string name="effect_end_label">fim do efeito</string>
+    <string name="resumes_label">retoma</string>
     <string name="stopped_until_next_dose">Até registrar a próxima dose</string>
     <string name="resumes_at">Retoma %1$s</string>
     <string name="take_now">Tomar agora</string>
@@ -42,6 +46,7 @@
     <string name="skip">Pular</string>
     <string name="countdown_in">em %1$s</string>
     <string name="countdown_late">%1$s de atraso</string>
+    <string name="countdown_ago">há %1$s</string>
     <string name="countdown_due_now">Agora</string>
     <string name="due_tomorrow">Amanhã %1$s</string>
     <string name="due_yesterday">Ontem %1$s</string>
@@ -157,6 +162,10 @@
     <!-- Take a dose -->
     <string name="log_dose_title">Registrar uma dose</string>
     <string name="log_dose">Registrar dose</string>
+    <!-- Take sheet of an AfterDose medicine: logs the dose, then stops it for today (the next dose only marks when the effect ends). -->
+    <string name="log_dose_and_stop">Registrar e parar por hoje</string>
+    <string name="log_dose_and_stop_hint">A próxima dose só marca o fim do efeito: nada toca até você registrar outra dose.</string>
+    <string name="dose_logged_stopped">%1$s registrado, parado por hoje</string>
     <string name="taken_at">Tomada: %1$s</string>
     <string name="taken_at_title">Tomada às</string>
     <string name="next_dose_at">Próxima dose %1$s (em %2$s)</string>
@@ -167,9 +176,6 @@
     <string name="mode_at_time">Em um horário</string>
     <string name="step_minus_15">−15m</string>
     <string name="step_plus_15">+15m</string>
-    <string name="round_to">Arredondar para</string>
-    <string name="round_down">↓ %1$s</string>
-    <string name="round_up">↑ %1$s</string>
     <string name="edit_next_reminder">Editar próximo lembrete</string>
     <string name="last_taken_at">Última dose tomada %1$s</string>
     <string name="dose_logged">%1$s registrado</string>

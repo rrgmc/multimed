@@ -95,7 +95,6 @@ fun HomeScreen(
                     onTake = { takeFor = it.medicine.id },
                     onSkip = viewModel::skip,
                     onSnooze = viewModel::snooze,
-                    onResume = viewModel::resume,
                     onSelect = { medicine, dueAt ->
                         selectedId = medicine.id
                         selectedDueAt = dueAt
@@ -170,8 +169,8 @@ fun HomeScreen(
             choices = state.choices,
             initialMedicineId = takeFor,
             onDismiss = dismiss,
-            onConfirm = { medicine: Medicine, takenAt: Long, next: NextDose? ->
-                viewModel.take(medicine, takenAt, next)
+            onConfirm = { medicine: Medicine, takenAt: Long, next: NextDose?, stop: Boolean ->
+                viewModel.take(medicine, takenAt, next, stop)
                 dismiss()
             },
         )
@@ -212,7 +211,6 @@ private fun HomeList(
     onTake: (HomeRow) -> Unit,
     onSkip: (HomeRow) -> Unit,
     onSnooze: (HomeRow, Int) -> Unit,
-    onResume: (Medicine) -> Unit,
     onSelect: (Medicine, Long?) -> Unit,
 ) {
     LazyColumn(
@@ -255,29 +253,32 @@ private fun HomeList(
         if (state.stopped.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_stopped)) }
             items(state.stopped, key = { "s${it.medicine.id}" }) { row ->
-                StoppedCard(row, state.now, onClick = { onSelect(row.medicine, null) }, onResume = { onResume(row.medicine) })
+                StoppedCard(row, state.now, onClick = { onSelect(row.medicine, null) })
             }
         }
     }
 }
 
 /**
- * A medicine stopped for today with Resume. AfterDose: "Effect ends at" its planned next dose
+ * A medicine stopped for today (Resume is in its popup). AfterDose: its planned next dose as "end of effect"
  * with a countdown (red when close); fixed rules: when it resumes.
  */
 @Composable
-private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResume: () -> Unit) {
+private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit) {
     val context = LocalContext.current
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 12.dp, bottom = 4.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             val endsAt = row.effectEndsAt
             SplitRow(leading = { MedicineLabel(row.medicine) }) {
-                Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(end = 8.dp)) {
+                Column(horizontalAlignment = Alignment.End) {
                     when {
                         endsAt != null -> {
+                            // Laid out like DoseLine (time, small label, countdown): a sentence
+                            // here wraps over several lines in this narrow column.
+                            Text(formatDue(context, endsAt, now), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
                             Text(
-                                stringResource(R.string.effect_ends_at, formatDueInSentence(context, endsAt, now)),
-                                style = MaterialTheme.typography.titleMedium,
+                                stringResource(R.string.effect_end_label),
+                                style = MaterialTheme.typography.bodySmall,
                                 textAlign = TextAlign.End,
                             )
                             val remaining = endsAt - now
@@ -285,7 +286,7 @@ private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResum
                                 if (remaining > 0) {
                                     stringResource(R.string.countdown_in, Countdown.formatRemaining(remaining))
                                 } else {
-                                    stringResource(R.string.effect_ended_ago, Countdown.formatDuration(-remaining))
+                                    stringResource(R.string.countdown_ago, Countdown.formatDuration(-remaining))
                                 },
                                 style = MaterialTheme.typography.bodyLarge,
                                 textAlign = TextAlign.End,
@@ -303,15 +304,17 @@ private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit, onResum
                             textAlign = TextAlign.End,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        row.nextDueAt != null -> Text(
-                            stringResource(R.string.resumes_at, formatDueInSentence(context, row.nextDueAt, now)),
-                            style = MaterialTheme.typography.titleMedium,
-                            textAlign = TextAlign.End,
-                        )
+                        row.nextDueAt != null -> {
+                            Text(formatDue(context, row.nextDueAt, now), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.End)
+                            Text(
+                                stringResource(R.string.resumes_label),
+                                style = MaterialTheme.typography.bodySmall,
+                                textAlign = TextAlign.End,
+                            )
+                        }
                     }
                 }
             }
-            TextButton(onClick = onResume, modifier = Modifier.align(Alignment.End)) { Text(stringResource(R.string.resume)) }
         }
     }
 }

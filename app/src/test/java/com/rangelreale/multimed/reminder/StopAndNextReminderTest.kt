@@ -158,6 +158,37 @@ class StopAndNextReminderTest {
     }
 
     @Test
+    fun takeAndStopForTodayLogsTheDoseAndKeepsItsEffectEndWithoutRinging() = runBlocking {
+        val id = afterDose()
+        now = at(3, 10, 11, 30)
+        controller.onAlarmFired()
+        val dismissed = alerts.dismissals
+
+        // Taken now (the same millisecond as the stop): the stop still holds.
+        controller.takeDose(id, now, NextDose.After(240), stopForToday = true)
+        assertEquals(dismissed + 1, alerts.dismissals)
+        assertNull(alerts.alarmAt)
+        val latest = events(id).first()
+        assertEquals(DoseStatus.TAKEN, latest.status)
+        assertEquals(at(3, 10, 15, 30), latest.nextDueAt)
+
+        // Past the effect's end it still does not ring; Home shows when it ended.
+        now = at(3, 10, 20)
+        controller.refresh()
+        val stopped = status(id)
+        assertTrue(stopped.stopped)
+        assertNull(stopped.pendingDueAt)
+        assertEquals(at(3, 10, 15, 30), stopped.effectEndsAt)
+        assertNull(alerts.alarmAt)
+
+        // The next day's dose clears the stop as usual.
+        now = at(3, 11, 9)
+        controller.takeDose(id, now)
+        assertNull(settings.currentAlertStates()[id]?.stoppedAt)
+        assertEquals(at(3, 11, 12, 30), alerts.alarmAt)
+    }
+
+    @Test
     fun stopForTodayStopsTheRingingAlarmForThatMedicineOnly() = runBlocking {
         val a = add("A", ScheduleRule.timesOfDay(0, listOf(t(8))))
         val b = add("B", ScheduleRule.timesOfDay(0, listOf(t(8, 2))))

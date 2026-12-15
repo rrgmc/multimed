@@ -106,8 +106,9 @@ The alarm screen lists every dose due at that moment (doses due within a few min
 ring together), with the medicine's notes. For each one:
 
 - **Take** logs it. For an "after each dose" medicine you then choose when the next one is due:
-  the usual interval, a recent one, ±15 minutes, a round time or an exact clock time. You can also
-  say you took it earlier than now.
+  the usual interval, a recent one, ±15 minutes or an exact clock time. You can also say you took
+  it earlier than now. **Log and stop for today** is for a medicine you take once a day: the next
+  dose only marks when the effect ends, and nothing rings until you log another dose.
 - **Skip** records it as skipped.
 - **Snooze** rings again in 5, 15 or 30 minutes.
 - **Stop for today** silences the medicine until tomorrow (or, for "after each dose", until you

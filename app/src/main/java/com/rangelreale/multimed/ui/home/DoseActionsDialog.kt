@@ -198,7 +198,10 @@ private fun Details(selection: HomeSelection, state: HomeState) {
             val row = selection.row
             Text(stringResource(R.string.section_stopped), style = MaterialTheme.typography.titleMedium)
             when {
-                row.effectEndsAt != null -> stringResource(R.string.effect_ends_at, formatDueInSentence(context, row.effectEndsAt, now))
+                row.effectEndsAt != null -> stringResource(
+                    if (row.effectEndsAt > now) R.string.effect_ends_at else R.string.effect_ended_at,
+                    formatDueInSentence(context, row.effectEndsAt, now),
+                )
                 row.afterDose && row.nextDueAt == null -> stringResource(R.string.stopped_until_next_dose)
                 row.nextDueAt != null -> stringResource(R.string.resumes_at, formatDueInSentence(context, row.nextDueAt, now))
                 else -> null
