@@ -177,6 +177,21 @@ class AppFlowTest {
     }
 
     @Test
+    fun stopForTodayFromTheAlarmNotificationStopsThatMedicine() {
+        val id = medicine("Aspirin", -10)
+        val notification = fire()
+        assertEquals("Stop for today", notification.actions[2].title.toString())
+        val stop = shadowOf(notification.actions[2].actionIntent)
+        assertTrue(stop.isBroadcast)
+        // Today's doses are over for it: the next alarm is tomorrow's (set last, by applyLocked).
+        val tomorrow = inMinutes(-10).second + 24 * 60 * minute
+        deliver(stop.savedIntent) { nextAlarmAt() == tomorrow }
+        assertEquals(tomorrow, nextAlarmAt())
+        assertNotNull(runBlocking { container.settings.currentAlertStates()[id]?.stoppedAt })
+        assertTrue(stoppedAlarmService())
+    }
+
+    @Test
     fun groupedMedicinesRingOnceTogether() {
         medicine("A", -10)
         medicine("B", -8)
@@ -185,9 +200,10 @@ class AppFlowTest {
         assertEquals("Time for 2 medicines", notification.title())
         // One service start for the whole group.
         assertNull(startedAlarmService())
-        // Take on a group opens the alarm screen.
+        // Take on a group opens the alarm screen; no Stop for today for the whole group.
         val take = shadowOf(notification.actions[0].actionIntent)
         assertEquals(AlarmActivity::class.java.name, take.savedIntent.component?.className)
+        assertEquals(listOf("Take", "Snooze 5 min", "Snooze 15 min"), notification.actions.map { it.title.toString() })
     }
 
     @Test

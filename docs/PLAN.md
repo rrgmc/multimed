@@ -133,7 +133,9 @@ the widget.
 - Doses due within a grouping window (`groupWindowMinutes`, default 5) of each other ring as
   one alarm at the earliest of their times. The alarm screen lists each medicine with Take /
   Skip / Snooze, plus *Take all* and *Snooze all*.
-- Snooze 5/15/30 from the alarm screen, 5/15 from the notification.
+- Snooze 5/15/30 from the alarm screen. The notification has Take, Snooze 5 and Stop for
+  today for one medicine, or Take, Snooze 5 and Snooze 15 for a group (Android shows three
+  actions at most).
 - Repeat while ignored every `repeatMinutes`, derived from `lastAlertAt`; "keep ringing"
   loops the sound until answered, otherwise each ring lasts one minute.
 - Heads-up banner: silent, dismissible lock-screen notification with a countdown,
@@ -243,6 +245,7 @@ committed.
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
 - The log-dose sheet of an AfterDose medicine also has *Log and stop for today*; the next-dose picker has no rounding to :00/:30, which was never used (asked 2026-12-15)
 - The stopped card on Home shows time, a short label and countdown like the other entries, with no Resume button (the popup has it) (asked 2026-12-15)
+- The alarm notification of one medicine offers Stop for today in place of Snooze 15, so it can be stopped without opening the app; a group keeps Snooze 15 (asked 2026-12-15)
 - Every alert setting is overridable per medicine (one generic override UI; asked 2026-12-01; amended 2026-12-02: repeat, vibrate and volume boost became global only, see below)
 - Repeat interval, vibrate and volume boost are global only; the other alert settings stay overridable per medicine (asked 2026-12-02)
 - A fixed schedule that follows the time taken is a per-medicine switch moving the fixed rules by one offset from the last taken dose, with a fixed 30 min tolerance; not a new rule kind, and not AfterDose with 24h (keeps one-tap take, missed doses, day filters and the early window; asked 2026-12-06)

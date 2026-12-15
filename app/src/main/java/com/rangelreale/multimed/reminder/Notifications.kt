@@ -180,7 +180,9 @@ class Notifications(private val context: Context) {
 
     /**
      * The alarm notification listing the group's medicines: full-screen intent to the alarm
-     * screen, Take (that medicine's take flow, or the alarm screen for a group), Snooze 5 / 15.
+     * screen, Take (that medicine's take flow, or the alarm screen for a group), Snooze 5, and
+     * Stop for today for one medicine (Snooze 15 for a group: Android shows at most three
+     * actions, and stopping a whole group in one tap is too easy to do by mistake).
      */
     fun buildAlarm(alarm: RingingAlarm, channel: String = CHANNEL_ALARM, onlyAlertOnce: Boolean = false): Notification {
         val alarmScreen = PendingIntent.getActivity(
@@ -227,7 +229,13 @@ class Notifications(private val context: Context) {
             .setFullScreenIntent(alarmScreen, true)
             .addAction(0, context.getString(R.string.take), take)
             .addAction(0, context.getString(R.string.action_snooze_minutes, 5), snoozeAction(5))
-            .addAction(0, context.getString(R.string.action_snooze_minutes, 15), snoozeAction(15))
+            .apply {
+                if (single != null) {
+                    addAction(0, context.getString(R.string.stop_for_today), stopForTodayAction(single.medicineId))
+                } else {
+                    addAction(0, context.getString(R.string.action_snooze_minutes, 15), snoozeAction(15))
+                }
+            }
             .build()
     }
 
@@ -333,6 +341,15 @@ class Notifications(private val context: Context) {
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+    private fun stopForTodayAction(medicineId: Long): PendingIntent = PendingIntent.getBroadcast(
+        context,
+        REQUEST_STOP_FOR_TODAY,
+        Intent(context, ActionReceiver::class.java)
+            .setAction(ActionReceiver.ACTION_STOP_FOR_TODAY)
+            .putExtra(ActionReceiver.EXTRA_ID, medicineId),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+
     companion object {
         /** Channel settings are immutable once created: use a new id to change them. */
         const val CHANNEL_ALARM = "alarm"
@@ -350,6 +367,7 @@ class Notifications(private val context: Context) {
         private const val REQUEST_TAKE = 2
         private const val REQUEST_HEADS_UP_TAKE = 3
         private const val REQUEST_HEADS_UP_HIDE = 4
+        private const val REQUEST_STOP_FOR_TODAY = 5
         private const val REQUEST_SNOOZE = 100
         private const val TAG = "Notifications"
     }
