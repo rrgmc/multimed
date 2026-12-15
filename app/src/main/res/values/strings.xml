@@ -35,6 +35,10 @@
     <string name="resume">Resume</string>
     <string name="effect_ends_at">Effect ends %1$s</string>
     <string name="effect_ended_ago">Ended %1$s ago</string>
+    <string name="effect_ended_at">Effect ended %1$s</string>
+    <!-- Stopped card on Home: a small label between the time and its countdown. -->
+    <string name="effect_end_label">end of effect</string>
+    <string name="resumes_label">resumes</string>
     <string name="stopped_until_next_dose">Until the next dose is logged</string>
     <string name="resumes_at">Resumes %1$s</string>
     <string name="take_now">Take now</string>
@@ -42,6 +46,7 @@
     <string name="skip">Skip</string>
     <string name="countdown_in">in %1$s</string>
     <string name="countdown_late">%1$s late</string>
+    <string name="countdown_ago">%1$s ago</string>
     <string name="countdown_due_now">Due now</string>
     <string name="due_tomorrow">Tomorrow %1$s</string>
     <string name="due_yesterday">Yesterday %1$s</string>

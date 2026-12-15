@@ -35,6 +35,10 @@
     <string name="resume">Retomar</string>
     <string name="effect_ends_at">O efeito termina %1$s</string>
     <string name="effect_ended_ago">Terminou há %1$s</string>
+    <string name="effect_ended_at">O efeito terminou %1$s</string>
+    <!-- Stopped card on Home: a small label between the time and its countdown. -->
+    <string name="effect_end_label">fim do efeito</string>
+    <string name="resumes_label">retoma</string>
     <string name="stopped_until_next_dose">Até registrar a próxima dose</string>
     <string name="resumes_at">Retoma %1$s</string>
     <string name="take_now">Tomar agora</string>
@@ -42,6 +46,7 @@
     <string name="skip">Pular</string>
     <string name="countdown_in">em %1$s</string>
     <string name="countdown_late">%1$s de atraso</string>
+    <string name="countdown_ago">há %1$s</string>
     <string name="countdown_due_now">Agora</string>
     <string name="due_tomorrow">Amanhã %1$s</string>
     <string name="due_yesterday">Ontem %1$s</string>
