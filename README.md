@@ -183,3 +183,7 @@ course (*3 of 10 doses*) and a **Take now** button. Tapping it logs the dose whe
 ## Building from source
 
 See [BUILDING.md](BUILDING.md).
+
+## Author
+
+Rangel Reale <realerangel@gmail.com>

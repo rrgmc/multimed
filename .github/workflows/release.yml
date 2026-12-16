@@ -1,4 +1,4 @@
-# Based on the personal-rules (v0.5.1) template; listed under `custom` in .github/personal-rules.yml.
+# Based on the personal-rules (v0.15.0) template; listed under `custom` in .github/personal-rules.yml.
 name: Release
 
 # Pushing a tag vX.Y.Z (or vX.Y.Z-rc.N, a prerelease) checks it, builds the release files and
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   check:
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.5.1
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-check.yml@v0.15.0
 
   # Inlined from personal-ai-rules' android-release.yml (v0.5.1): this repository's owner (an
   # organization) differs from the shared workflow's, and GitHub then gives the called job empty
@@ -90,13 +90,18 @@ jobs:
         if: always()
         run: rm -f "$RUNNER_TEMP/release.jks"
 
+  # Every platform and component must pass CI before the release is published.
+  ci:
+    needs: check
+    uses: ./.github/workflows/ci.yml
+
   # Component release jobs (see release-component-*.yml) go here; add each to publish's needs.
 
   publish:
-    needs: [check, build]
+    needs: [check, ci, build]
     permissions:
       contents: write
-    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.5.1
+    uses: RangelReale/personal-ai-rules/.github/workflows/release-publish.yml@v0.15.0
     with:
       tag: ${{ needs.check.outputs.tag }}
       version: ${{ needs.check.outputs.version }}
