@@ -1,4 +1,4 @@
-# Managed by personal-rules (v0.5.1); /personal-rules:check compares it with the template.
+# Managed by personal-rules (v0.15.0); /personal-rules:check compares it with the template.
 name: CI
 
 # Pull request runs are titled "PR #<number>: <title>"; an empty run-name keeps GitHub's default.
@@ -10,23 +10,31 @@ run-name: >-
 on:
   push:
     branches: [master]
-  # labeled/unlabeled: adding the no-changelog label re-runs the changelog check.
+  # labeled/unlabeled: the label ci:full runs every platform; adding or removing it re-runs CI.
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+  # The merge queue's runs, when the repository turns the queue on; they run every platform.
+  merge_group:
+  # The release runs this workflow on the tag, with every platform, before it publishes.
+  workflow_call:
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# A new push to a pull request cancels its older run; runs on master all finish.
+# A new push to a pull request cancels its older run; every other run has a group of its own, because
+# a group keeps one waiting run and cancels the rest, and the full runs on master must all finish.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # docs, version or code, and which parts changed: docs-only and version-only changes skip builds.
+  # Tiered CI: a pull request builds on Linux; pushes to master, the merge queue, releases and the
+  # label ci:full run every platform. `ci-mode: full` in .github/personal-rules.yml runs every
+  # platform every time (/personal-rules:ci-mode full).
   changes:
-    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.5.1
+    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.15.0
     # with:
       # More paths that never need a build (docs, *.md, .claude/, issue templates and editor
       # settings are built in):
@@ -41,15 +49,13 @@ jobs:
   build:
     needs: changes
     if: needs.changes.outputs.main == 'true'
-    uses: RangelReale/personal-ai-rules/.github/workflows/android-ci.yml@v0.5.1
+    uses: RangelReale/personal-ai-rules/.github/workflows/android-ci.yml@v0.15.0
 
   # Fragments in changelog.d/; passes when the repository keeps none.
   changelog:
     needs: changes
     if: github.event_name == 'pull_request'
-    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v0.5.1
-    with:
-      kind: ${{ needs.changes.outputs.kind }}
+    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v0.15.0
 
   # The only check branch protection requires. Skipped jobs pass, so jobs can be added without
   # touching the protection: list every other job in needs.
