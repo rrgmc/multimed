@@ -4,6 +4,8 @@ An Android app that reminds you to take your medicines, each on its own schedule
 like an alarm clock, even when the phone is locked or on Do Not Disturb, and keep coming back
 until you answer them.
 
+**Website:** <https://rrgmc.github.io/multimed/> ([em português](https://rrgmc.github.io/multimed/pt-br/))
+
 <p>
   <img src="docs/screenshots/home.png" width="240" alt="The Next tab: an overdue dose on top, then the doses coming up with a countdown">
   <img src="docs/screenshots/alarm.png" width="240" alt="The alarm screen with Take, Skip, Snooze and Stop for today">
