@@ -7,6 +7,16 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-17
+
+### Added
+
+- A medicine can be set to *Dose varies each time*: logging a dose then asks how much you took (optional), and History shows it and lets you change it.
+
+### Fixed
+
+- History no longer labels the doses of a medicine taken on demand ("after each dose") as extra.
+
 ## [1.2.0] - 2026-12-15
 
 ### Added
