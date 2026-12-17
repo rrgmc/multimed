@@ -81,5 +81,13 @@ changed, deprecated, removed, fixed, security); a release merges them into `CHAN
 - `app/schemas/`: the exported Room schemas; every database version bump needs a migration,
   covered by `MigrationTest`.
 - `docs/`: the spec, the milestones and the README screenshots.
+- `site/`: the project site on GitHub Pages (see [Project site](#project-site)).
 
 [CLAUDE.md](CLAUDE.md) describes the architecture and the rules for changing the code.
+
+## Project site
+
+The page at <https://rrgmc.github.io/multimed/> is `site/` (plain HTML and CSS, no build step).
+`.github/workflows/pages.yml` copies in `docs/screenshots` and `docs/icon.png` and publishes it
+whenever any of these change on `master`, or on demand. To preview it, copy the same files into a
+folder and serve it, for example with `python -m http.server`.
