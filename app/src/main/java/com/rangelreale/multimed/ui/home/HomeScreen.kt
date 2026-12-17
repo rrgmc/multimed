@@ -169,8 +169,8 @@ fun HomeScreen(
             choices = state.choices,
             initialMedicineId = takeFor,
             onDismiss = dismiss,
-            onConfirm = { medicine: Medicine, takenAt: Long, next: NextDose?, stop: Boolean ->
-                viewModel.take(medicine, takenAt, next, stop)
+            onConfirm = { medicine: Medicine, takenAt: Long, next: NextDose?, stop: Boolean, amount: String? ->
+                viewModel.take(medicine, takenAt, next, stop, amount)
                 dismiss()
             },
         )

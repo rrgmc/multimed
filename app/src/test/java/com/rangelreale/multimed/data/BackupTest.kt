@@ -77,14 +77,14 @@ class BackupTest {
                 ),
             ),
             MedicineWithRules(
-                Medicine(id = 5, name = "Ibuprofen", active = false, activeSince = at(3, 2, 0), showInWidget = false),
+                Medicine(id = 5, name = "Ibuprofen", active = false, activeSince = at(3, 2, 0), showInWidget = false, variableDose = true),
                 listOf(ScheduleRule.afterDose(5, 360).copy(id = 12)),
             ),
         ),
         doses = listOf(
             DoseEvent(id = 1, medicineId = 3, status = DoseStatus.TAKEN, dueAt = at(3, 2, 8), takenAt = at(3, 2, 8, 5)),
             DoseEvent(id = 2, medicineId = 3, status = DoseStatus.MISSED, dueAt = at(3, 2, 22), shiftMinutes = 120),
-            DoseEvent(id = 4, medicineId = 5, status = DoseStatus.TAKEN, takenAt = at(3, 3, 9), nextDueAt = at(3, 3, 15), intervalMinutes = 360, startsSession = true),
+            DoseEvent(id = 4, medicineId = 5, status = DoseStatus.TAKEN, takenAt = at(3, 3, 9), nextDueAt = at(3, 3, 15), intervalMinutes = 360, startsSession = true, amount = "2 pills"),
         ),
         recentIntervals = mapOf(5L to listOf(360, 240)),
     )
@@ -107,6 +107,7 @@ class BackupTest {
         assertEquals(Medicine(id = 1, name = "A", activeSince = 0), medicine.medicine)
         assertTrue("shown in the widget unless the file says otherwise", medicine.medicine.showInWidget)
         assertFalse("an older file does not follow the time taken", medicine.medicine.followsDose)
+        assertFalse("an older file has no variable dose", medicine.medicine.variableDose)
         assertEquals(ScheduleRule(id = 1, medicineId = 1, kind = RuleKind.AFTER_DOSE), medicine.rules.single())
         assertEquals(emptyMap<Long, List<Int>>(), backup.recentIntervals)
         assertEquals(DoseEvent(id = 1, medicineId = 1, status = DoseStatus.TAKEN, takenAt = 3), backup.doses.single())

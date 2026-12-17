@@ -21,8 +21,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
-/** One medicine on the alarm screen; an [afterDose] medicine's Take opens the next-dose picker. */
-data class AlarmRow(val medicine: Medicine, val dueAt: Long, val afterDose: Boolean = false)
+/**
+ * One medicine on the alarm screen. Take opens the take sheet ([opensTakeSheet]) for an
+ * [afterDose] medicine (to choose the next dose) and one whose dose varies (to say how much).
+ */
+data class AlarmRow(val medicine: Medicine, val dueAt: Long, val afterDose: Boolean = false) {
+    val opensTakeSheet: Boolean get() = afterDose || medicine.variableDose
+}
 
 data class AlarmUiState(val loaded: Boolean = false, val now: Long = 0, val rows: List<AlarmRow> = emptyList())
 
@@ -61,7 +66,7 @@ class AlarmViewModel(app: Application) : AndroidViewModel(app) {
     }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AlarmUiState())
 
-    /** Fixed-schedule medicines: logs the dose taken now (AfterDose ones go through the picker). */
+    /** Logs the dose taken now (rows that [AlarmRow.opensTakeSheet] go through the take sheet). */
     fun take(row: AlarmRow) = viewModelScope.launch { controller.takeDose(row.medicine.id, System.currentTimeMillis()) }
 
     fun stopForToday(row: AlarmRow) = viewModelScope.launch { controller.stopForToday(row.medicine.id) }

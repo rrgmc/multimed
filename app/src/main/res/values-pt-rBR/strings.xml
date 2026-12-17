@@ -199,6 +199,9 @@
     <string name="name">Nome</string>
     <string name="dose_text">Dose</string>
     <string name="dose_text_hint">ex.: 1 comprimido, 5 ml</string>
+    <string name="variable_dose">A dose varia a cada vez</string>
+    <string name="variable_dose_hint">Ao registrar uma dose, pergunta quanto você tomou (opcional).</string>
+    <string name="dose_taken">Dose tomada (opcional)</string>
     <string name="notes">Observações</string>
     <string name="memo">Anotações</string>
     <string name="memo_hint">Anotações mais longas para registro; não aparecem no alarme.</string>
@@ -296,6 +299,7 @@
     <string name="history_due">prevista: %1$s</string>
     <string name="history_since_previous">%1$s desde a anterior</string>
     <string name="history_change_time">Alterar horário</string>
+    <string name="history_change_dose">Alterar dose</string>
     <string name="history_mark_taken">Marcar como tomada</string>
     <string name="history_mark_skipped">Marcar como pulada</string>
     <string name="history_mark_missed">Marcar como perdida</string>

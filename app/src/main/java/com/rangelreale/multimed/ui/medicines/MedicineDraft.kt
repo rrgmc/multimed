@@ -184,7 +184,7 @@ data class RuleDraft(
  * A medicine being added or edited; [original] is null for a new one. [showInWidget] false leaves
  * its doses out of the home-screen widget. [notes] show on the alarm screen; [memo] is longer
  * text kept for the record. [followsDose] (*Follow the time I take it*) applies only while it has
- * a fixed rule ([canFollowDose]). [active] off deactivates an existing medicine on save (no
+ * a fixed rule ([canFollowDose]). [variableDose] asks for the amount when a dose is logged. [active] off deactivates an existing medicine on save (no
  * reminders, left out of Home and the widget); on again reactivates it from then.
  */
 data class MedicineDraft(
@@ -201,6 +201,7 @@ data class MedicineDraft(
     val alerts: AlertOverrides = AlertOverrides(),
     val showInWidget: Boolean = true,
     val followsDose: Boolean = false,
+    val variableDose: Boolean = false,
     val active: Boolean = true,
 ) {
     val isNew: Boolean get() = original == null
@@ -241,6 +242,7 @@ data class MedicineDraft(
             totalDoses = totalDoses?.takeIf { it > 0 },
             showInWidget = showInWidget,
             followsDose = followsDose && canFollowDose,
+            variableDose = variableDose,
         ),
     )
 
@@ -263,6 +265,7 @@ data class MedicineDraft(
                 alerts = AlertOverrides.from(m),
                 showInWidget = m.showInWidget,
                 followsDose = m.followsDose,
+                variableDose = m.variableDose,
                 active = m.active,
             )
         }
