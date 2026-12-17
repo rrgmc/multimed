@@ -109,8 +109,9 @@ class ReminderController(
         takenAt: Long,
         next: NextDose? = null,
         stopForToday: Boolean = false,
+        amount: String? = null,
     ): TakeResult? = mutex.withLock {
-        val result = takeLocked(medicineId, takenAt, next)
+        val result = takeLocked(medicineId, takenAt, next, amount)
         if (result != null && stopForToday && medicineDao.get(medicineId)?.active == true) {
             // After the dose just logged: an AfterDose stop ends at a dose taken at or after it.
             val stoppedAt = maxOf(clock(), takenAt) + 1
@@ -133,7 +134,7 @@ class ReminderController(
      * stopped until the next day, as the spec says (its AfterDose part, if any, resumes anyway).
      * A duration chosen for the next AfterDose dose becomes the medicine's most recent one.
      */
-    private suspend fun takeLocked(medicineId: Long, takenAt: Long, next: NextDose?): TakeResult? {
+    private suspend fun takeLocked(medicineId: Long, takenAt: Long, next: NextDose?, amount: String? = null): TakeResult? {
         val now = clock()
         val zone = zone()
         val input = loadInput(medicineId) ?: return null
@@ -159,6 +160,7 @@ class ReminderController(
                 intervalMinutes = if (nextDueAt != null) (chosen as? NextDose.After)?.minutes else null,
                 // The first dose after "stop for today": the gap since the previous one is meaningless.
                 startsSession = stopped && afterDose != null,
+                amount = cleanAmount(amount),
             ),
         )
         if (afterDose != null && next is NextDose.After) settings.rememberInterval(medicineId, next.minutes)
@@ -258,6 +260,18 @@ class ReminderController(
     }
 
     /**
+     * History: sets the amount taken of taken dose [eventId] (blank clears it). It changes no
+     * schedule. Returns false if the entry is gone or not taken.
+     */
+    suspend fun editAmount(eventId: Long, amount: String?): Boolean = mutex.withLock {
+        val event = doseDao.get(eventId) ?: return@withLock false
+        if (event.status != DoseStatus.TAKEN) return@withLock false
+        val updated = event.copy(amount = cleanAmount(amount))
+        if (updated != event) correctLocked(event.medicineId) { doseDao.update(updated) }
+        true
+    }
+
+    /**
      * History: changes entry [eventId] to [status]. Taken needs [takenAt] (not in the future;
      * an AfterDose medicine plans its next dose from it with the rule's interval, as Take does).
      * Skipped and missed need a scheduled entry (an extra dose can only be deleted), and missed
@@ -285,7 +299,7 @@ class ReminderController(
             DoseStatus.SKIPPED, DoseStatus.MISSED -> {
                 val dueAt = event.dueAt ?: return@withLock false
                 if (status == DoseStatus.MISSED && dueAt > now) return@withLock false
-                event.copy(status = status, takenAt = null, nextDueAt = null, intervalMinutes = null)
+                event.copy(status = status, takenAt = null, nextDueAt = null, intervalMinutes = null, amount = null)
             }
         }
         if (updated != event) correctLocked(event.medicineId) { doseDao.update(updated) }
@@ -327,9 +341,10 @@ class ReminderController(
      * skipped entry for it becomes taken; one already taken leaves this an extra dose; a new
      * one records the pending dose it supersedes as missed, as Take does, and stores the offset in
      * effect at [takenAt] (following the time taken). An AfterDose medicine plans its next dose
-     * with the rule's interval. Returns false if the medicine is gone or [takenAt] is ahead.
+     * with the rule's interval. [amount] is the amount taken (variable dose). Returns false if
+     * the medicine is gone or [takenAt] is ahead.
      */
-    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?): Boolean = mutex.withLock {
+    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: String? = null): Boolean = mutex.withLock {
         val now = clock()
         val zone = zone()
         if (takenAt > now) return@withLock false
@@ -342,6 +357,7 @@ class ReminderController(
             takenAt = takenAt,
             nextDueAt = interval?.let { takenAt + it * ScheduleLogic.MINUTE_MS },
             intervalMinutes = interval,
+            amount = cleanAmount(amount),
         )
         correctLocked(medicineId) {
             when {
@@ -751,6 +767,9 @@ class ReminderController(
 
         /** A heads-up alarm firing this close before its time shows the banner. */
         const val HEADS_UP_TOLERANCE_MS = 60_000L
+
+        /** The amount taken as stored: trimmed, null when blank. */
+        fun cleanAmount(amount: String?): String? = amount?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     /**

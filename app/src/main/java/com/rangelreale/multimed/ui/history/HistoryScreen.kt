@@ -63,6 +63,7 @@ import com.rangelreale.multimed.ui.DatePickerModal
 import com.rangelreale.multimed.ui.TimePickerDialog
 import com.rangelreale.multimed.ui.formatDue
 import com.rangelreale.multimed.ui.formatTime
+import com.rangelreale.multimed.ui.home.AmountField
 import com.rangelreale.multimed.ui.home.MedicineLabel
 import com.rangelreale.multimed.ui.rememberNow
 import java.time.Instant
@@ -90,6 +91,7 @@ fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = v
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     var selected by remember { mutableStateOf<HistoryEntry?>(null) }
+    var amountTarget by remember { mutableStateOf<HistoryEntry?>(null) }
     var timeTarget by remember { mutableStateOf<TimeTarget?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
     val now = rememberNow()
@@ -140,12 +142,13 @@ fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = v
     selected?.let { entry ->
         EntryActionsDialog(
             entry = entry,
-            actions = HistoryLogic.actions(entry.event, now),
+            actions = HistoryLogic.actions(entry.event, now, entry.medicine.variableDose),
             onDismiss = { selected = null },
             onAction = { action ->
                 selected = null
                 when (action) {
                     EntryAction.CHANGE_TIME -> timeTarget = TimeTarget.Edit(entry)
+                    EntryAction.CHANGE_DOSE -> amountTarget = entry
                     EntryAction.MARK_TAKEN -> timeTarget = TimeTarget.MarkTaken(entry)
                     EntryAction.MARK_SKIPPED -> viewModel.changeStatus(entry.event, DoseStatus.SKIPPED)
                     EntryAction.MARK_MISSED -> viewModel.changeStatus(entry.event, DoseStatus.MISSED)
@@ -180,12 +183,36 @@ fun HistoryScreen(modifier: Modifier = Modifier, viewModel: HistoryViewModel = v
             initialMedicineId = state.filter,
             suggest = viewModel::suggestDueAt,
             onDismiss = { adding = false },
-            onConfirm = { medicineId, takenAt, dueAt ->
+            onConfirm = { medicineId, takenAt, dueAt, amount ->
                 adding = false
-                viewModel.addPastDose(medicineId, takenAt, dueAt)
+                viewModel.addPastDose(medicineId, takenAt, dueAt, amount)
             },
         )
     }
+
+    amountTarget?.let { entry ->
+        EditAmountDialog(
+            entry = entry,
+            onDismiss = { amountTarget = null },
+            onConfirm = { amount ->
+                amountTarget = null
+                viewModel.editAmount(entry.event, amount)
+            },
+        )
+    }
+}
+
+/** *Change dose*: the amount taken of a taken dose (blank clears it). */
+@Composable
+private fun EditAmountDialog(entry: HistoryEntry, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var amount by rememberSaveable(entry.event.id) { mutableStateOf(entry.event.amount.orEmpty()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { MedicineLabel(entry.medicine) },
+        text = { AmountField(amount, entry.medicine) { amount = it } },
+        confirmButton = { TextButton(onClick = { onConfirm(amount) }) { Text(stringResource(R.string.save)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 @Composable
@@ -266,7 +293,7 @@ private fun EntryRow(entry: HistoryEntry, modifier: Modifier = Modifier) {
         ColorDot(medicine.color, size = 16.dp)
         Column(Modifier.weight(1f)) {
             Text(
-                if (medicine.doseText.isBlank()) medicine.name else "${medicine.name} · ${medicine.doseText}",
+                listOfNotNull(medicine.name, entry.dose).joinToString(" · "),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
@@ -302,6 +329,7 @@ private fun EntryKind.color(): Color = when (this) {
 
 private fun EntryAction.label(): Int = when (this) {
     EntryAction.CHANGE_TIME -> R.string.history_change_time
+    EntryAction.CHANGE_DOSE -> R.string.history_change_dose
     EntryAction.MARK_TAKEN -> R.string.history_mark_taken
     EntryAction.MARK_SKIPPED -> R.string.history_mark_skipped
     EntryAction.MARK_MISSED -> R.string.history_mark_missed
@@ -376,16 +404,18 @@ private fun AddPastDoseDialog(
     initialMedicineId: Long?,
     suggest: (medicineId: Long, takenAt: Long) -> Long?,
     onDismiss: () -> Unit,
-    onConfirm: (medicineId: Long, takenAt: Long, dueAt: Long?) -> Unit,
+    onConfirm: (medicineId: Long, takenAt: Long, dueAt: Long?, amount: String?) -> Unit,
 ) {
     val context = LocalContext.current
     val zone = ZoneId.systemDefault()
     var medicineId by rememberSaveable { mutableStateOf(initialMedicineId ?: medicines.singleOrNull()?.id) }
     var takenAt by rememberSaveable { mutableLongStateOf(System.currentTimeMillis() / Countdown.MINUTE_MS * Countdown.MINUTE_MS) }
     var linked by rememberSaveable { mutableStateOf(true) }
+    var amount by rememberSaveable(medicineId) { mutableStateOf("") }
     var pickDate by remember { mutableStateOf(false) }
     var pickTime by remember { mutableStateOf(false) }
     val id = medicineId
+    val variable = medicines.firstOrNull { it.id == id }?.takeIf { it.variableDose }
     val suggestion = id?.let { suggest(it, takenAt) }
     val future = takenAt > System.currentTimeMillis()
     val taken = Instant.ofEpochMilli(takenAt).atZone(zone)
@@ -416,6 +446,7 @@ private fun AddPastDoseDialog(
                 ) { pickDate = true }
                 PickerRow(stringResource(R.string.past_dose_time, formatTime(context, takenAt))) { pickTime = true }
                 if (future) Text(stringResource(R.string.past_dose_future), color = MaterialTheme.colorScheme.error)
+                variable?.let { medicine -> AmountField(amount, medicine) { amount = it } }
                 if (suggestion != null) {
                     Row(
                         Modifier
@@ -435,7 +466,7 @@ private fun AddPastDoseDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { id?.let { onConfirm(it, takenAt, suggestion?.takeIf { linked }) } },
+                onClick = { id?.let { onConfirm(it, takenAt, suggestion?.takeIf { linked }, amount.takeIf { variable != null }) } },
                 enabled = id != null && !future,
             ) { Text(stringResource(R.string.add)) }
         },

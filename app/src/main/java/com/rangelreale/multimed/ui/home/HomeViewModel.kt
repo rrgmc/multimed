@@ -127,8 +127,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }.flowOn(Dispatchers.Default)
         .homeStateIn(viewModelScope)
 
-    fun take(medicine: Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean = false) = viewModelScope.launch {
-        val result = controller.takeDose(medicine.id, takenAt, next, stopForToday) ?: return@launch
+    fun take(medicine: Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean = false, amount: String? = null) = viewModelScope.launch {
+        val result = controller.takeDose(medicine.id, takenAt, next, stopForToday, amount) ?: return@launch
         val app = getApplication<Application>()
         val text = when {
             result.courseEnded -> R.string.dose_logged_course_ended

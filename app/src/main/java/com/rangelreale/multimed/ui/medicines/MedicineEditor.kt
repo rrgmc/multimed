@@ -221,6 +221,9 @@ private fun BasicsSection(draft: MedicineDraft, errors: List<DraftError>, onChan
         singleLine = true,
         modifier = Modifier.fillMaxWidth(),
     )
+    LabeledSwitch(stringResource(R.string.variable_dose), stringResource(R.string.variable_dose_hint), draft.variableDose) { v ->
+        onChange { it.copy(variableDose = v) }
+    }
     OutlinedTextField(
         value = draft.notes,
         onValueChange = { v -> onChange { it.copy(notes = v) } },

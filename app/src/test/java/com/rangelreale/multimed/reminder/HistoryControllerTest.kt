@@ -378,4 +378,34 @@ class HistoryControllerTest {
         assertEquals(at(3, 10, 12), events(id).single().nextDueAt)
         assertEquals(at(3, 10, 12), alerts.alarmAt)
     }
+
+    @Test
+    fun theAmountTakenIsKeptWithTheDoseAndCanBeCorrected() = runBlocking {
+        val id = add(ScheduleRule.afterDose(0, 240), medicine = Medicine(name = "A", activeSince = 0, variableDose = true))
+        now = at(3, 10, 9)
+        controller.takeDose(id, now, amount = " 2 pills ")
+        val taken = events(id).single()
+        assertEquals("2 pills", taken.amount)
+
+        assertTrue(controller.editAmount(taken.id, "3 pills"))
+        assertEquals("3 pills", events(id).single().amount)
+        // Blank clears it; the schedule is untouched.
+        assertTrue(controller.editAmount(taken.id, "  "))
+        assertEquals(taken.copy(amount = null), events(id).single())
+
+        now = at(3, 10, 20)
+        assertTrue(controller.addPastDose(id, at(3, 10, 15), null, amount = "1 pill"))
+        assertEquals("1 pill", events(id).first { it.takenAt == at(3, 10, 15) }.amount)
+    }
+
+    @Test
+    fun aDoseMarkedSkippedDropsItsAmount() = runBlocking {
+        val id = add(threeTimesADay(0), medicine = Medicine(name = "A", activeSince = 0, variableDose = true))
+        now = at(3, 10, 8, 5)
+        controller.takeDose(id, now, amount = "2")
+        val taken = events(id).single()
+        assertTrue(controller.changeStatus(taken.id, DoseStatus.SKIPPED))
+        assertNull(events(id).single().amount)
+        assertFalse(controller.editAmount(taken.id, "1"))
+    }
 }

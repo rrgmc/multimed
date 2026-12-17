@@ -16,6 +16,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -51,7 +52,7 @@ import java.time.ZoneId
  * overdue row, the notification or the alarm screen) and when it was taken (default now). An
  * AfterDose medicine also chooses its next dose with the [NextReminderPicker], and can be logged
  * and stopped for today at once (for a dose taken once a day: the next one only marks when the
- * effect ends).
+ * effect ends). A medicine whose dose varies asks for the amount taken (optional).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -59,7 +60,7 @@ fun TakeDoseSheet(
     choices: List<TakeChoice>,
     initialMedicineId: Long?,
     onDismiss: () -> Unit,
-    onConfirm: (Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean) -> Unit,
+    onConfirm: (Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean, amount: String?) -> Unit,
 ) {
     val context = LocalContext.current
     val now = rememberNow()
@@ -71,6 +72,7 @@ fun TakeDoseSheet(
     // Not edited: taken now, whenever the sheet is confirmed.
     val effectiveTakenAt = if (takenAtEdited) takenAt else now
     val next = rememberNextReminderState(selectedId, selected?.defaultMinutes ?: 0)
+    var amount by rememberSaveable(selectedId) { mutableStateOf("") }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -94,6 +96,9 @@ fun TakeDoseSheet(
                 )
                 TextButton(onClick = { pickTakenAt = true }) { Text(stringResource(R.string.change)) }
             }
+            if (selected?.medicine?.variableDose == true) {
+                AmountField(amount, selected.medicine) { amount = it }
+            }
             if (selected?.afterDose == true) {
                 HorizontalDivider()
                 Text(stringResource(R.string.next_reminder), style = MaterialTheme.typography.titleMedium)
@@ -103,7 +108,8 @@ fun TakeDoseSheet(
             val confirm = { stop: Boolean ->
                 selected?.let { choice ->
                     val at = if (takenAtEdited) takenAt else System.currentTimeMillis()
-                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null, stop)
+                    val taken = amount.takeIf { choice.medicine.variableDose }
+                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null, stop, taken)
                 }
                 Unit
             }
@@ -139,6 +145,19 @@ fun TakeDoseSheet(
             },
         )
     }
+}
+
+/** The amount taken of a medicine whose dose varies; its usual dose text is the placeholder. */
+@Composable
+fun AmountField(amount: String, medicine: Medicine, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = amount,
+        onValueChange = onChange,
+        label = { Text(stringResource(R.string.dose_taken)) },
+        placeholder = { Text(medicine.doseText.ifBlank { stringResource(R.string.dose_text_hint) }) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
 }
 
 @Composable

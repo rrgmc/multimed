@@ -136,6 +136,15 @@ class MedicineDraftTest {
     }
 
     @Test
+    fun variableDoseRoundTripsThroughTheDraft() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, variableDose = true)
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
+        assertTrue(draft.variableDose)
+        assertEquals(original, draft.toMedicine(now = 0))
+        assertFalse(draft.copy(variableDose = false).toMedicine(now = 0).variableDose)
+    }
+
+    @Test
     fun memoRoundTripsThroughTheDraft() {
         val original = Medicine(id = 4, name = "A", activeSince = 99, notes = "with food", memo = "line 1\nline 2")
         val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))

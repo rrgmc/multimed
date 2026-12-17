@@ -147,6 +147,7 @@ object BackupCodec {
             .put("showInWidget", m.showInWidget)
             .put("memo", m.memo)
             .put("followsDose", m.followsDose)
+            .put("variableDose", m.variableDose)
             .put("rules", JSONArray(rules.sortedBy { it.id }.map { it.toJson() }))
     }
 
@@ -170,6 +171,7 @@ object BackupCodec {
             showInWidget = optBoolean("showInWidget", true),
             memo = optString("memo", ""),
             followsDose = optBoolean("followsDose", false),
+            variableDose = optBoolean("variableDose", false),
         )
         val rules = optJSONArray("rules")?.objects()?.map { it.toRule(id) }.orEmpty()
         return MedicineWithRules(medicine, rules)
@@ -227,6 +229,7 @@ object BackupCodec {
         .putOpt("intervalMinutes", intervalMinutes)
         .put("startsSession", startsSession)
         .putOpt("shiftMinutes", shiftMinutes)
+        .putOpt("amount", amount)
 
     private fun JSONObject.toDoseEvent() = DoseEvent(
         id = getLong("id"),
@@ -238,6 +241,7 @@ object BackupCodec {
         intervalMinutes = optIntOrNull("intervalMinutes"),
         startsSession = optBoolean("startsSession", false),
         shiftMinutes = optIntOrNull("shiftMinutes"),
+        amount = optStringOrNull("amount"),
     )
 
     // --- org.json helpers (its opt* return 0 or "" for missing values, not null)
