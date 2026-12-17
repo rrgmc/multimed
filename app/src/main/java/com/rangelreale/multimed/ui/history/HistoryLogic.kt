@@ -19,6 +19,8 @@ enum class EntryKind { TAKEN, SKIPPED, MISSED, EXTRA }
  * minute or more (shown as "due 8:00 AM").
  * @param sincePrevious taken doses: millis since the previous taken dose of the same medicine,
  * or null for the first one and the first after a stop.
+ * @param dose the amount taken when one was given (variable dose), else the medicine's dose
+ * text; null when neither.
  */
 data class HistoryEntry(
     val event: DoseEvent,
@@ -27,6 +29,7 @@ data class HistoryEntry(
     val time: Long,
     val plannedDueAt: Long?,
     val sincePrevious: Long?,
+    val dose: String? = null,
 )
 
 /** The entries of one local day, newest first. */
@@ -39,8 +42,12 @@ enum class DayLabel { TODAY, YESTERDAY, DATE }
 object HistoryLogic {
     private const val MINUTE_MS = 60_000L
 
-    fun kind(event: DoseEvent): EntryKind = when (event.status) {
-        DoseStatus.TAKEN -> if (event.dueAt == null) EntryKind.EXTRA else EntryKind.TAKEN
+    /**
+     * A taken dose that answered no due time is an extra one, except for a medicine taken on
+     * demand ([onDemand]: no fixed rule, only AfterDose or none), where that is the usual way.
+     */
+    fun kind(event: DoseEvent, onDemand: Boolean = false): EntryKind = when (event.status) {
+        DoseStatus.TAKEN -> if (event.dueAt == null && !onDemand) EntryKind.EXTRA else EntryKind.TAKEN
         DoseStatus.SKIPPED -> EntryKind.SKIPPED
         DoseStatus.MISSED -> EntryKind.MISSED
     }
@@ -48,9 +55,15 @@ object HistoryLogic {
     /**
      * The rows of [events] (any order) whose medicine is known, newest first, for one medicine
      * ([medicineId]) or all (null). The time since the previous dose counts only taken doses of
-     * the same medicine and is left out on a dose that starts a session.
+     * the same medicine and is left out on a dose that starts a session. [onDemand] holds the
+     * medicines taken on demand (see [kind]).
      */
-    fun entries(events: List<DoseEvent>, medicines: Map<Long, Medicine>, medicineId: Long? = null): List<HistoryEntry> {
+    fun entries(
+        events: List<DoseEvent>,
+        medicines: Map<Long, Medicine>,
+        medicineId: Long? = null,
+        onDemand: Set<Long> = emptySet(),
+    ): List<HistoryEntry> {
         val previousTaken = HashMap<Long, Long>()
         events.filter { it.status == DoseStatus.TAKEN }
             .groupBy { it.medicineId }
@@ -68,10 +81,11 @@ object HistoryLogic {
                 HistoryEntry(
                     event = event,
                     medicine = medicine,
-                    kind = kind(event),
+                    kind = kind(event, event.medicineId in onDemand),
                     time = event.time,
                     plannedDueAt = event.dueAt?.takeIf { taken && kotlin.math.abs(it - event.time) >= MINUTE_MS },
                     sincePrevious = if (taken && !event.startsSession) previousTaken[event.id] else null,
+                    dose = event.amount ?: medicine.doseText.ifBlank { null },
                 )
             }
             .sortedWith(compareByDescending<HistoryEntry> { it.time }.thenByDescending { it.event.id })
@@ -88,12 +102,16 @@ object HistoryLogic {
         else -> DayLabel.DATE
     }
 
-    /** The corrections offered for an entry. */
-    fun actions(event: DoseEvent, now: Long): List<EntryAction> {
+    /**
+     * The corrections offered for an entry. A taken dose of a medicine whose dose varies
+     * ([variableDose]), or one with an amount, can change its amount.
+     */
+    fun actions(event: DoseEvent, now: Long, variableDose: Boolean = false): List<EntryAction> {
         val due = event.dueAt
         return when (event.status) {
             DoseStatus.TAKEN -> listOfNotNull(
                 EntryAction.CHANGE_TIME,
+                EntryAction.CHANGE_DOSE.takeIf { variableDose || event.amount != null },
                 EntryAction.MARK_SKIPPED.takeIf { due != null },
                 EntryAction.MARK_MISSED.takeIf { due != null && due <= now },
                 EntryAction.DELETE,
@@ -110,4 +128,4 @@ object HistoryLogic {
 }
 
 /** A correction offered on a history entry. */
-enum class EntryAction { CHANGE_TIME, MARK_TAKEN, MARK_SKIPPED, MARK_MISSED, DELETE }
+enum class EntryAction { CHANGE_TIME, CHANGE_DOSE, MARK_TAKEN, MARK_SKIPPED, MARK_MISSED, DELETE }

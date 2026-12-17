@@ -15,8 +15,8 @@ import java.time.LocalDate
 class HistoryLogicTest {
     private val medicines = mapOf(1L to medicine(1), 2L to medicine(2))
 
-    private fun taken(id: Long, takenAt: Long, dueAt: Long? = null, medicineId: Long = 1, startsSession: Boolean = false) =
-        DoseEvent(id = id, medicineId = medicineId, status = DoseStatus.TAKEN, dueAt = dueAt, takenAt = takenAt, startsSession = startsSession)
+    private fun taken(id: Long, takenAt: Long, dueAt: Long? = null, medicineId: Long = 1, startsSession: Boolean = false, amount: String? = null) =
+        DoseEvent(id = id, medicineId = medicineId, status = DoseStatus.TAKEN, dueAt = dueAt, takenAt = takenAt, startsSession = startsSession, amount = amount)
 
     private fun missed(id: Long, dueAt: Long, medicineId: Long = 1) =
         DoseEvent(id = id, medicineId = medicineId, status = DoseStatus.MISSED, dueAt = dueAt)
@@ -43,6 +43,26 @@ class HistoryLogicTest {
         assertEquals(at(3, 10, 8), entries[4].plannedDueAt)
         assertNull(entries[0].plannedDueAt)
         assertNull(entries[1].plannedDueAt)
+    }
+
+    @Test
+    fun anUnscheduledDoseOfAMedicineTakenOnDemandIsNotExtra() {
+        val events = listOf(taken(1, at(3, 10, 8)), taken(2, at(3, 10, 9), medicineId = 2))
+        val entries = HistoryLogic.entries(events, medicines, onDemand = setOf(2L)).associateBy { it.event.id }
+        assertEquals(EntryKind.EXTRA, entries.getValue(1).kind)
+        assertEquals(EntryKind.TAKEN, entries.getValue(2).kind)
+    }
+
+    @Test
+    fun theDoseShownIsTheAmountTakenElseTheMedicineDose() {
+        val withDose = mapOf(1L to medicine(1).copy(doseText = "1 pill"), 2L to medicine(2))
+        val entries = HistoryLogic.entries(
+            listOf(taken(1, at(3, 10, 8)), taken(2, at(3, 10, 9), amount = "2 pills"), taken(3, at(3, 10, 10), medicineId = 2)),
+            withDose,
+        ).associateBy { it.event.id }
+        assertEquals("1 pill", entries.getValue(1).dose)
+        assertEquals("2 pills", entries.getValue(2).dose)
+        assertNull(entries.getValue(3).dose)
     }
 
     @Test
@@ -115,5 +135,23 @@ class HistoryLogicTest {
             HistoryLogic.actions(skipped(1, at(3, 10, 8)), now),
         )
         assertEquals(listOf(EntryAction.MARK_TAKEN, EntryAction.MARK_SKIPPED), HistoryLogic.actions(missed(1, at(3, 10, 8)), now))
+    }
+
+    @Test
+    fun aTakenDoseOfAVariableDoseCanChangeItsAmount() {
+        val now = at(3, 10, 12)
+        assertEquals(
+            listOf(EntryAction.CHANGE_TIME, EntryAction.CHANGE_DOSE, EntryAction.DELETE),
+            HistoryLogic.actions(taken(1, at(3, 10, 8)), now, variableDose = true),
+        )
+        // An amount given before the medicine stopped varying can still be corrected.
+        assertEquals(
+            listOf(EntryAction.CHANGE_TIME, EntryAction.CHANGE_DOSE, EntryAction.DELETE),
+            HistoryLogic.actions(taken(1, at(3, 10, 8), amount = "2"), now),
+        )
+        assertEquals(
+            listOf(EntryAction.MARK_TAKEN, EntryAction.MARK_MISSED, EntryAction.DELETE),
+            HistoryLogic.actions(skipped(1, at(3, 10, 8)), now, variableDose = true),
+        )
     }
 }

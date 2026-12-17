@@ -1,0 +1,1 @@
+- History no longer labels the doses of a medicine taken on demand ("after each dose") as extra.

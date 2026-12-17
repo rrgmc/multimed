@@ -28,6 +28,8 @@ enum class DoseStatus { TAKEN, SKIPPED, MISSED }
  * @param shiftMinutes the offset (wall-clock minutes) [dueAt] was computed with, for a medicine
  * that follows the time taken: its usual due time is [dueAt] minus it. Null when the medicine
  * did not follow the time taken, or for an AfterDose due time.
+ * @param amount the amount taken, for a medicine whose dose varies ([Medicine.variableDose]);
+ * null when not given.
  */
 @Entity(
     tableName = "dose_events",
@@ -51,6 +53,7 @@ data class DoseEvent(
     val intervalMinutes: Int? = null,
     @ColumnInfo(defaultValue = "0") val startsSession: Boolean = false,
     val shiftMinutes: Int? = null,
+    val amount: String? = null,
 )
 
 /** When the event happened, for ordering: taken time, else its due time. */

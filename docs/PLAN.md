@@ -43,9 +43,14 @@ Settings (per-app language on Android 13+).
 
 ### Medicine and schedule rules
 
+**Variable dose** — *Dose varies each time* (off by default): logging a dose of the medicine
+(take sheet, *Add past dose*) has an optional *Dose taken* field, kept with the dose and shown
+in History instead of the medicine's dose text; History's *Change dose* corrects it. Its Take
+on the alarm screen opens the take sheet, as for AfterDose. *Take all* logs no amount.
+
 A `Medicine` has a name, an optional dose text ("1 pill", "5 ml"), notes (also shown on the
-alarm screen), a memo (longer text for the record, shown only in the editor), a color, an
-active flag, an optional start and end date, alert overrides (see Settings), and a list of
+alarm screen), a memo (longer text for the record, shown only in the editor), a color, a
+*Dose varies each time* switch (see below), an active flag, an optional start and end date, alert overrides (see Settings), and a list of
 `ScheduleRule`s. Rule kinds:
 
 - **TimesOfDay** — a list of clock times (08:00, 14:00, 20:00) on the days allowed by a
@@ -152,7 +157,9 @@ the widget.
   nothing scheduled is listed with *Start* (logs its first dose). No separate Take now button.
 - **Medicines** — list, add/edit medicine and its rules, alert overrides.
 - **History** — doses grouped by day, filterable by medicine, time since previous dose of
-  the same medicine; edit time or status, delete, add a forgotten past dose.
+  the same medicine; edit time, dose taken or status, delete, add a forgotten past dose. A taken
+  dose that answered no due time shows as *Extra* only for a medicine with a fixed rule; one
+  taken on demand (only AfterDose rules) shows as *Taken*.
 - **Settings** — global alert defaults, permissions, backup (export / import JSON).
 
 ### Widget
@@ -184,11 +191,13 @@ Room database:
   endDate, alert overrides (nullable columns: null = use global): preAlertMinutes, keepRinging, alarmSound,
   earlyWindowMinutes. Repeat, vibrate and volume boost have no column (global only; dropped in
   database version 2). followsDose (database version 5): *Follow the time I take it*.
+  variableDose (database version 6): *Dose varies each time*.
 - `schedule_rules` — id, medicineId, kind, JSON or columns for the rule's parameters.
 - `dose_events` — id, medicineId, dueAt (null for unscheduled), takenAt, status
   (taken / skipped / missed), nextDueAt + intervalMinutes for AfterDose rules, shiftMinutes
   (database version 5; the offset `dueAt` was computed with, null when the medicine does not
-  follow the time taken).
+  follow the time taken). amount (database version 6; the amount taken of a variable dose, null
+  when not given).
 
 The backup carries followsDose and shiftMinutes; older files read as off / null.
 
@@ -241,6 +250,8 @@ committed.
 - Tapping a Home entry opens a popup with its details and only the actions that apply (take, skip or postpone the next dose, snooze an overdue one, stop for today / resume, edit next reminder, edit medicine); no ⋮ menu. Postpone moves the next dose's alarm later from its due time (asked 2026-12-03)
 - *Postpone to…* postpones the next dose, before it is due, by any duration from its due time or to a clock time, with the take sheet's picker; only that dose moves (a medicine that follows the time taken moves the next days when it is taken; asked 2026-12-06)
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
+- Per-medicine *Dose varies each time*: logging a dose asks for the amount, optional (asked 2026-12-17)
+- History labels an unscheduled dose *Extra* only for medicines with fixed times; doses of medicines taken on demand (AfterDose only) are plain *Taken* (asked 2026-12-17)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
 - The log-dose sheet of an AfterDose medicine also has *Log and stop for today*; the next-dose picker has no rounding to :00/:30, which was never used (asked 2026-12-15)

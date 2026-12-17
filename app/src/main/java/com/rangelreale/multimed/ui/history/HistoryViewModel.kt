@@ -9,6 +9,7 @@ import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineWithRules
+import com.rangelreale.multimed.data.RuleKind
 import com.rangelreale.multimed.data.resolveAlertSettings
 import com.rangelreale.multimed.reminder.MedicineInput
 import com.rangelreale.multimed.reminder.ScheduleLogic
@@ -81,7 +82,10 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     fun changeStatus(event: DoseEvent, status: DoseStatus, takenAt: Long? = null) =
         correct { controller.changeStatus(event.id, status, takenAt) }
 
-    fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?) = correct { controller.addPastDose(medicineId, takenAt, dueAt) }
+    fun editAmount(event: DoseEvent, amount: String) = correct { controller.editAmount(event.id, amount) }
+
+    fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: String?) =
+        correct { controller.addPastDose(medicineId, takenAt, dueAt, amount) }
 
     fun delete(event: DoseEvent) = viewModelScope.launch {
         val deleted = controller.deleteDose(event.id)
@@ -108,7 +112,8 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
             val eventsByMedicine = events.groupBy { it.medicineId }
             // A filter on a medicine that no longer exists shows everything.
             val effectiveFilter = filter?.takeIf { it in byId }
-            val entries = HistoryLogic.entries(events, byId, effectiveFilter)
+            val onDemand = sorted.filter { item -> item.rules.all { it.kind == RuleKind.AFTER_DOSE } }.mapTo(HashSet()) { it.medicine.id }
+            val entries = HistoryLogic.entries(events, byId, effectiveFilter, onDemand)
             return HistoryState(
                 loaded = true,
                 medicines = sorted.map { it.medicine },

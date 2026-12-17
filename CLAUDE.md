@@ -41,7 +41,8 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   medicine's overrides (null column = use global): heads-up minutes, keep ringing, sound and
   early window. Repeat, vibrate and volume boost are global only (no column since database
   version 2). `Medicine.followsDose` / `DoseEvent.shiftMinutes` (database version 5): following
-  the time taken; each dated event keeps the offset its due time used. `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
+  the time taken; each dated event keeps the offset its due time used. `Medicine.variableDose` /
+  `DoseEvent.amount` (database version 6): the optional amount asked when logging a dose. `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
   settings, recent durations; ids kept, alert state left out); a new column or setting goes in
   the codec too, readable from older files. `BackupDao` snapshots and replaces all tables in one
   transaction.

@@ -83,7 +83,7 @@ class AlarmActivity : ComponentActivity() {
                 if (state.loaded && state.rows.isNotEmpty()) {
                     AlarmScreen(
                         state = state,
-                        onTake = { row -> if (row.afterDose) openTakeFlow(row.medicine.id) else viewModel.take(row) },
+                        onTake = { row -> if (row.opensTakeSheet) openTakeFlow(row.medicine.id) else viewModel.take(row) },
                         onSkip = viewModel::skip,
                         onSnooze = viewModel::snooze,
                         onStopForToday = viewModel::stopForToday,

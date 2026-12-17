@@ -35,6 +35,8 @@ import java.time.LocalDate
  * @param memo longer free text kept for the record; shown only in the editor.
  * @param followsDose *Follow the time I take it*: the fixed rules' times are the usual times,
  * moved by one offset derived from the latest taken dose (see `ScheduleLogic.currentShift`).
+ * @param variableDose the amount changes from dose to dose: logging a dose asks for it (optional),
+ * kept in [DoseEvent.amount].
  */
 @Entity(tableName = "medicines")
 data class Medicine(
@@ -55,6 +57,7 @@ data class Medicine(
     @ColumnInfo(defaultValue = "1") val showInWidget: Boolean = true,
     @ColumnInfo(defaultValue = "") val memo: String = "",
     @ColumnInfo(defaultValue = "0") val followsDose: Boolean = false,
+    @ColumnInfo(defaultValue = "0") val variableDose: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_COLOR = 0xFF3F51B5.toInt()

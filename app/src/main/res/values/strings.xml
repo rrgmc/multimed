@@ -199,6 +199,9 @@
     <string name="name">Name</string>
     <string name="dose_text">Dose</string>
     <string name="dose_text_hint">e.g. 1 pill, 5 ml</string>
+    <string name="variable_dose">Dose varies each time</string>
+    <string name="variable_dose_hint">Logging a dose asks how much you took (optional).</string>
+    <string name="dose_taken">Dose taken (optional)</string>
     <string name="notes">Notes</string>
     <string name="memo">Memo</string>
     <string name="memo_hint">Longer notes for your records; not shown on the alarm.</string>
@@ -295,6 +298,7 @@
     <string name="history_due">due %1$s</string>
     <string name="history_since_previous">%1$s since previous</string>
     <string name="history_change_time">Change time</string>
+    <string name="history_change_dose">Change dose</string>
     <string name="history_mark_taken">Mark taken</string>
     <string name="history_mark_skipped">Mark skipped</string>
     <string name="history_mark_missed">Mark missed</string>
