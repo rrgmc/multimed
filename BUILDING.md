@@ -87,7 +87,8 @@ changed, deprecated, removed, fixed, security); a release merges them into `CHAN
 
 ## Project site
 
-The page at <https://rrgmc.github.io/multimed/> is `site/` (plain HTML and CSS, no build step).
+The page at <https://rrgmc.github.io/multimed/> is `site/` (plain HTML and CSS, no build step), in English and, under `site/pt-br/`, Brazilian
+Portuguese: change both pages together.
 `.github/workflows/pages.yml` copies in `docs/screenshots` and `docs/icon.png` and publishes it
 whenever any of these change on `master`, or on demand. To preview it, copy the same files into a
 folder and serve it, for example with `python -m http.server`.

@@ -28,7 +28,8 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
 - `docs/MILESTONES.md`: the order to build it in, each milestone with its "done when".
 - `site/`: the GitHub Pages site (static HTML/CSS); `.github/workflows/pages.yml` adds
   `docs/screenshots` and `docs/icon.png` and publishes it when they change on `master`. Keep it in
-  step with the README's features and install steps.
+  step with the README's features and install steps; `site/index.html` (English) and
+  `site/pt-br/index.html` change together, like the app's strings.
 - `app/`: the Android app (`com.rangelreale.multimed`; Kotlin, Compose, minSdk 31,
   targetSdk 35). `MultimedApp` holds the `AppContainer` (manual DI, `context.appContainer`).
 
