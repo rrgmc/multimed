@@ -65,6 +65,9 @@ In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose
 
 Each rule can apply every day, on chosen weekdays, or every N days.
 
+Turn on **Dose varies each time** for a medicine whose amount changes from dose to dose: logging
+a dose then asks how much you took (you can leave it empty), and History shows it.
+
 With times of day or every few hours, **Follow the time I take it** makes the schedule follow
 you: take the 08:00 dose at 10:00 and the next one is due at 10:00 too. A dose taken a few minutes
 late (up to 30) does not move it, and taking one near the usual time brings it back. The **Next**
@@ -133,11 +136,12 @@ with a countdown, **Take** and **Hide**.
 
 <img src="docs/screenshots/history.png" width="240" align="right" alt="The History tab">
 
-Every dose by day, newest first: taken (with the time you took it), skipped, missed or extra, and
-how long since the previous dose of the same medicine. Filter by medicine at the top.
+Every dose by day, newest first: taken (with the time you took it), skipped, missed or extra (taken
+outside the schedule of a medicine with set times; an "after each dose" medicine's doses are never
+extra), and how long since the previous dose of the same medicine. Filter by medicine at the top.
 
-Tap an entry to fix it: change the time, mark it taken, skipped or missed, or delete it (with
-Undo). **Add past dose** records one you forgot to log. Reminders follow the corrected history.
+Tap an entry to fix it: change the time or the dose taken, mark it taken, skipped or missed, or
+delete it (with Undo). **Add past dose** records one you forgot to log. Reminders follow the corrected history.
 
 <br clear="right">
 

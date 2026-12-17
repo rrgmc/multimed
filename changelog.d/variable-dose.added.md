@@ -1,0 +1,1 @@
+- A medicine can be set to *Dose varies each time*: logging a dose then asks how much you took (optional), and History shows it and lets you change it.
