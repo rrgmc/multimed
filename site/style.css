@@ -70,6 +70,25 @@ h3 { font-size: 1.1rem; margin: 0 0 .4rem; }
 
 .hero-text { padding-bottom: 56px; }
 
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lang {
+  color: #fff;
+  font-size: .95rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / .55);
+}
+
+.lang:hover { background: rgb(255 255 255 / .12); }
+
 .brand {
   display: flex;
   align-items: center;
