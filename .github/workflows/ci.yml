@@ -35,7 +35,9 @@ jobs:
   # platform every time (/personal-rules:ci-mode full).
   changes:
     uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.15.0
-    # with:
+    with:
+      # The project site (published by pages.yml) never needs an app build.
+      ignore: site/
       # More paths that never need a build (docs, *.md, .claude/, issue templates and editor
       # settings are built in):
       # ignore: site/ tools/dev/ Taskfile.yml
