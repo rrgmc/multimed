@@ -17,6 +17,9 @@ import java.time.temporal.ChronoUnit
 import java.util.TreeSet
 import kotlin.math.abs
 
+/** A taken AfterDose dose still in effect: taken at [takenAt], until the next dose it planned ([endsAt]). */
+data class ActiveDose(val takenAt: Long, val endsAt: Long)
+
 /** How the user chose the next reminder when logging a dose of an AfterDose medicine. */
 sealed interface NextDose {
     /** Remind [minutes] after the dose was taken. */
@@ -655,6 +658,20 @@ object ScheduleLogic {
      */
     fun plannedDose(events: List<DoseEvent>): DoseEvent? =
         events.filter { it.nextDueAt != null }.maxWithOrNull(compareBy<DoseEvent>({ it.time }, { it.id }))
+
+    /**
+     * The doses of an AfterDose medicine still in effect at [now], oldest first, when they overlap:
+     * a dose taken before an earlier one ended runs alongside it. Empty when nothing but the
+     * latest dose (the one [plannedDose] counts the reminder from) is still active, as the due
+     * time already says when that one ends. For display only: reminders follow the latest dose.
+     */
+    fun overlappingDoses(input: MedicineInput, now: Long): List<ActiveDose> {
+        if (input.rules.none { it.kind == RuleKind.AFTER_DOSE }) return emptyList()
+        val active = input.events.filter { it.status == DoseStatus.TAKEN && it.takenAt != null && (it.nextDueAt ?: Long.MIN_VALUE) > now }
+        val latest = plannedDose(input.events)
+        if (active.none { it != latest }) return emptyList()
+        return active.map { ActiveDose(it.takenAt!!, it.nextDueAt!!) }.sortedWith(compareBy({ it.takenAt }, { it.endsAt }))
+    }
 
     /**
      * The fixed-rule occurrences up to [now] that *stop for today* hid and left unanswered:

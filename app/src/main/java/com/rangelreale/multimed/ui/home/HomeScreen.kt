@@ -44,6 +44,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.reminder.ActiveDose
 import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.SplitRow
@@ -223,6 +224,7 @@ private fun HomeList(
                 OverdueCard(
                     row,
                     state.now,
+                    overlapping = state.overlapping[row.medicine.id].orEmpty(),
                     onClick = { onSelect(row.medicine, row.dueAt) },
                     onTake = { onTake(row) },
                     onSkip = { onSkip(row) },
@@ -234,12 +236,23 @@ private fun HomeList(
         if (state.upcoming.isEmpty()) {
             item { Text(stringResource(R.string.home_nothing_due), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
-        items(state.upcoming, key = { "u${it.medicine.id}-${it.dueAt}" }) { row -> UpcomingRow(row, state.now, onClick = { onSelect(row.medicine, row.dueAt) }) }
+        items(state.upcoming, key = { "u${it.medicine.id}-${it.dueAt}" }) { row ->
+            UpcomingRow(
+                row,
+                state.now,
+                // Once per medicine: on its next dose (an overdue dose's card has them otherwise).
+                overlapping = if (row.isNext) state.overlapping[row.medicine.id].orEmpty() else emptyList(),
+                onClick = { onSelect(row.medicine, row.dueAt) },
+            )
+        }
         if (state.notScheduled.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_not_scheduled)) }
             items(state.notScheduled, key = { "n${it.id}" }) { medicine ->
                 Card(onClick = { onSelect(medicine, null) }, modifier = Modifier.fillMaxWidth()) {
-                    MedicineLabel(medicine, Modifier.padding(horizontal = 16.dp, vertical = 16.dp))
+                    Column(Modifier.padding(16.dp)) {
+                        MedicineLabel(medicine)
+                        OverlappingDoses(state.overlapping[medicine.id].orEmpty(), state.now, Modifier.padding(top = 8.dp))
+                    }
                 }
             }
             item {
@@ -253,7 +266,7 @@ private fun HomeList(
         if (state.stopped.isNotEmpty()) {
             item { SectionTitle(stringResource(R.string.section_stopped)) }
             items(state.stopped, key = { "s${it.medicine.id}" }) { row ->
-                StoppedCard(row, state.now, onClick = { onSelect(row.medicine, null) })
+                StoppedCard(row, state.now, state.overlapping[row.medicine.id].orEmpty(), onClick = { onSelect(row.medicine, null) })
             }
         }
     }
@@ -264,7 +277,7 @@ private fun HomeList(
  * with a countdown (red when close); fixed rules: when it resumes.
  */
 @Composable
-private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit) {
+private fun StoppedCard(row: StoppedRow, now: Long, overlapping: List<ActiveDose>, onClick: () -> Unit) {
     val context = LocalContext.current
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -315,6 +328,37 @@ private fun StoppedCard(row: StoppedRow, now: Long, onClick: () -> Unit) {
                     }
                 }
             }
+            OverlappingDoses(overlapping, now, Modifier.padding(top = 8.dp))
+        }
+    }
+}
+
+/**
+ * The doses still in effect of a medicine whose doses overlap, one line each: when it was taken,
+ * when it ends and how long is left. Nothing when there are none.
+ */
+@Composable
+internal fun OverlappingDoses(
+    doses: List<ActiveDose>,
+    now: Long,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
+    if (doses.isEmpty()) return
+    val context = LocalContext.current
+    Column(modifier) {
+        Text(stringResource(R.string.active_doses), style = MaterialTheme.typography.labelLarge, color = color)
+        doses.forEach { dose ->
+            Text(
+                stringResource(
+                    R.string.active_dose_left,
+                    formatDue(context, dose.takenAt, now),
+                    formatDue(context, dose.endsAt, now),
+                    Countdown.formatRemaining(dose.endsAt - now),
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                color = color,
+            )
         }
     }
 }
@@ -334,6 +378,7 @@ private fun SectionTitle(text: String) {
 private fun OverdueCard(
     row: HomeRow,
     now: Long,
+    overlapping: List<ActiveDose>,
     onClick: () -> Unit,
     onTake: () -> Unit,
     onSkip: () -> Unit,
@@ -354,6 +399,7 @@ private fun OverdueCard(
                     color = MaterialTheme.colorScheme.onErrorContainer,
                 )
             }
+            OverlappingDoses(overlapping, now, Modifier.padding(top = 8.dp), MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.height(12.dp))
             // Wraps onto a second line when large fonts make the buttons wider than the card.
             FlowRow(
@@ -390,7 +436,7 @@ private fun SnoozeButton(onSnooze: (Int) -> Unit) {
 }
 
 @Composable
-private fun UpcomingRow(row: HomeRow, now: Long, onClick: () -> Unit) {
+private fun UpcomingRow(row: HomeRow, now: Long, overlapping: List<ActiveDose>, onClick: () -> Unit) {
     val context = LocalContext.current
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -402,6 +448,7 @@ private fun UpcomingRow(row: HomeRow, now: Long, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            OverlappingDoses(overlapping, now, Modifier.padding(top = 8.dp))
         }
     }
 }

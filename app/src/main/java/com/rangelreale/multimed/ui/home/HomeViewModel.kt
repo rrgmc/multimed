@@ -14,6 +14,7 @@ import com.rangelreale.multimed.data.MedicineAlertState
 import com.rangelreale.multimed.data.MedicineWithRules
 import com.rangelreale.multimed.data.RecentIntervals
 import com.rangelreale.multimed.data.RuleKind
+import com.rangelreale.multimed.reminder.ActiveDose
 import com.rangelreale.multimed.reminder.NextDose
 import com.rangelreale.multimed.reminder.ScheduleLogic
 import com.rangelreale.multimed.reminder.buildInputs
@@ -95,6 +96,8 @@ data class HomeState(
     val nextReminders: Map<Long, NextReminderInfo> = emptyMap(),
     /** When each medicine's last dose was taken, by medicine id. */
     val lastTakenAt: Map<Long, Long> = emptyMap(),
+    /** The doses still in effect of each AfterDose medicine whose doses overlap, by medicine id. */
+    val overlapping: Map<Long, List<ActiveDose>> = emptyMap(),
 )
 
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
@@ -226,6 +229,8 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
                     .mapNotNull { event -> event.takenAt?.let { event.medicineId to it } }
                     .groupBy({ it.first }, { it.second })
                     .mapValues { (_, times) -> times.max() },
+                overlapping = inputs.associate { it.medicine.id to ScheduleLogic.overlappingDoses(it, now) }
+                    .filterValues { it.isNotEmpty() },
             )
         }
     }
