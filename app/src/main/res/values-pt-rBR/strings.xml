@@ -38,6 +38,10 @@
     <string name="effect_ended_at">O efeito terminou %1$s</string>
     <!-- Stopped card on Home: a small label between the time and its countdown. -->
     <string name="effect_end_label">fim do efeito</string>
+    <!-- Doses of an "after each dose" medicine taken before the previous one ended: one line each. -->
+    <string name="active_doses">Doses ativas</string>
+    <string name="active_dose_left">Tomada: %1$s · termina: %2$s · faltam %3$s</string>
+    <string name="active_dose">Tomada: %1$s · termina: %2$s</string>
     <string name="resumes_label">retoma</string>
     <string name="stopped_until_next_dose">Até registrar a próxima dose</string>
     <string name="resumes_at">Retoma %1$s</string>
@@ -344,6 +348,10 @@
     <string name="widget_next_at">Próxima: %1$s</string>
     <!-- The last dose's time and how long ago it was: "Last 08:15 · 2h 10m ago". -->
     <string name="widget_last_taken">Última: %1$s · há %2$s</string>
+    <!-- An active dose on a narrow widget: when it was taken and when it ends. -->
+    <string name="widget_active_dose_short">%1$s → %2$s</string>
+    <!-- When each of several overlapping doses ends: "Active until 16:00, 21:00". -->
+    <string name="widget_active_until">Ativas até: %1$s</string>
     <string name="widget_never_taken">Nenhuma dose tomada ainda</string>
     <plurals name="widget_course">
         <item quantity="one">%1$d de %2$d dose</item>

@@ -103,6 +103,10 @@ or **Postpone to…** any duration or clock time), snooze an overdue one,
 **Edit medicine**. **Take now** there logs a dose early. A medicine with no dose scheduled (an
 "after each dose" one not started yet) is listed too: tap it and **Start** to log its first dose.
 
+You can log a new dose of an "after each dose" medicine while the previous one is still active. Its
+entry then lists every active dose: when you took it, when it ends and how long is left. The
+reminder counts only from the latest dose, so nothing rings when an earlier one ends.
+
 ### When it rings
 
 <img src="docs/screenshots/take.png" width="240" align="right" alt="Logging a dose of a medicine taken every 6 hours">
@@ -161,7 +165,8 @@ before the first dose it says **Not started** and a tap logs it; then it shows t
 bar filling up until the next dose, and when you took the last one. For a fixed schedule it shows
 the next dose. It shows more as you make it bigger: one cell has the name and the time left, a
 row adds the time of the next dose, two rows add the last dose and the bar, and a taller one the
-course (*3 of 10 doses*) and a **Take now** button. Tapping it logs the dose when one is due.
+course (*3 of 10 doses*) and a **Take now** button. When doses overlap, from two rows up it shows when
+each one ends in place of the last dose. Tapping it logs the dose when one is due.
 
 ## Settings
 

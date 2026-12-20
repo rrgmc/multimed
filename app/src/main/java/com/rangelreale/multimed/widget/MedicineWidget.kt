@@ -325,7 +325,8 @@ private fun compactTime(context: Context, state: MedicineWidgetState): String? =
 
 /**
  * Two rows or more: name and dose, the big status, when, the last dose and the AfterDose progress;
- * [large] adds the course and a Take / Start button.
+ * [large] adds the course and a Take / Start button. Overlapping doses replace the last dose: a line
+ * each when [large] (the next time then left out, being one of them), else when each one ends.
  */
 @Composable
 private fun ColumnScope.Detailed(context: Context, state: MedicineWidgetState, texts: Texts, large: Boolean) {
@@ -335,13 +336,18 @@ private fun ColumnScope.Detailed(context: Context, state: MedicineWidgetState, t
         state.medicine?.doseText?.takeIf { it.isNotBlank() }?.let { Line(it, SECONDARY_TEXT, 13.sp) }
     }
     Line(texts.headline, if (texts.alert) ALERT_TEXT else PRIMARY_TEXT, 20.sp, bold = true, maxLines = 2)
-    texts.detail?.let { Line(it, SECONDARY_TEXT, 13.sp) }
+    val doseLines = MedicineWidgetLogic.doseLines(state, if (large) MedicineLayout.LARGE else MedicineLayout.MEDIUM)
+    texts.detail?.takeUnless { doseLines && MedicineWidgetLogic.nextIsListed(state) }?.let { Line(it, SECONDARY_TEXT, 13.sp) }
     state.progress?.let {
         Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp)) {
             Progress(it, state.medicine?.color)
         }
     }
-    texts.last?.let { Line(it, SECONDARY_TEXT, 13.sp) }
+    if (state.overlapping.isEmpty()) {
+        texts.last?.let { Line(it, SECONDARY_TEXT, 13.sp) }
+    } else {
+        Overlapping(context, state, doseLines)
+    }
     if (large) {
         texts.course?.let { Line(it, SECONDARY_TEXT, 13.sp) }
         val medicine = state.medicine
@@ -369,6 +375,27 @@ private fun ColumnScope.Detailed(context: Context, state: MedicineWidgetState, t
                 )
             }
         }
+    }
+}
+
+/**
+ * The overlapping doses still in effect: a line each ([lines]; shorter on a narrow widget, which
+ * would cut off when they end), or one saying when each ends.
+ */
+@Composable
+private fun Overlapping(context: Context, state: MedicineWidgetState, lines: Boolean) {
+    fun due(at: Long) = formatDue(context, at, state.now, state.zone)
+    if (lines) {
+        val wide = LocalSize.current.width.value >= WidgetLogic.WIDE_MIN_WIDTH_DP
+        val text = if (wide) R.string.active_dose else R.string.widget_active_dose_short
+        Column {
+            state.overlapping.forEach {
+                Line(context.getString(text, due(it.takenAt), due(it.endsAt)), SECONDARY_TEXT, 13.sp, maxLines = 2)
+            }
+        }
+    } else {
+        val ends = state.overlapping.map { it.endsAt }.sorted().joinToString(", ") { due(it) }
+        Line(context.getString(R.string.widget_active_until, ends), SECONDARY_TEXT, 13.sp, maxLines = 2)
     }
 }
 

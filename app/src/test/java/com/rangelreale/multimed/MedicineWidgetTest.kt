@@ -115,6 +115,32 @@ class MedicineWidgetTest {
     }
 
     @Test
+    fun overlappingDosesAreAllListed() = runBlocking {
+        val id = afterDose()
+        controller.takeDose(id, now - 60 * MIN)
+        controller.takeDose(id, now)
+        // Large: a line per dose, with the next time among them. 2x2: when each one ends.
+        assertEquals(
+            listOf("Ibuprofen", "1 pill", "in 4h", "Taken ${time(11)} · ends ${time(15)}", "Taken ${time(12)} · ends ${time(16)}", "Take now"),
+            render(id).texts(),
+        )
+        assertEquals(
+            listOf("Ibuprofen", "1 pill", "in 4h", "Next ${time(16)}", "Active until ${time(15)}, ${time(16)}"),
+            render(id, 110, 110).texts(),
+        )
+        assertEquals(listOf("Ibuprofen", "in 4h", " · ", time(16)), render(id, 110, 40).texts())
+        // Narrow and tall: the short form, so the end is not cut off.
+        assertEquals(
+            listOf("Ibuprofen", "1 pill", "in 4h", "${time(11)} → ${time(15)}", "${time(12)} → ${time(16)}", "Take now"),
+            render(id, 110, 180).texts(),
+        )
+        // More doses than lines: one line for all of them.
+        repeat(2) { controller.takeDose(id, now) }
+        val ends = listOf(15, 16, 16, 16).joinToString(", ") { time(it) }
+        assertTrue(render(id).texts().contains("Active until $ends"))
+    }
+
+    @Test
     fun stoppedAfterDoseShowsWhenTheEffectEnds() = runBlocking {
         val id = afterDose()
         controller.takeDose(id, now - 60 * MIN)

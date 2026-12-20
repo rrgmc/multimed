@@ -63,7 +63,11 @@ alarm screen), a memo (longer text for the record, shown only in the editor), a 
   choices) or an explicit clock time, and can set the real *taken at* time. *Edit next
   reminder* changes it later. Supports *stop for today* and shows *effect ends at* while
   stopped; *Log and stop for today* does both at once, for a medicine taken once a day whose
-  next dose only marks when the effect ends.
+  next dose only marks when the effect ends. A dose taken before an earlier one ended runs
+  alongside it: every dose still in effect is **listed** (taken, ends, time left), but the reminder,
+  *effect ends*, *Edit next reminder* and missed doses follow the latest dose only. The list is
+  derived from history (`ScheduleLogic.overlappingDoses`) and shows only when a dose other than
+  the latest is still active.
 
 Day filter: every day, specific weekdays, or every N days counted from the start date.
 
@@ -155,6 +159,8 @@ the widget.
   overdue doses on top with Take / Skip / Snooze; stopped medicines show *effect ends at*.
   Tapping an entry opens its popup, whose *Take now* logs an early dose; a medicine with
   nothing scheduled is listed with *Start* (logs its first dose). No separate Take now button.
+  An AfterDose medicine whose doses overlap lists them on its entry (once: the overdue or next
+  one, or its stopped / unscheduled card) and in the popup.
 - **Medicines** — list, add/edit medicine and its rules, alert overrides.
 - **History** — doses grouped by day, filterable by medicine, time since previous dose of
   the same medicine; edit time, dose taken or status, delete, add a forgotten past dose. A taken
@@ -176,7 +182,8 @@ schedule: AfterDose not started (tap logs the first dose), time left until the p
 with a progress bar from the last dose, *effect ends* while stopped; fixed rules: the next dose,
 late / snoozed, *resumes*. Also its last dose ("2h 10m ago") and the course count. Layout by
 size: one cell (name and time left), one row (status and due time), two rows (plus next time,
-progress, last dose), taller (plus course and a Take / Start button). Tap: the take sheet when a
+progress, last dose), taller (plus course and a Take / Start button). Overlapping doses take the
+last dose's place: when each ends on two rows, a line per dose when taller (up to three). Tap: the take sheet when a
 dose is due or it waits to be started, else Home; a deleted medicine asks for another one.
 
 ## API
@@ -254,6 +261,7 @@ committed.
 - History labels an unscheduled dose *Extra* only for medicines with fixed times; doses of medicines taken on demand (AfterDose only) are plain *Taken* (asked 2026-12-17)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)
+- Overlapping doses of an AfterDose medicine are all shown but ring once, for the latest dose: a reminder at the end of an earlier one would suggest taking more while a dose is active (asked 2026-12-20)
 - The log-dose sheet of an AfterDose medicine also has *Log and stop for today*; the next-dose picker has no rounding to :00/:30, which was never used (asked 2026-12-15)
 - The stopped card on Home shows time, a short label and countdown like the other entries, with no Resume button (the popup has it) (asked 2026-12-15)
 - The alarm notification of one medicine offers Stop for today in place of Snooze 15, so it can be stopped without opening the app; a group keeps Snooze 15 (asked 2026-12-15)

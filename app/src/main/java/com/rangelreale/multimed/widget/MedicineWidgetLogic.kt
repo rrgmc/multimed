@@ -7,6 +7,7 @@ import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineAlertState
 import com.rangelreale.multimed.data.MedicineWithRules
 import com.rangelreale.multimed.data.RuleKind
+import com.rangelreale.multimed.reminder.ActiveDose
 import com.rangelreale.multimed.ui.Countdown
 import com.rangelreale.multimed.ui.home.HomeState
 import com.rangelreale.multimed.ui.home.HomeViewModel
@@ -40,7 +41,8 @@ sealed interface MedicineWidgetStatus {
  * The widget of one medicine at [now] in [zone]: its [status], whether it is an AfterDose medicine
  * ([afterDose]: the next dose is chosen when one is taken), its last dose ([lastTakenAt]), the
  * course ([takenCount] of [Medicine.totalDoses]) and, for AfterDose, how much of the time between
- * the last dose and the planned next one has passed ([progress], 0..1).
+ * the last dose and the planned next one has passed ([progress], 0..1) and, when its doses
+ * overlap, every dose still in effect ([overlapping], oldest first).
  */
 data class MedicineWidgetState(
     val now: Long,
@@ -51,6 +53,7 @@ data class MedicineWidgetState(
     val lastTakenAt: Long? = null,
     val takenCount: Int = 0,
     val progress: Float? = null,
+    val overlapping: List<ActiveDose> = emptyList(),
 ) {
     /** Tapping the widget logs a dose: one is due, or the medicine waits to be started. */
     val takeOnTap: Boolean
@@ -82,6 +85,9 @@ object MedicineWidgetLogic {
 
     /** From this height, the [MedicineLayout.LARGE] layout. */
     const val LARGE_MIN_HEIGHT_DP = 170
+
+    /** At most this many overlapping doses get a line each on [MedicineLayout.LARGE]; more share one. */
+    const val MAX_DOSE_LINES = 3
 
     fun layout(widthDp: Float, heightDp: Float): MedicineLayout = when {
         widthDp < TINY_MAX_WIDTH_DP -> MedicineLayout.TINY
@@ -141,8 +147,16 @@ object MedicineWidgetLogic {
         } else {
             null
         }
-        return MedicineWidgetState(now, zone, medicine, status, afterDose, lastTakenAt, takenCount, progress)
+        return MedicineWidgetState(now, zone, medicine, status, afterDose, lastTakenAt, takenCount, progress, home.overlapping[medicineId].orEmpty())
     }
+
+    /** Whether the overlapping doses get a line each on [layout] (else one line with when each ends). */
+    fun doseLines(state: MedicineWidgetState, layout: MedicineLayout): Boolean =
+        layout == MedicineLayout.LARGE && state.overlapping.size <= MAX_DOSE_LINES
+
+    /** Whether the overlapping doses' lines already say when the next dose is due. */
+    fun nextIsListed(state: MedicineWidgetState): Boolean =
+        (state.status as? MedicineWidgetStatus.Next)?.let { next -> state.overlapping.any { it.endsAt == next.dueAt } } == true
 
     /** How much of [from]..[to] has passed at [now] (0..1), or null without a span. */
     fun progress(from: Long?, to: Long?, now: Long): Float? {

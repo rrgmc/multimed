@@ -73,7 +73,7 @@ private val POSTPONE_MINUTES = listOf(15, 30, 60)
 
 /**
  * The popup of a Home item, laid out like the alarm screen's card: the medicine, when its dose is
- * due (or why nothing is), its last dose and notes, then only the actions that apply to it.
+ * due (or why nothing is), its last dose, overlapping doses and notes, then only the actions that apply to it.
  */
 @Composable
 fun DoseActionsDialog(
@@ -211,6 +211,7 @@ private fun Details(selection: HomeSelection, state: HomeState) {
     state.lastTakenAt[medicine.id]?.let {
         Text(stringResource(R.string.last_taken_at, formatDueInSentence(context, it, now)), style = MaterialTheme.typography.bodyMedium, color = secondary)
     }
+    OverlappingDoses(state.overlapping[medicine.id].orEmpty(), now)
     if (medicine.notes.isNotBlank()) {
         Text(medicine.notes, style = MaterialTheme.typography.bodyMedium, color = secondary)
     }
