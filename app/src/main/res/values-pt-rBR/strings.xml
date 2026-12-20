@@ -348,6 +348,8 @@
     <string name="widget_next_at">Próxima: %1$s</string>
     <!-- The last dose's time and how long ago it was: "Last 08:15 · 2h 10m ago". -->
     <string name="widget_last_taken">Última: %1$s · há %2$s</string>
+    <!-- An active dose on a narrow widget: when it was taken and when it ends. -->
+    <string name="widget_active_dose_short">%1$s → %2$s</string>
     <!-- When each of several overlapping doses ends: "Active until 16:00, 21:00". -->
     <string name="widget_active_until">Ativas até: %1$s</string>
     <string name="widget_never_taken">Nenhuma dose tomada ainda</string>

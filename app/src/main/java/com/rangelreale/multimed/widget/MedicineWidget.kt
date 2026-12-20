@@ -378,14 +378,19 @@ private fun ColumnScope.Detailed(context: Context, state: MedicineWidgetState, t
     }
 }
 
-/** The overlapping doses still in effect: a line each ([lines]), or one saying when each ends. */
+/**
+ * The overlapping doses still in effect: a line each ([lines]; shorter on a narrow widget, which
+ * would cut off when they end), or one saying when each ends.
+ */
 @Composable
 private fun Overlapping(context: Context, state: MedicineWidgetState, lines: Boolean) {
     fun due(at: Long) = formatDue(context, at, state.now, state.zone)
     if (lines) {
+        val wide = LocalSize.current.width.value >= WidgetLogic.WIDE_MIN_WIDTH_DP
+        val text = if (wide) R.string.active_dose else R.string.widget_active_dose_short
         Column {
             state.overlapping.forEach {
-                Line(context.getString(R.string.active_dose, due(it.takenAt), due(it.endsAt)), SECONDARY_TEXT, 13.sp)
+                Line(context.getString(text, due(it.takenAt), due(it.endsAt)), SECONDARY_TEXT, 13.sp, maxLines = 2)
             }
         }
     } else {

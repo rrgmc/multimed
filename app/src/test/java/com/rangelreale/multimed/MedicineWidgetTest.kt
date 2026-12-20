@@ -129,6 +129,11 @@ class MedicineWidgetTest {
             render(id, 110, 110).texts(),
         )
         assertEquals(listOf("Ibuprofen", "in 4h", " · ", time(16)), render(id, 110, 40).texts())
+        // Narrow and tall: the short form, so the end is not cut off.
+        assertEquals(
+            listOf("Ibuprofen", "1 pill", "in 4h", "${time(11)} → ${time(15)}", "${time(12)} → ${time(16)}", "Take now"),
+            render(id, 110, 180).texts(),
+        )
         // More doses than lines: one line for all of them.
         repeat(2) { controller.takeDose(id, now) }
         val ends = listOf(15, 16, 16, 16).joinToString(", ") { time(it) }
