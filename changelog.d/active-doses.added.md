@@ -1,1 +1,0 @@
-- A dose of an "after each dose" medicine taken while the previous one is still active no longer hides it: Home and the **One medicine** widget list every active dose and when each one ends. The reminder still follows the latest dose.

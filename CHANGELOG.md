@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-20
+
+### Added
+
+- A dose of an "after each dose" medicine taken while the previous one is still active no longer hides it: Home and the **One medicine** widget list every active dose and when each one ends. The reminder still follows the latest dose.
+
 ## [1.2.1] - 2026-12-17
 
 ### Added
