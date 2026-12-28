@@ -24,6 +24,8 @@ concurrency:
 
 jobs:
   deploy:
+    # Skipped while CI is paused (variable CI_PAUSED), unless it is run by hand.
+    if: vars.CI_PAUSED != 'on' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     environment:

@@ -1,4 +1,4 @@
-# Managed by personal-rules (v0.15.0); /personal-rules:check compares it with the template.
+# Managed by personal-rules (v1.14.0); /personal-rules:check compares it with the template.
 name: CI
 
 # Pull request runs are titled "PR #<number>: <title>"; an empty run-name keeps GitHub's default.
@@ -11,6 +11,7 @@ on:
   push:
     branches: [master]
   # labeled/unlabeled: the label ci:full runs every platform; adding or removing it re-runs CI.
+  # Do not add it by default: it builds macOS, which the merge queue builds anyway.
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
   # The merge queue's runs, when the repository turns the queue on; they run every platform.
@@ -30,11 +31,17 @@ concurrency:
 
 jobs:
   # docs, version or code, and which parts changed: docs-only and version-only changes skip builds.
-  # Tiered CI: a pull request builds on Linux; pushes to master, the merge queue, releases and the
-  # label ci:full run every platform. `ci-mode: full` in .github/personal-rules.yml runs every
-  # platform every time (/personal-rules:ci-mode full).
+  # Tiered CI: a pull request builds on Linux; the merge queue, releases, pushes to master (without
+  # macOS when the merge queue built the commit) and the label ci:full run every platform.
+  # `ci-mode: full` in .github/personal-rules.yml runs every platform every time
+  # (/personal-rules:ci-mode full). ci:full costs macOS minutes, and the queue runs every platform
+  # anyway: only for a risky change in shared code.
+  # The variable CI_PAUSED, "on" for the repository or its organization, pauses CI
+  # (/personal-rules:ci-pause): this job is skipped, and with it every other, so no runner starts and
+  # CI result, skipped too, lets the merge through. A release's tag and a run by hand test as always.
   changes:
-    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v0.15.0
+    if: vars.CI_PAUSED != 'on' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+    uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v1.14.0
     with:
       # The project site (published by pages.yml) never needs an app build.
       ignore: site/
@@ -51,20 +58,20 @@ jobs:
   build:
     needs: changes
     if: needs.changes.outputs.main == 'true'
-    uses: RangelReale/personal-ai-rules/.github/workflows/android-ci.yml@v0.15.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/android-ci.yml@v1.14.0
 
   # Fragments in changelog.d/; passes when the repository keeps none.
   changelog:
     needs: changes
     if: github.event_name == 'pull_request'
-    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v0.15.0
+    uses: RangelReale/personal-ai-rules/.github/workflows/changelog-check.yml@v1.14.0
 
   # The only check branch protection requires. Skipped jobs pass, so jobs can be added without
-  # touching the protection: list every other job in needs.
+  # touching the protection: list every other job in needs. Skipped itself only when CI is paused.
   ci-result:
     name: CI result
     needs: [changes, build, changelog]
-    if: always()
+    if: always() && needs.changes.result != 'skipped'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
