@@ -195,6 +195,10 @@ each one ends in place of the last dose. Tapping it logs the dose when one is du
 
 See [BUILDING.md](BUILDING.md).
 
+## License
+
+[MIT](LICENSE)
+
 ## Author
 
 Rangel Reale <realerangel@gmail.com>
