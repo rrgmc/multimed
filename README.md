@@ -25,7 +25,11 @@ until you answer them.
 - **Backup** to a file you keep, and in English or Brazilian Portuguese.
 
 MultiMed needs no account, never connects to the internet itself and sends your data to nobody. If
-Android's own backup is on, Android saves a copy of the app's data in your Google account.
+Android's own backup is on, Android saves a copy of the app's data in your Google account. The
+[privacy policy](https://rrgmc.github.io/multimed/privacy.html) has the details.
+
+MultiMed is a reminder, not medical advice. For questions about your medicines, ask your doctor or
+pharmacist.
 
 ## Install
 
@@ -183,6 +187,7 @@ each one ends in place of the last dose. Tapping it logs the dose when one is du
   them on a new phone. To stop that, turn off backup in Android's settings. Moving directly from your
   old phone to a new one copies them too.
 - **Language**: English, Brazilian Portuguese, or the phone's language.
+- **About**: the privacy policy and the licenses of the libraries in the app.
 
 <br clear="right">
 
