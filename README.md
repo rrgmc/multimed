@@ -24,7 +24,8 @@ until you answer them.
 - **Courses** that end on a date or after a number of doses.
 - **Backup** to a file you keep, and in English or Brazilian Portuguese.
 
-Everything stays on your phone: no account, no internet connection.
+MultiMed needs no account, never connects to the internet itself and sends your data to nobody. If
+Android's own backup is on, Android saves a copy of the app's data in your Google account.
 
 ## Install
 
@@ -47,7 +48,7 @@ A medicine reminder that does not ring is worse than none, so give MultiMed what
 | Exact alarms | To ring at the exact minute, not "around" it. |
 | Full-screen alarm | To show the alarm over the lock screen. |
 | Display over other apps | To open the alarm screen if Android blocks the full-screen alarm (it often does on Android 14 and later for apps installed outside the Play Store). |
-| Unrestricted battery | So battery saving does not delay or kill reminders. |
+| Unrestricted battery | So battery saving does not delay or kill reminders. Android opens a list of apps: choose MultiMed there and allow unrestricted use. |
 | Override Do Not Disturb | So reminders ring during Do Not Disturb. |
 
 Tap an item that is not allowed to go to the Android screen that allows it. If something
@@ -177,8 +178,10 @@ each one ends in place of the last dose. Tapping it logs the dose when one is du
   heads-up time, early-dose window and how close together doses ring as one alarm.
 - **Permissions**: see [First start](#first-start-let-it-ring).
 - **Backup**: **Export backup** saves your medicines, history and settings to a file;
-  **Import backup** replaces everything in the app with a backup file. Android's own phone backup
-  also includes MultiMed.
+  **Import backup** replaces everything in the app with a backup file. If Android's own phone
+  backup is on, it also copies medicines, history and settings to your Google account, and restores
+  them on a new phone. To stop that, turn off backup in Android's settings. Moving directly from your
+  old phone to a new one copies them too.
 - **Language**: English, Brazilian Portuguese, or the phone's language.
 
 <br clear="right">

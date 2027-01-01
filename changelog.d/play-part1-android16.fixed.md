@@ -1,0 +1,1 @@
+- The README and the site now say that Android's own backup, when it is on, saves a copy of your medicines and history in your Google account.
