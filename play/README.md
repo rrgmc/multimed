@@ -1,7 +1,8 @@
 # MultiMed on Google Play
 
 What the owner needs to create the app in Play Console: the listing's texts and pictures, and the answers for its forms.
-Google's rules are as read on 2027-01-01; read the linked pages again before a submission.
+Google's rules are as read on 2027-01-01; read the linked pages again before a submission. The draft in Play Console was
+filled in on the same day, without a bundle; the answers below say what its forms asked.
 
 ## Before the submission
 
@@ -71,23 +72,29 @@ Suggested category: app, Medical. The listing also needs a contact email address
 | App access | All functions are available without special access. | There are no accounts, and nothing is locked. |
 | Ads | No ads. | The app has no advertising code. |
 | Advertising ID | Not used. | The manifest does not ask for `AD_ID`. |
-| Content rating | Category: all other app types. Answer no to every question about content, except one that asks about medicines: say that the app reminds people of medicines they enter themselves. | The app has no such content, no purchases, no online content and no contact between users. It names no medicine, and sells and recommends none. |
+| Content rating | Category: all other app types. On drugs: Yes > Medical Drugs > Reference > Often. No to everything else. | The app is about medicines, which people enter themselves; it sells and recommends none. It has no other such content, no purchases, no online content and no contact between users. The result was all ages in Brazil, Everyone in North America, PEGI 3, USK 0 and 3+ elsewhere. |
 | Target audience | The groups 13-15, 16-17, and 18 and over. | See [below](#target-audience). |
 | Data safety | No data collected, no data shared. | See [below](#data-safety). |
 | Health apps | Medication and Treatment Management. Not a regulated medical device. | See [below](#health-apps). |
-| Exact alarms (`USE_EXACT_ALARM`) | The app is an alarm app: its core function is to ring at the time of each dose. | `AlarmScheduler` sets the dose alarm and the banner before it. Google allows the permission for [alarm apps](https://support.google.com/googleplay/android-developer/answer/16558241). |
-| Full-screen alarm (`USE_FULL_SCREEN_INTENT`) | The core function is setting an alarm. | `Notifications.buildAlarm` opens the alarm screen over the lock screen. Nothing else uses it: the banner before a dose does not. |
-| Foreground service | `systemExempted`, if the form lists it. | See [below](#foreground-service). |
+| Exact alarms (`USE_EXACT_ALARM`), [not seen yet](#forms-not-seen-yet) | The app is an alarm app: its core function is to ring at the time of each dose. | `AlarmScheduler` sets the dose alarm and the banner before it. Google allows the permission for [alarm apps](https://support.google.com/googleplay/android-developer/answer/16558241). |
+| Full-screen alarm (`USE_FULL_SCREEN_INTENT`), [not seen yet](#forms-not-seen-yet) | The core function is setting an alarm. | `Notifications.buildAlarm` opens the alarm screen over the lock screen. Nothing else uses it: the banner before a dose does not. |
+| Foreground service, [not seen yet](#forms-not-seen-yet) | `systemExempted`, if the form lists it. | See [below](#foreground-service). |
 | News, government, financial features | No to all. | The app only reminds people of their medicines. |
 
 Two more permissions have no form on the pages read: `SYSTEM_ALERT_WINDOW` and `ACCESS_NOTIFICATION_POLICY`. Both are
 optional, and the person allows them on Android's own settings screen. The reasons are in
 [`docs/PLAN.md`](../docs/PLAN.md#sensitive-permissions), for the case that Google asks.
 
+### Forms not seen yet
+
+The draft did not show the forms for exact alarms, the full-screen alarm and the foreground service. They probably come
+after the first bundle is uploaded. Their answers here follow Google's pages, not the forms themselves.
+
 ### Health apps
 
 - The category is the one Google [describes](https://support.google.com/googleplay/android-developer/answer/14738291) with
   medication reminders. Answering that the app has no health features would be false.
+- The form asked for no documents and no organization account. The review may still ask for them.
 - It is not declared as a medical device: it only rings at times the person enters. It does not calculate doses, check
   medicines against each other or judge anyone's health.
 - The disclaimer is in the full description. The app shows the medical note on the first screen until a medicine is
@@ -109,8 +116,9 @@ comes from a library (WorkManager) and only tells whether there is a network.
 
 The privacy policy says 13 and over. Google
 [says](https://support.google.com/googleplay/android-developer/answer/9867159) that the group 13-15 counts as children in
-some places, and that an app for children must follow the Families Policy. To avoid that, choose only 16-17 and 18 and
-over, or only 18 and over, and change the age in both privacy policies to match.
+some places, and that an app for children must follow the Families Policy. The form asked nothing more about children for these
+groups. If the review does, choose only 16-17 and 18 and over, or only 18 and over, and change the age in both privacy
+policies to match.
 
 ### Foreground service
 
