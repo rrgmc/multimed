@@ -1,2 +1,0 @@
-- The README and the site now say that Android's own backup, when it is on, saves a copy of your medicines and history in your Google account.
-- Taking or skipping the last dose on the alarm screen could leave the alarm ringing until the next reminder, although the dose was logged. It now always stops.

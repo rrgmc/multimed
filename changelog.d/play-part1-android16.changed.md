@@ -1,2 +1,0 @@
-- The app targets Android 16.
-- **Unrestricted battery** in Settings → Permissions opens Android's list of apps, where you choose MultiMed, instead of a direct question. Reminders ring without it too.
