@@ -16,9 +16,11 @@ import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.data.ScheduleRuleDao
 import com.rangelreale.multimed.data.SettingsRepository
 import com.rangelreale.multimed.data.resolveAlertSettings
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import java.time.Instant
 import java.time.ZoneId
 
@@ -96,6 +98,13 @@ class ReminderController(
     private val mutex = Mutex()
 
     /**
+     * Runs one state change under the mutex, to its end even if the caller is canceled: logging a
+     * dose closes the alarm screen, which cancels its scope before [applyLocked] stopped the alarm.
+     */
+    private suspend fun <T> locked(change: suspend () -> T): T =
+        withContext(NonCancellable) { mutex.withLock { change() } }
+
+    /**
      * Logs a dose of [medicineId] taken at [takenAt]. It answers the pending dose, satisfies the
      * next fixed one when early enough, or is recorded as an extra dose ([ScheduleLogic.matchDose]);
      * occurrences it supersedes are recorded as missed. For an AfterDose medicine [next] sets the
@@ -110,7 +119,7 @@ class ReminderController(
         next: NextDose? = null,
         stopForToday: Boolean = false,
         amount: String? = null,
-    ): TakeResult? = mutex.withLock {
+    ): TakeResult? = locked {
         val result = takeLocked(medicineId, takenAt, next, amount)
         if (result != null && stopForToday && medicineDao.get(medicineId)?.active == true) {
             // After the dose just logged: an AfterDose stop ends at a dose taken at or after it.
@@ -122,7 +131,7 @@ class ReminderController(
     }
 
     /** Takes every dose ringing now, at now (AfterDose: the rule's default next interval). */
-    suspend fun takeAll() = mutex.withLock {
+    suspend fun takeAll() = locked {
         val now = clock()
         ringingLocked(now)?.doses?.forEach { takeLocked(it.medicineId, now, null) }
         applyLocked()
@@ -177,13 +186,13 @@ class ReminderController(
      * duration becomes the most recent one; a snooze is dropped and a stop for today cleared.
      * Returns the new due time, or null if no dose planned one yet.
      */
-    suspend fun editNextReminder(medicineId: Long, next: NextDose): Long? = mutex.withLock {
+    suspend fun editNextReminder(medicineId: Long, next: NextDose): Long? = locked {
         val now = clock()
         val zone = zone()
-        val input = loadInput(medicineId) ?: return@withLock null
-        if (input.rules.none { it.kind == RuleKind.AFTER_DOSE }) return@withLock null
-        val planned = ScheduleLogic.plannedDose(input.events) ?: return@withLock null
-        val takenAt = planned.takenAt ?: return@withLock null
+        val input = loadInput(medicineId) ?: return@locked null
+        if (input.rules.none { it.kind == RuleKind.AFTER_DOSE }) return@locked null
+        val planned = ScheduleLogic.plannedDose(input.events) ?: return@locked null
+        val takenAt = planned.takenAt ?: return@locked null
         val nextDueAt = ScheduleLogic.resolveNextDue(takenAt, next, now, zone)
         doseDao.update(planned.copy(nextDueAt = nextDueAt, intervalMinutes = (next as? NextDose.After)?.minutes))
         if (next is NextDose.After) settings.rememberInterval(medicineId, next.minutes)
@@ -199,12 +208,12 @@ class ReminderController(
      * missed; an AfterDose rule stays stopped until its next dose is logged. A ringing alarm for
      * it stops (the group keeps ringing for the others).
      */
-    suspend fun stopForToday(medicineId: Long) = mutex.withLock {
+    suspend fun stopForToday(medicineId: Long) = locked {
         val now = clock()
         val zone = zone()
         // Doses already superseded before the stop are missed, as they would be without it.
         syncLocked(medicineId, now, zone)
-        if (medicineDao.get(medicineId)?.active != true) return@withLock
+        if (medicineDao.get(medicineId)?.active != true) return@locked
         settings.updateAlertState(medicineId) { it.copy(stoppedAt = now, snoozedDueAt = null, snoozedUntil = null) }
         applyLocked()
     }
@@ -214,10 +223,10 @@ class ReminderController(
      * skipped, so they neither ring nor count as missed; later ones ring as usual. An AfterDose
      * dose planned before the stop is due again (overdue if its time passed).
      */
-    suspend fun resume(medicineId: Long) = mutex.withLock {
+    suspend fun resume(medicineId: Long) = locked {
         val now = clock()
         val zone = zone()
-        val input = loadInput(medicineId) ?: return@withLock
+        val input = loadInput(medicineId) ?: return@locked
         resumeLocked(input, now, zone)
         applyLocked()
     }
@@ -244,9 +253,9 @@ class ReminderController(
      * clock time stays). Following the time taken, the offset derived from it moves too.
      * Returns false if the entry is gone, not taken, or [takenAt] is ahead.
      */
-    suspend fun editTakenTime(eventId: Long, takenAt: Long): Boolean = mutex.withLock {
-        val event = doseDao.get(eventId) ?: return@withLock false
-        if (event.status != DoseStatus.TAKEN || takenAt > clock()) return@withLock false
+    suspend fun editTakenTime(eventId: Long, takenAt: Long): Boolean = locked {
+        val event = doseDao.get(eventId) ?: return@locked false
+        if (event.status != DoseStatus.TAKEN || takenAt > clock()) return@locked false
         correctLocked(event.medicineId) {
             val minutes = event.intervalMinutes
             val nextDueAt = if (event.nextDueAt != null && minutes != null) {
@@ -263,9 +272,9 @@ class ReminderController(
      * History: sets the amount taken of taken dose [eventId] (blank clears it). It changes no
      * schedule. Returns false if the entry is gone or not taken.
      */
-    suspend fun editAmount(eventId: Long, amount: String?): Boolean = mutex.withLock {
-        val event = doseDao.get(eventId) ?: return@withLock false
-        if (event.status != DoseStatus.TAKEN) return@withLock false
+    suspend fun editAmount(eventId: Long, amount: String?): Boolean = locked {
+        val event = doseDao.get(eventId) ?: return@locked false
+        if (event.status != DoseStatus.TAKEN) return@locked false
         val updated = event.copy(amount = cleanAmount(amount))
         if (updated != event) correctLocked(event.medicineId) { doseDao.update(updated) }
         true
@@ -278,12 +287,12 @@ class ReminderController(
      * a due time already past; they drop the taken time and the planned next dose. Returns false
      * if the change is not possible.
      */
-    suspend fun changeStatus(eventId: Long, status: DoseStatus, takenAt: Long? = null): Boolean = mutex.withLock {
+    suspend fun changeStatus(eventId: Long, status: DoseStatus, takenAt: Long? = null): Boolean = locked {
         val now = clock()
-        val event = doseDao.get(eventId) ?: return@withLock false
+        val event = doseDao.get(eventId) ?: return@locked false
         val updated = when (status) {
             DoseStatus.TAKEN -> {
-                if (takenAt == null || takenAt > now) return@withLock false
+                if (takenAt == null || takenAt > now) return@locked false
                 if (event.status == DoseStatus.TAKEN) {
                     event.copy(takenAt = takenAt)
                 } else {
@@ -297,8 +306,8 @@ class ReminderController(
                 }
             }
             DoseStatus.SKIPPED, DoseStatus.MISSED -> {
-                val dueAt = event.dueAt ?: return@withLock false
-                if (status == DoseStatus.MISSED && dueAt > now) return@withLock false
+                val dueAt = event.dueAt ?: return@locked false
+                if (status == DoseStatus.MISSED && dueAt > now) return@locked false
                 event.copy(status = status, takenAt = null, nextDueAt = null, intervalMinutes = null, amount = null)
             }
         }
@@ -313,8 +322,8 @@ class ReminderController(
      * interval, not at once), missed if a later one came due since, ignored past the 7-day
      * cutoff. A course the deleted dose had completed is active again.
      */
-    suspend fun deleteDose(eventId: Long): DoseEvent? = mutex.withLock {
-        val event = doseDao.get(eventId) ?: return@withLock null
+    suspend fun deleteDose(eventId: Long): DoseEvent? = locked {
+        val event = doseDao.get(eventId) ?: return@locked null
         correctLocked(event.medicineId) { doseDao.delete(event) }
         event
     }
@@ -323,8 +332,8 @@ class ReminderController(
      * Undoes [deleteDose]: puts [event] back as it was, replacing a missed entry recorded for
      * its due time meanwhile.
      */
-    suspend fun restoreDose(event: DoseEvent) = mutex.withLock {
-        if (medicineDao.get(event.medicineId) == null || doseDao.get(event.id) != null) return@withLock
+    suspend fun restoreDose(event: DoseEvent) = locked {
+        if (medicineDao.get(event.medicineId) == null || doseDao.get(event.id) != null) return@locked
         correctLocked(event.medicineId) {
             if (event.dueAt != null) {
                 doseDao.forMedicine(event.medicineId)
@@ -344,11 +353,11 @@ class ReminderController(
      * with the rule's interval. [amount] is the amount taken (variable dose). Returns false if
      * the medicine is gone or [takenAt] is ahead.
      */
-    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: String? = null): Boolean = mutex.withLock {
+    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: String? = null): Boolean = locked {
         val now = clock()
         val zone = zone()
-        if (takenAt > now) return@withLock false
-        val input = loadInput(medicineId) ?: return@withLock false
+        if (takenAt > now) return@locked false
+        val input = loadInput(medicineId) ?: return@locked false
         val interval = afterDoseInterval(medicineId)
         val existing = dueAt?.let { due -> input.events.firstOrNull { it.dueAt == due } }
         val taken = DoseEvent(
@@ -427,10 +436,10 @@ class ReminderController(
     }
 
     /** Skips the occurrence of [medicineId] due at [dueAt]; earlier unanswered ones become missed. */
-    suspend fun skipDose(medicineId: Long, dueAt: Long) = mutex.withLock {
+    suspend fun skipDose(medicineId: Long, dueAt: Long) = locked {
         val now = clock()
         val zone = zone()
-        val input = loadInput(medicineId) ?: return@withLock
+        val input = loadInput(medicineId) ?: return@locked
         val status = ScheduleLogic.evaluate(input, now, zone)
         recordMissed(input, status.missedDueTimes.filter { it < dueAt }, zone)
         doseDao.insert(
@@ -447,13 +456,13 @@ class ReminderController(
      * recorded as missed first, and the new schedule applies from now on, so a time added before
      * now does not show as overdue. Returns the medicine's id.
      */
-    suspend fun saveMedicine(medicine: Medicine, rules: List<ScheduleRule>): Long = mutex.withLock {
+    suspend fun saveMedicine(medicine: Medicine, rules: List<ScheduleRule>): Long = locked {
         val now = clock()
         val zone = zone()
         val id = if (medicine.id == 0L) {
             medicineDao.insert(medicine.copy(active = true, activeSince = now))
         } else {
-            val old = medicineDao.getWithRules(medicine.id) ?: return@withLock 0L
+            val old = medicineDao.getWithRules(medicine.id) ?: return@locked 0L
             var updated = medicine.copy(active = old.medicine.active, activeSince = old.medicine.activeSince)
             if (updated.active && scheduleChanged(old.medicine, old.rules, updated, rules, zone)) {
                 syncLocked(medicine.id, now, zone)
@@ -473,7 +482,7 @@ class ReminderController(
      * course already ended (end date past, or every dose taken) it stays off and this returns
      * false.
      */
-    suspend fun setActive(medicineId: Long, active: Boolean): Boolean = mutex.withLock {
+    suspend fun setActive(medicineId: Long, active: Boolean): Boolean = locked {
         val now = clock()
         val zone = zone()
         val ok = if (active) {
@@ -490,7 +499,7 @@ class ReminderController(
     }
 
     /** Deletes a medicine with its rules and history. */
-    suspend fun deleteMedicine(medicineId: Long) = mutex.withLock {
+    suspend fun deleteMedicine(medicineId: Long) = locked {
         medicineDao.delete(medicineId)
         settings.clearAlertState(medicineId)
         settings.forgetIntervals(medicineId)
@@ -501,11 +510,11 @@ class ReminderController(
      * Snoozes [medicineId]'s ringing dose (the pending one, or the next one when it rang early
      * with its group) for [minutes]; it rings again then, unless answered first.
      */
-    suspend fun snooze(medicineId: Long, minutes: Int) = mutex.withLock {
+    suspend fun snooze(medicineId: Long, minutes: Int) = locked {
         val now = clock()
-        val input = loadInput(medicineId) ?: return@withLock
+        val input = loadInput(medicineId) ?: return@locked
         val status = ScheduleLogic.evaluate(input, now, zone())
-        val dueAt = status.pendingDueAt ?: status.nextDueAt ?: return@withLock
+        val dueAt = status.pendingDueAt ?: status.nextDueAt ?: return@locked
         snoozeLocked(medicineId, dueAt, now, minutes)
         applyLocked()
     }
@@ -515,7 +524,7 @@ class ReminderController(
      * time (or from where an earlier postpone put it): it rings then, as a snooze set ahead of
      * time. Ignored unless [dueAt] is still that next dose.
      */
-    suspend fun postpone(medicineId: Long, dueAt: Long, minutes: Int) = mutex.withLock {
+    suspend fun postpone(medicineId: Long, dueAt: Long, minutes: Int) = locked {
         postponeLocked(medicineId, dueAt) { snoozedUntil ->
             maxOf(dueAt, snoozedUntil ?: dueAt) + minutes.coerceAtLeast(1) * ScheduleLogic.MINUTE_MS
         }
@@ -527,8 +536,8 @@ class ReminderController(
      * time. Only this dose moves (a medicine that follows the time taken moves the next ones
      * when it is taken). Ignored unless [dueAt] is still that next dose and [until] is after it.
      */
-    suspend fun postponeUntil(medicineId: Long, dueAt: Long, until: Long) = mutex.withLock {
-        if (until <= dueAt) return@withLock
+    suspend fun postponeUntil(medicineId: Long, dueAt: Long, until: Long) = locked {
+        if (until <= dueAt) return@locked
         postponeLocked(medicineId, dueAt) { until }
     }
 
@@ -543,7 +552,7 @@ class ReminderController(
     }
 
     /** Snoozes every dose ringing now for [minutes]. */
-    suspend fun snoozeAll(minutes: Int) = mutex.withLock {
+    suspend fun snoozeAll(minutes: Int) = locked {
         val now = clock()
         ringingLocked(now)?.doses?.forEach { snoozeLocked(it.medicineId, it.dueAt, now, minutes) }
         applyLocked()
@@ -559,7 +568,7 @@ class ReminderController(
      * the alarm's group plus every dose still ringing records the ring in `lastAlertAt` (so
      * repeats count from now) and the group starts ringing.
      */
-    suspend fun onAlarmFired() = mutex.withLock {
+    suspend fun onAlarmFired() = locked {
         val now = clock()
         val zone = zone()
         syncAllLocked(now, zone)
@@ -588,7 +597,7 @@ class ReminderController(
      * marked shown (`preAlertShownFor`, once per due time) and the banner is posted, together
      * with the doses of a banner still showing.
      */
-    suspend fun onHeadsUp() = mutex.withLock {
+    suspend fun onHeadsUp() = locked {
         val now = clock()
         val zone = zone()
         syncAllLocked(now, zone)
@@ -608,7 +617,7 @@ class ReminderController(
      * The banner's Hide: removes it and marks [doses] shown, so it does not come back for
      * those due times.
      */
-    suspend fun hideHeadsUp(doses: List<DueDose>) = mutex.withLock {
+    suspend fun hideHeadsUp(doses: List<DueDose>) = locked {
         doses.forEach { dose -> settings.updateAlertState(dose.medicineId) { it.copy(preAlertShownFor = dose.dueAt) } }
         alerts.hideHeadsUp()
         applyLocked()
@@ -618,7 +627,7 @@ class ReminderController(
      * Re-schedules everything from the stored state (boot, app update, clock or time-zone change,
      * exact-alarm permission granted, app start) and refreshes the fix-it warnings.
      */
-    suspend fun reschedule() = mutex.withLock {
+    suspend fun reschedule() = locked {
         syncAllLocked(clock(), zone())
         applyLocked()
         // Updates and reboots are when Android tends to revoke the full-screen permission.
@@ -626,7 +635,7 @@ class ReminderController(
     }
 
     /** Everything a JSON backup holds, read as one snapshot. */
-    suspend fun exportBackup(): Backup = mutex.withLock {
+    suspend fun exportBackup(): Backup = locked {
         val (medicines, doses) = backupDao.snapshot()
         Backup(
             exportedAt = clock(),
@@ -643,7 +652,7 @@ class ReminderController(
      * due since the export are pending or missed under the usual rules, and courses that ended
      * meanwhile are deactivated.
      */
-    suspend fun importBackup(backup: Backup) = mutex.withLock {
+    suspend fun importBackup(backup: Backup) = locked {
         backupDao.replaceAll(backup.medicines, backup.doses)
         val known = backup.medicines.map { it.medicine.id }.toSet()
         settings.restore(backup.settings, backup.recentIntervals.filterKeys { it in known })
@@ -652,7 +661,7 @@ class ReminderController(
     }
 
     /** Changes global settings through [change], then reschedules (repeat or group window may change). */
-    suspend fun updateSettings(change: suspend (SettingsRepository) -> Unit) = mutex.withLock {
+    suspend fun updateSettings(change: suspend (SettingsRepository) -> Unit) = locked {
         change(settings)
         applyLocked()
     }
@@ -661,7 +670,7 @@ class ReminderController(
      * Brings the stored state up to date with the clock: records missed doses and deactivates
      * medicines whose course ended.
      */
-    suspend fun refresh() = mutex.withLock {
+    suspend fun refresh() = locked {
         syncAllLocked(clock(), zone())
         applyLocked()
     }
