@@ -148,7 +148,7 @@ fun SettingsScreen(
         PermissionRow(
             label = stringResource(R.string.perm_battery),
             granted = permissions.batteryUnrestricted,
-            onFix = { context.requestBatteryUnrestricted() },
+            onFix = { context.openBatterySettings() },
             hint = stringResource(R.string.perm_battery_hint),
         )
         PermissionRow(

@@ -139,7 +139,7 @@
     <string name="perm_overlay">Sobrepor a outros apps</string>
     <string name="perm_overlay_hint">Reserva que abre a tela do alarme mesmo quando a permissão de tela cheia está desligada. Recomendado.</string>
     <string name="perm_battery">Bateria sem restrições</string>
-    <string name="perm_battery_hint">Impede que o celular atrase o app em segundo plano</string>
+    <string name="perm_battery_hint">Impede que o celular atrase o app em segundo plano. O Android abre uma lista de apps: escolha o MultiMed e permita o uso sem restrições.</string>
     <string name="perm_dnd">Ignorar Não perturbe</string>
     <string name="perm_dnd_hint">O som do alarme normalmente já toca no modo Não perturbe; permita o acesso ao Não perturbe para que a notificação e a tela do alarme também apareçam</string>
     <string name="perm_granted">Permitido</string>
