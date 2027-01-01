@@ -7,7 +7,7 @@ does and why, the spec in [docs/PLAN.md](docs/PLAN.md) and the build order in
 ## Requirements
 
 - JDK 21, in `JAVA_HOME`.
-- The Android SDK (platform 35 and its build tools), found through `ANDROID_HOME` or `sdk.dir` in
+- The Android SDK (platform 36 and its build tools), found through `ANDROID_HOME` or `sdk.dir` in
   a `local.properties` file at the repository root (gitignored). Android Studio sets up both.
 
 The Gradle wrapper (`./gradlew`) downloads Gradle itself.
