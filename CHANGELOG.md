@@ -7,6 +7,12 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.1] - 2027-01-01
+
+### Added
+
+- Releases also have a bundle (`.aab`) for Google Play. To install MultiMed yourself, keep using the `.apk`.
+
 ## [1.4.0] - 2027-01-01
 
 ### Added
