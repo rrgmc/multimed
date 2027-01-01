@@ -56,7 +56,9 @@ import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.rangelreale.multimed.MainActivity
 import com.rangelreale.multimed.R
+import com.rangelreale.multimed.data.usualDose
 import com.rangelreale.multimed.ui.Countdown
+import com.rangelreale.multimed.ui.format
 import com.rangelreale.multimed.ui.formatDue
 import com.rangelreale.multimed.ui.formatDueInSentence
 import com.rangelreale.multimed.ui.formatTime
@@ -333,7 +335,7 @@ private fun ColumnScope.Detailed(context: Context, state: MedicineWidgetState, t
     // Glance columns hold at most ten children: the header and the progress are grouped.
     Column(modifier = GlanceModifier.padding(bottom = 4.dp)) {
         Name(state, 16.sp)
-        state.medicine?.doseText?.takeIf { it.isNotBlank() }?.let { Line(it, SECONDARY_TEXT, 13.sp) }
+        state.medicine?.usualDose?.format(context.resources)?.let { Line(it, SECONDARY_TEXT, 13.sp) }
     }
     Line(texts.headline, if (texts.alert) ALERT_TEXT else PRIMARY_TEXT, 20.sp, bold = true, maxLines = 2)
     val doseLines = MedicineWidgetLogic.doseLines(state, if (large) MedicineLayout.LARGE else MedicineLayout.MEDIUM)

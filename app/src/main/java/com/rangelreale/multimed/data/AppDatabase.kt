@@ -11,7 +11,7 @@ import androidx.room.migration.AutoMigrationSpec
 
 @Database(
     entities = [Medicine::class, ScheduleRule::class, DoseEvent::class],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2, spec = AppDatabase.GlobalOnlyAlerts::class),
@@ -23,6 +23,9 @@ import androidx.room.migration.AutoMigrationSpec
         AutoMigration(from = 4, to = 5),
         // Version 6: medicines.variableDose (default 0, off) and dose_events.amount (null).
         AutoMigration(from = 5, to = 6),
+        // Version 7: medicines.doseUnit, doseQuantity (null, free text) and allowFractions (default 0,
+        // off), dose_events.quantity and unit (null).
+        AutoMigration(from = 6, to = 7),
     ],
 )
 @TypeConverters(Converters::class)

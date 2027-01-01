@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.appContainer
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.GlobalSettings
@@ -130,7 +131,7 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
     }.flowOn(Dispatchers.Default)
         .homeStateIn(viewModelScope)
 
-    fun take(medicine: Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean = false, amount: String? = null) = viewModelScope.launch {
+    fun take(medicine: Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean = false, amount: DoseAmount? = null) = viewModelScope.launch {
         val result = controller.takeDose(medicine.id, takenAt, next, stopForToday, amount) ?: return@launch
         val app = getApplication<Application>()
         val text = when {

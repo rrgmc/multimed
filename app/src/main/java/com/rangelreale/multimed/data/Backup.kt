@@ -148,6 +148,9 @@ object BackupCodec {
             .put("memo", m.memo)
             .put("followsDose", m.followsDose)
             .put("variableDose", m.variableDose)
+            .putOpt("doseUnit", m.doseUnit?.name)
+            .putOpt("doseQuantity", m.doseQuantity)
+            .put("allowFractions", m.allowFractions)
             .put("rules", JSONArray(rules.sortedBy { it.id }.map { it.toJson() }))
     }
 
@@ -172,6 +175,9 @@ object BackupCodec {
             memo = optString("memo", ""),
             followsDose = optBoolean("followsDose", false),
             variableDose = optBoolean("variableDose", false),
+            doseUnit = optStringOrNull("doseUnit")?.let(DoseUnit::valueOf),
+            doseQuantity = optQuantityOrNull("doseQuantity"),
+            allowFractions = optBoolean("allowFractions", false),
         )
         val rules = optJSONArray("rules")?.objects()?.map { it.toRule(id) }.orEmpty()
         return MedicineWithRules(medicine, rules)
@@ -230,6 +236,8 @@ object BackupCodec {
         .put("startsSession", startsSession)
         .putOpt("shiftMinutes", shiftMinutes)
         .putOpt("amount", amount)
+        .putOpt("quantity", quantity)
+        .putOpt("unit", unit?.name)
 
     private fun JSONObject.toDoseEvent() = DoseEvent(
         id = getLong("id"),
@@ -242,6 +250,8 @@ object BackupCodec {
         startsSession = optBoolean("startsSession", false),
         shiftMinutes = optIntOrNull("shiftMinutes"),
         amount = optStringOrNull("amount"),
+        quantity = optQuantityOrNull("quantity"),
+        unit = optStringOrNull("unit")?.let(DoseUnit::valueOf),
     )
 
     // --- org.json helpers (its opt* return 0 or "" for missing values, not null)
@@ -255,6 +265,12 @@ object BackupCodec {
     private fun JSONObject.optStringOrNull(name: String): String? = if (has(name) && !isNull(name)) getString(name) else null
 
     private fun JSONObject.optIntOrNull(name: String): Int? = if (has(name) && !isNull(name)) getInt(name) else null
+
+    private fun JSONObject.optQuantityOrNull(name: String): Double? {
+        val value = if (has(name) && !isNull(name)) getDouble(name) else return null
+        require(value > 0 && value.isFinite()) { "bad $name" }
+        return value
+    }
 
     private fun JSONObject.optLongOrNull(name: String): Long? = if (has(name) && !isNull(name)) getLong(name) else null
 }

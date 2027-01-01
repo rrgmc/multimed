@@ -36,7 +36,11 @@ import java.time.LocalDate
  * @param followsDose *Follow the time I take it*: the fixed rules' times are the usual times,
  * moved by one offset derived from the latest taken dose (see `ScheduleLogic.currentShift`).
  * @param variableDose the amount changes from dose to dose: logging a dose asks for it (optional),
- * kept in [DoseEvent.amount].
+ * kept in the [DoseEvent].
+ * @param doseUnit the *dose type*: what the dose is counted or measured in, or null for the free
+ * text of [doseText]. [doseText] is kept, and shown while there is no [doseQuantity].
+ * @param doseQuantity the usual dose in [doseUnit]s (see [usualDose]), null when not given.
+ * @param allowFractions a counted [doseUnit] can be split: half a pill, one and a half.
  */
 @Entity(tableName = "medicines")
 data class Medicine(
@@ -58,6 +62,9 @@ data class Medicine(
     @ColumnInfo(defaultValue = "") val memo: String = "",
     @ColumnInfo(defaultValue = "0") val followsDose: Boolean = false,
     @ColumnInfo(defaultValue = "0") val variableDose: Boolean = false,
+    val doseUnit: DoseUnit? = null,
+    val doseQuantity: Double? = null,
+    @ColumnInfo(defaultValue = "0") val allowFractions: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_COLOR = 0xFF3F51B5.toInt()

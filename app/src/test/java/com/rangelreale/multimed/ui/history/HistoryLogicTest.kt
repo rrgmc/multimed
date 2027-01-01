@@ -1,5 +1,6 @@
 package com.rangelreale.multimed.ui.history
 
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.reminder.HOUR
@@ -60,8 +61,8 @@ class HistoryLogicTest {
             listOf(taken(1, at(3, 10, 8)), taken(2, at(3, 10, 9), amount = "2 pills"), taken(3, at(3, 10, 10), medicineId = 2)),
             withDose,
         ).associateBy { it.event.id }
-        assertEquals("1 pill", entries.getValue(1).dose)
-        assertEquals("2 pills", entries.getValue(2).dose)
+        assertEquals(DoseAmount.Text("1 pill"), entries.getValue(1).dose)
+        assertEquals(DoseAmount.Text("2 pills"), entries.getValue(2).dose)
         assertNull(entries.getValue(3).dose)
     }
 

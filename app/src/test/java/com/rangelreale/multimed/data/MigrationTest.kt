@@ -220,4 +220,34 @@ class MigrationTest {
             room.close()
         }
     }
+
+    @Test
+    fun version6KeepsItsDoseTextsAndHasNoDoseType() = runBlocking {
+        createVersion(6).use { db ->
+            db.execSQL(
+                "INSERT INTO medicines (id, name, doseText, notes, color, active, activeSince, startDate, endDate, " +
+                    "totalDoses, preAlertMinutes, keepRinging, alarmSound, earlyWindowMinutes, showInWidget, memo, followsDose, variableDose) " +
+                    "VALUES (1, 'A', '1 pill', '', 7, 1, 1000, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, '', 0, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO dose_events (id, medicineId, status, dueAt, takenAt, nextDueAt, intervalMinutes, " +
+                    "startsSession, shiftMinutes, amount) VALUES (1, 1, 'TAKEN', 400, 500, NULL, NULL, 0, NULL, '1/2')",
+            )
+        }
+
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            val medicine = room.medicineDao().get(1)!!
+            assertEquals(
+                Medicine(id = 1, name = "A", doseText = "1 pill", color = 7, activeSince = 1000, variableDose = true, doseUnit = null, doseQuantity = null, allowFractions = false),
+                medicine,
+            )
+            assertEquals(DoseAmount.Text("1 pill"), medicine.usualDose)
+            val event = room.doseEventDao().forMedicine(1).single()
+            assertEquals(DoseEvent(id = 1, medicineId = 1, status = DoseStatus.TAKEN, dueAt = 400, takenAt = 500, amount = "1/2", quantity = null, unit = null), event)
+            assertEquals(DoseAmount.Text("1/2"), event.taken)
+        } finally {
+            room.close()
+        }
+    }
 }

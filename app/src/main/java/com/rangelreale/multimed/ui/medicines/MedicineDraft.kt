@@ -2,6 +2,8 @@ package com.rangelreale.multimed.ui.medicines
 
 import com.rangelreale.multimed.data.DayFilter
 import com.rangelreale.multimed.data.DayFilterKind
+import com.rangelreale.multimed.data.DoseInput
+import com.rangelreale.multimed.data.DoseUnit
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineWithRules
@@ -26,6 +28,7 @@ val MEDICINE_COLORS: List<Int> = listOf(
 /** Why a medicine or rule cannot be saved; each maps to a message in the UI. */
 enum class DraftError {
     NAME_MISSING,
+    DOSE_QUANTITY_INVALID,
     NO_RULES,
     MORE_THAN_ONE_AFTER_DOSE,
     END_BEFORE_START,
@@ -184,7 +187,9 @@ data class RuleDraft(
  * A medicine being added or edited; [original] is null for a new one. [showInWidget] false leaves
  * its doses out of the home-screen widget. [notes] show on the alarm screen; [memo] is longer
  * text kept for the record. [followsDose] (*Follow the time I take it*) applies only while it has
- * a fixed rule ([canFollowDose]). [variableDose] asks for the amount when a dose is logged. [active] off deactivates an existing medicine on save (no
+ * a fixed rule ([canFollowDose]). [variableDose] asks for the amount when a dose is logged. The usual dose is
+ * [doseQuantityText] in [doseUnit]s, a counted one in whole numbers unless [allowFractions], or (null
+ * [doseUnit]) the free [doseText]. [active] off deactivates an existing medicine on save (no
  * reminders, left out of Home and the widget); on again reactivates it from then.
  */
 data class MedicineDraft(
@@ -202,6 +207,9 @@ data class MedicineDraft(
     val showInWidget: Boolean = true,
     val followsDose: Boolean = false,
     val variableDose: Boolean = false,
+    val doseUnit: DoseUnit? = null,
+    val doseQuantityText: String = "",
+    val allowFractions: Boolean = false,
     val active: Boolean = true,
 ) {
     val isNew: Boolean get() = original == null
@@ -212,11 +220,29 @@ data class MedicineDraft(
     /** Following the time taken moves TimesOfDay and Interval rules; AfterDose ones never move. */
     val canFollowDose: Boolean get() = rules.any { it.kind != RuleKind.AFTER_DOSE }
 
+    /** How the usual dose is entered. */
+    val doseInput: DoseInput get() = DoseInput(doseUnit, allowFractions)
+
+    /**
+     * Chooses the dose type. The quantity is kept between two counted or two measured types. Else a
+     * counted one starts at one, except when a dose was written as text before: that one may say
+     * another quantity, so it is left to be entered.
+     */
+    fun withDoseUnit(unit: DoseUnit?): MedicineDraft = copy(
+        doseUnit = unit,
+        doseQuantityText = when {
+            unit == null || unit.counted == doseUnit?.counted -> doseQuantityText
+            unit.counted && doseText.isBlank() -> "1"
+            else -> ""
+        },
+    )
+
     private val totalDoses: Int? get() = totalDosesText.trim().toIntOrNull()
 
     /** Everything that blocks saving, given the local date [today]. */
     fun errors(today: LocalDate): List<DraftError> = buildList {
         if (name.isBlank()) add(DraftError.NAME_MISSING)
+        if (!doseInput.accepts(doseQuantityText)) add(DraftError.DOSE_QUANTITY_INVALID)
         if (rules.isEmpty()) add(DraftError.NO_RULES)
         if (rules.count { it.kind == RuleKind.AFTER_DOSE } > 1) add(DraftError.MORE_THAN_ONE_AFTER_DOSE)
         val start = startDate
@@ -243,6 +269,9 @@ data class MedicineDraft(
             showInWidget = showInWidget,
             followsDose = followsDose && canFollowDose,
             variableDose = variableDose,
+            doseUnit = doseUnit,
+            doseQuantity = if (doseUnit != null) doseInput.quantity(doseQuantityText) else null,
+            allowFractions = allowFractions && doseUnit?.counted == true,
         ),
     )
 
@@ -266,6 +295,9 @@ data class MedicineDraft(
                 showInWidget = m.showInWidget,
                 followsDose = m.followsDose,
                 variableDose = m.variableDose,
+                doseUnit = m.doseUnit,
+                doseQuantityText = DoseInput.of(m).initial(),
+                allowFractions = m.allowFractions,
                 active = m.active,
             )
         }

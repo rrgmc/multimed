@@ -36,13 +36,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.appContainer
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.data.usualDose
 import com.rangelreale.multimed.i18n.AppLocales
+import com.rangelreale.multimed.ui.format
 import com.rangelreale.multimed.ui.theme.MultimedTheme
 import kotlinx.coroutines.launch
 
@@ -121,7 +124,7 @@ private fun MedicineItem(medicine: Medicine, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(medicine.name, style = MaterialTheme.typography.titleMedium)
             val details = listOfNotNull(
-                medicine.doseText.takeIf { it.isNotBlank() },
+                medicine.usualDose?.format(LocalContext.current.resources),
                 stringResource(R.string.widget_inactive).takeIf { !medicine.active },
             )
             if (details.isNotEmpty()) {

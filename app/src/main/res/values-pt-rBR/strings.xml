@@ -213,6 +213,12 @@
     <string name="name">Nome</string>
     <string name="dose_text">Dose</string>
     <string name="dose_text_hint">ex.: 1 comprimido, 5 ml</string>
+    <!-- What a dose is counted or measured in: pill, drop, mg... Free text: written by hand. -->
+    <string name="dose_type">Tipo de dose</string>
+    <string name="dose_type_text">Texto livre</string>
+    <string name="usual_dose">Dose habitual (opcional)</string>
+    <string name="allow_fractions">Permitir frações</string>
+    <string name="allow_fractions_hint">A dose pode ser dividida: meia, um quarto, uma e meia.</string>
     <string name="variable_dose">A dose varia a cada vez</string>
     <string name="variable_dose_hint">Ao registrar uma dose, pergunta quanto você tomou (opcional).</string>
     <string name="dose_taken">Dose tomada (opcional)</string>
@@ -278,6 +284,8 @@
     <string name="error_end_before_start">A data de término é anterior à data de início.</string>
     <string name="error_end_in_past">A data de término já passou.</string>
     <string name="error_total_doses_invalid">O total de doses deve ser um número inteiro maior que zero.</string>
+    <string name="error_dose_quantity">Digite uma quantidade, como 1 ou 2,5.</string>
+    <string name="error_dose_quantity_whole">Digite um número inteiro ou ligue Permitir frações no remédio.</string>
     <string name="error_no_times">Adicione pelo menos um horário.</string>
     <string name="error_interval_invalid">Informe uma duração maior que zero (minutos de 0 a 59).</string>
     <string name="error_interval_too_long">Use no máximo 24 horas; para intervalos maiores use A cada N dias.</string>
@@ -372,4 +380,60 @@
     <string name="medicine_widget_preview_countdown">em 2h 10m</string>
     <string name="medicine_widget_preview_next">Próxima: 14:30</string>
     <string name="medicine_widget_preview_last">Última: 08:15 · há 4h 10m</string>
+    <!-- A dose of each dose type. %1$s is the quantity as read: "1", "½", "1½", "2.5". -->
+    <plurals name="dose_pills">
+        <item quantity="one">%1$s comprimido</item>
+        <item quantity="many">%1$s comprimidos</item>
+        <item quantity="other">%1$s comprimidos</item>
+    </plurals>
+    <plurals name="dose_capsules">
+        <item quantity="one">%1$s cápsula</item>
+        <item quantity="many">%1$s cápsulas</item>
+        <item quantity="other">%1$s cápsulas</item>
+    </plurals>
+    <plurals name="dose_drops">
+        <item quantity="one">%1$s gota</item>
+        <item quantity="many">%1$s gotas</item>
+        <item quantity="other">%1$s gotas</item>
+    </plurals>
+    <plurals name="dose_puffs">
+        <item quantity="one">%1$s jato</item>
+        <item quantity="many">%1$s jatos</item>
+        <item quantity="other">%1$s jatos</item>
+    </plurals>
+    <plurals name="dose_sachets">
+        <item quantity="one">%1$s sachê</item>
+        <item quantity="many">%1$s sachês</item>
+        <item quantity="other">%1$s sachês</item>
+    </plurals>
+    <plurals name="dose_patches">
+        <item quantity="one">%1$s adesivo</item>
+        <item quantity="many">%1$s adesivos</item>
+        <item quantity="other">%1$s adesivos</item>
+    </plurals>
+    <plurals name="dose_ml">
+        <item quantity="one">%1$s ml</item>
+        <item quantity="many">%1$s ml</item>
+        <item quantity="other">%1$s ml</item>
+    </plurals>
+    <plurals name="dose_mg">
+        <item quantity="one">%1$s mg</item>
+        <item quantity="many">%1$s mg</item>
+        <item quantity="other">%1$s mg</item>
+    </plurals>
+    <plurals name="dose_mcg">
+        <item quantity="one">%1$s mcg</item>
+        <item quantity="many">%1$s mcg</item>
+        <item quantity="other">%1$s mcg</item>
+    </plurals>
+    <plurals name="dose_g">
+        <item quantity="one">%1$s g</item>
+        <item quantity="many">%1$s g</item>
+        <item quantity="other">%1$s g</item>
+    </plurals>
+    <plurals name="dose_iu">
+        <item quantity="one">%1$s UI</item>
+        <item quantity="many">%1$s UI</item>
+        <item quantity="other">%1$s UI</item>
+    </plurals>
 </resources>

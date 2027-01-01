@@ -5,11 +5,14 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.rangelreale.multimed.appContainer
 import com.rangelreale.multimed.data.AppDatabase
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseStatus
+import com.rangelreale.multimed.data.DoseUnit
 import com.rangelreale.multimed.data.GlobalSettings
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.ScheduleRule
+import com.rangelreale.multimed.data.taken
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -383,29 +386,46 @@ class HistoryControllerTest {
     fun theAmountTakenIsKeptWithTheDoseAndCanBeCorrected() = runBlocking {
         val id = add(ScheduleRule.afterDose(0, 240), medicine = Medicine(name = "A", activeSince = 0, variableDose = true))
         now = at(3, 10, 9)
-        controller.takeDose(id, now, amount = " 2 pills ")
+        controller.takeDose(id, now, amount = DoseAmount.Text(" 2 pills "))
         val taken = events(id).single()
         assertEquals("2 pills", taken.amount)
 
-        assertTrue(controller.editAmount(taken.id, "3 pills"))
+        assertTrue(controller.editAmount(taken.id, DoseAmount.Text("3 pills")))
         assertEquals("3 pills", events(id).single().amount)
-        // Blank clears it; the schedule is untouched.
-        assertTrue(controller.editAmount(taken.id, "  "))
+        // None clears it; the schedule is untouched.
+        assertTrue(controller.editAmount(taken.id, null))
         assertEquals(taken.copy(amount = null), events(id).single())
 
         now = at(3, 10, 20)
-        assertTrue(controller.addPastDose(id, at(3, 10, 15), null, amount = "1 pill"))
+        assertTrue(controller.addPastDose(id, at(3, 10, 15), null, amount = DoseAmount.Text("1 pill")))
         assertEquals("1 pill", events(id).first { it.takenAt == at(3, 10, 15) }.amount)
+    }
+
+    @Test
+    fun aQuantityIsKeptWithItsUnitAndReplacesText() = runBlocking {
+        val id = add(ScheduleRule.afterDose(0, 240), medicine = Medicine(name = "A", activeSince = 0, variableDose = true, doseUnit = DoseUnit.PILL))
+        now = at(3, 10, 9)
+        controller.takeDose(id, now, amount = DoseAmount.Quantity(0.5, DoseUnit.PILL))
+        val taken = events(id).single()
+        assertEquals(DoseAmount.Quantity(0.5, DoseUnit.PILL), taken.taken)
+        assertNull(taken.amount)
+
+        assertTrue(controller.editAmount(taken.id, DoseAmount.Text("half")))
+        assertEquals(DoseAmount.Text("half"), events(id).single().taken)
+        assertTrue(controller.editAmount(taken.id, DoseAmount.Quantity(1.5, DoseUnit.PILL)))
+        assertEquals(taken.copy(quantity = 1.5), events(id).single())
+        assertTrue(controller.editAmount(taken.id, null))
+        assertNull(events(id).single().taken)
     }
 
     @Test
     fun aDoseMarkedSkippedDropsItsAmount() = runBlocking {
         val id = add(threeTimesADay(0), medicine = Medicine(name = "A", activeSince = 0, variableDose = true))
         now = at(3, 10, 8, 5)
-        controller.takeDose(id, now, amount = "2")
+        controller.takeDose(id, now, amount = DoseAmount.Text("2"))
         val taken = events(id).single()
         assertTrue(controller.changeStatus(taken.id, DoseStatus.SKIPPED))
         assertNull(events(id).single().amount)
-        assertFalse(controller.editAmount(taken.id, "1"))
+        assertFalse(controller.editAmount(taken.id, DoseAmount.Text("1")))
     }
 }

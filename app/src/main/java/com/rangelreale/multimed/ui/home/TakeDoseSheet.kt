@@ -16,7 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,12 +34,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
+import com.rangelreale.multimed.data.DoseAmount
+import com.rangelreale.multimed.data.DoseInput
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.data.usualDose
 import com.rangelreale.multimed.reminder.NextDose
+import com.rangelreale.multimed.ui.AmountField
 import com.rangelreale.multimed.ui.ColorDot
 import com.rangelreale.multimed.ui.NextReminderMath
 import com.rangelreale.multimed.ui.NextReminderPicker
 import com.rangelreale.multimed.ui.TimePickerDialog
+import com.rangelreale.multimed.ui.format
 import com.rangelreale.multimed.ui.formatTime
 import com.rangelreale.multimed.ui.rememberNextReminderState
 import com.rangelreale.multimed.ui.rememberNow
@@ -52,7 +56,8 @@ import java.time.ZoneId
  * overdue row, the notification or the alarm screen) and when it was taken (default now). An
  * AfterDose medicine also chooses its next dose with the [NextReminderPicker], and can be logged
  * and stopped for today at once (for a dose taken once a day: the next one only marks when the
- * effect ends). A medicine whose dose varies asks for the amount taken (optional).
+ * effect ends). A medicine whose dose varies asks for the amount taken (optional), starting at its
+ * usual dose.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,7 +65,7 @@ fun TakeDoseSheet(
     choices: List<TakeChoice>,
     initialMedicineId: Long?,
     onDismiss: () -> Unit,
-    onConfirm: (Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean, amount: String?) -> Unit,
+    onConfirm: (Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean, amount: DoseAmount?) -> Unit,
 ) {
     val context = LocalContext.current
     val now = rememberNow()
@@ -72,7 +77,8 @@ fun TakeDoseSheet(
     // Not edited: taken now, whenever the sheet is confirmed.
     val effectiveTakenAt = if (takenAtEdited) takenAt else now
     val next = rememberNextReminderState(selectedId, selected?.defaultMinutes ?: 0)
-    var amount by rememberSaveable(selectedId) { mutableStateOf("") }
+    val doseInput = selected?.medicine?.takeIf { it.variableDose }?.let(DoseInput::of)
+    var amount by rememberSaveable(selectedId) { mutableStateOf(doseInput?.initial().orEmpty()) }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
@@ -96,20 +102,19 @@ fun TakeDoseSheet(
                 )
                 TextButton(onClick = { pickTakenAt = true }) { Text(stringResource(R.string.change)) }
             }
-            if (selected?.medicine?.variableDose == true) {
-                AmountField(amount, selected.medicine) { amount = it }
+            if (selected != null && doseInput != null) {
+                DoseTakenField(amount, selected.medicine, doseInput) { amount = it }
             }
             if (selected?.afterDose == true) {
                 HorizontalDivider()
                 Text(stringResource(R.string.next_reminder), style = MaterialTheme.typography.titleMedium)
                 NextReminderPicker(next, selected.quickChoices, effectiveTakenAt, now)
             }
-            val canLog = selected != null && (!selected.afterDose || next.toNextDose() != null)
+            val canLog = selected != null && (!selected.afterDose || next.toNextDose() != null) && doseInput?.accepts(amount) != false
             val confirm = { stop: Boolean ->
                 selected?.let { choice ->
                     val at = if (takenAtEdited) takenAt else System.currentTimeMillis()
-                    val taken = amount.takeIf { choice.medicine.variableDose }
-                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null, stop, taken)
+                    onConfirm(choice.medicine, at, if (choice.afterDose) next.toNextDose() else null, stop, doseInput?.read(amount))
                 }
                 Unit
             }
@@ -147,17 +152,14 @@ fun TakeDoseSheet(
     }
 }
 
-/** The amount taken of a medicine whose dose varies; its usual dose text is the placeholder. */
+/**
+ * The amount taken (optional) of [medicine], whose dose varies, entered as [input] says; its usual
+ * dose is the placeholder.
+ */
 @Composable
-fun AmountField(amount: String, medicine: Medicine, onChange: (String) -> Unit) {
-    OutlinedTextField(
-        value = amount,
-        onValueChange = onChange,
-        label = { Text(stringResource(R.string.dose_taken)) },
-        placeholder = { Text(medicine.doseText.ifBlank { stringResource(R.string.dose_text_hint) }) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
+fun DoseTakenField(amount: String, medicine: Medicine, input: DoseInput, onChange: (String) -> Unit) {
+    val usual = medicine.usualDose?.format(LocalContext.current.resources)
+    AmountField(stringResource(R.string.dose_taken), amount, input, usual ?: stringResource(R.string.dose_text_hint), onChange)
 }
 
 @Composable
@@ -186,8 +188,8 @@ fun MedicineLabel(medicine: Medicine, modifier: Modifier = Modifier) {
         ColorDot(medicine.color)
         Column {
             Text(medicine.name, style = MaterialTheme.typography.titleMedium)
-            if (medicine.doseText.isNotBlank()) {
-                Text(medicine.doseText, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            medicine.usualDose?.let {
+                Text(it.format(LocalContext.current.resources), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

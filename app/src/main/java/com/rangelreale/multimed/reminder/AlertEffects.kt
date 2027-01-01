@@ -1,9 +1,10 @@
 package com.rangelreale.multimed.reminder
 
 import com.rangelreale.multimed.data.AlertSettings
+import com.rangelreale.multimed.data.DoseAmount
 
 /** One medicine in a ringing alarm. */
-data class RingingDose(val medicineId: Long, val name: String, val doseText: String, val dueAt: Long)
+data class RingingDose(val medicineId: Long, val name: String, val dose: DoseAmount?, val dueAt: Long)
 
 /** What is ringing: the group's doses (by due time) and how it rings (the strongest settings). */
 data class RingingAlarm(val doses: List<RingingDose>, val alert: AlertSettings) {
