@@ -1,6 +1,5 @@
 package com.rangelreale.multimed.ui.settings
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -73,12 +72,11 @@ fun Context.openFullScreenSettings() {
 
 fun Context.openOverlaySettings() = startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, packageUri()))
 
-// A medication alarm must not be deferred by battery optimization; the app is sideloaded, so
-// the Play policy behind this check does not apply.
-@SuppressLint("BatteryLife")
-fun Context.requestBatteryUnrestricted() = startActivity(
-    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri()),
-)
+/**
+ * Android's list of apps and their battery use, where the user chooses MultiMed. Google Play
+ * restricts the permission for the direct request dialog, and alarms ring without the exemption.
+ */
+fun Context.openBatterySettings() = startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
 
 /**
  * Do Not Disturb access first (with it the app sets Override Do Not Disturb on its alarm

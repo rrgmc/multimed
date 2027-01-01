@@ -36,7 +36,7 @@ alarm beats everything else: use the strongest alerting Android allows.
 
 ## Design
 
-Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 35,
+Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 36,
 manual DI through an `AppContainer`. Package `com.rangelreale.multimed`. UI text in English (en-US,
 the default) and Brazilian Portuguese (pt-BR), following the system language or the one chosen in
 Settings (per-app language on Android 13+).
@@ -151,6 +151,24 @@ the widget.
   `preAlertMinutes` before a dose, once per due time.
 - Permissions screen (notifications, exact alarms, full-screen, overlay,
   unrestricted battery, DND override).
+
+### Sensitive permissions
+
+Google's rules as read on 2027-01-01. They decide what the manifest may ask for; read them again
+before a submission to Google Play.
+
+| Permission | Use in the app | Why it stays |
+|---|---|---|
+| `USE_EXACT_ALARM` (`SCHEDULE_EXACT_ALARM` up to Android 12L) | `AlarmScheduler`: the dose alarm and the heads-up banner | Google allows it for an [alarm app](https://support.google.com/googleplay/android-developer/answer/16558241), and ringing at the exact time is the app's purpose |
+| `USE_FULL_SCREEN_INTENT` | `Notifications.buildAlarm`: the alarm screen over the lock screen | Same page: setting an alarm is one of the allowed uses |
+| `FOREGROUND_SERVICE_SYSTEM_EXEMPTED` | `AlarmService` while it rings | [Android](https://developer.android.com/develop/background-work/services/fgs/service-types) allows it to apps holding an exact alarm permission; `mediaPlayback` is for playback the user started |
+| `SYSTEM_ALERT_WINDOW` | `AlarmService` opens the alarm screen when the full-screen alarm is blocked; the app draws no overlay | Android can turn the full-screen alarm off for installs from outside Google Play. Optional, and granted only on Android's own settings screen |
+| `ACCESS_NOTIFICATION_POLICY` | `Notifications.createChannels` keeps Override Do Not Disturb on the alarm channels; the app never changes the Do Not Disturb mode | Without it the alarm screen and notification can stay hidden during Do Not Disturb. Optional, and granted only on Android's own settings screen |
+
+`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` is not used: Google Play restricts it to
+[a few kinds of app](https://developer.android.com/training/monitoring-device-state/doze-standby),
+and alarm apps are not listed. The permissions screen opens Android's battery list instead.
+`setAlarmClock` alarms ring in battery saving without the exemption.
 
 ### Screens
 
@@ -270,6 +288,8 @@ committed.
 - A fixed schedule that follows the time taken is a per-medicine switch moving the fixed rules by one offset from the last taken dose, with a fixed 30 min tolerance; not a new rule kind, and not AfterDose with 24h (keeps one-tap take, missed doses, day filters and the early window; asked 2026-12-06)
 - Repository at stage early, on-demand CI APK build (asked 2026-12-01)
 - Sign every APK with the owner's personal release key, never a committed debug keystore (key stays private; asked 2026-12-01)
+- Android's cloud backup stays on as it is, also on phones that cannot encrypt it; the README and the site say that it copies the data to the Google account (asked 2027-01-01)
+- The permissions screen opens Android's battery list, without the restricted direct request; the oldest version stays Android 12, tested there only with Robolectric (asked 2027-01-01)
 
 ## Original request
 

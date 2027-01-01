@@ -11,7 +11,7 @@ it is called done.
 ## M0 — Project skeleton
 
 - Gradle project at the root: Kotlin, Compose + Material 3, `gradle/libs.versions.toml`, minSdk
-  31, targetSdk 35, package `com.rangelreale.multimed`, executable `gradlew`.
+  31, targetSdk 36, package `com.rangelreale.multimed`, executable `gradlew`.
 - Version from the tag (`-PappVersion`), no hard-coded `versionName` / `versionCode`.
 - Release signing from the personal key: local builds read the path in `CLAUDE.local.md`, CI
   reads the `ANDROID_*` secrets of the `release` environment; no keystore in the repository.

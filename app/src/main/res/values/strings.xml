@@ -136,7 +136,7 @@
     <string name="perm_overlay">Display over other apps</string>
     <string name="perm_overlay_hint">Backup that opens the alarm screen even when the full-screen permission is off. Recommended.</string>
     <string name="perm_battery">Unrestricted battery</string>
-    <string name="perm_battery_hint">Keeps the phone from delaying the app in the background</string>
+    <string name="perm_battery_hint">Keeps the phone from delaying the app in the background. Android opens a list of apps: choose MultiMed there and allow unrestricted use.</string>
     <string name="perm_dnd">Override Do Not Disturb</string>
     <string name="perm_dnd_hint">Alarm sounds usually play in Do Not Disturb already; allow Do Not Disturb access so the alarm notification and screen show too</string>
     <string name="perm_granted">Allowed</string>

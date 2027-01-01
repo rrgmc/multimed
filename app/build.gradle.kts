@@ -32,12 +32,12 @@ val signingKeyPassword: String? = System.getenv("SIGNING_KEY_PASSWORD")
 
 android {
     namespace = "com.rangelreale.multimed"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.rangelreale.multimed"
         minSdk = 31
-        targetSdk = 35
+        targetSdk = 36
         versionName = appVersion
         versionCode = (vMajor * 10_000 + vMinor * 100 + vPatch).coerceAtLeast(1)
     }

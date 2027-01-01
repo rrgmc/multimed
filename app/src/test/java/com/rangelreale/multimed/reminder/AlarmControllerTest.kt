@@ -8,6 +8,10 @@ import com.rangelreale.multimed.data.AppDatabase
 import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.ScheduleRule
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,6 +31,7 @@ class AlarmControllerTest {
     private val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).allowMainThreadQueries().build()
     private val settings = context.appContainer.settings
     private var now = at(3, 10, 0)
+    private var onClock: () -> Unit = {}
     private val alerts = FakeAlerts()
     private val controller = ReminderController(
         db.medicineDao(),
@@ -35,7 +40,10 @@ class AlarmControllerTest {
         db.backupDao(),
         settings,
         alerts,
-        clock = { now },
+        clock = {
+            onClock()
+            now
+        },
         zone = { NY },
     )
 
@@ -82,6 +90,22 @@ class AlarmControllerTest {
         controller.setActive(id, false)
         assertNull(alerts.alarmAt)
         assertTrue(alerts.rings.isEmpty())
+    }
+
+    @Test
+    fun aDoseIsLoggedAndTheAlarmStoppedEvenIfTheScreenClosesMeanwhile() = runBlocking {
+        val a = daily("A", 8)
+        now = at(3, 10, 8)
+        controller.onAlarmFired()
+        val dismissals = alerts.dismissals
+        val screen = Job()
+        // The alarm screen closes, and cancels its scope, while the controller is at work.
+        onClock = { screen.cancel() }
+        CoroutineScope(screen + Dispatchers.Default).launch { controller.takeDose(a, now) }.join()
+        onClock = {}
+        assertEquals(DoseStatus.TAKEN, db.doseEventDao().forMedicine(a).single().status)
+        assertEquals(dismissals + 1, alerts.dismissals)
+        assertEquals(at(3, 11, 8), alerts.alarmAt)
     }
 
     @Test

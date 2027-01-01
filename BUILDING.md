@@ -77,7 +77,7 @@ changed, deprecated, removed, fixed, security); a release merges them into `CHAN
 ## Project layout
 
 - `app/`: the Android app (`com.rangelreale.multimed`; Kotlin, Jetpack Compose, minSdk 31,
-  targetSdk 35).
+  targetSdk 36).
 - `app/schemas/`: the exported Room schemas; every database version bump needs a migration,
   covered by `MigrationTest`.
 - `docs/`: the spec, the milestones and the README screenshots.

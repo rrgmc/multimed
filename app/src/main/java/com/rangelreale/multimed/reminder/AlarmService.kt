@@ -74,11 +74,7 @@ class AlarmService : Service() {
 
         // Re-post so the full-screen alarm shows again on repeats.
         stopForeground(STOP_FOREGROUND_REMOVE)
-        startForeground(
-            Notifications.ID_ALARM,
-            notifications.buildAlarm(alarm),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-        )
+        startForeground(Notifications.ID_ALARM, notifications.buildAlarm(alarm), foregroundType())
         // Android 14+ revokes the full-screen intent permission of sideloaded apps; "Display over
         // other apps" still allows opening the alarm screen directly (background start exemption).
         if (!notifications.canUseFullScreenIntent() && notifications.canDrawOverlays()) {
@@ -109,6 +105,14 @@ class AlarmService : Service() {
         silence()
         super.onDestroy()
     }
+
+    /** The type for apps holding an exact alarm permission; it exists from Android 14. */
+    private fun foregroundType(): Int =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED
+        } else {
+            0 // no type
+        }
 
     private fun startRinging(alert: AlertSettings) {
         val audio = getSystemService(AudioManager::class.java)
