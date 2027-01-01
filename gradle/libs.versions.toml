@@ -2,6 +2,7 @@
 agp = "9.4.1"
 kotlin = "2.2.10"
 ksp = "2.3.6"
+ossLicenses = "0.13.0"
 coreKtx = "1.15.0"
 activityCompose = "1.9.3"
 lifecycle = "2.8.7"
@@ -40,3 +41,4 @@ androidx-test-core = { group = "androidx.test", name = "core-ktx", version.ref =
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
+oss-licenses = { id = "com.google.android.gms.oss-licenses-plugin", version.ref = "ossLicenses" }

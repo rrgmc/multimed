@@ -29,7 +29,8 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
 - `site/`: the GitHub Pages site (static HTML/CSS); `.github/workflows/pages.yml` adds
   `docs/screenshots` and `docs/icon.png` and publishes it when they change on `master`. Keep it in
   step with the README's features and install steps; `site/index.html` (English) and
-  `site/pt-br/index.html` change together, like the app's strings.
+  `site/pt-br/index.html` change together, like the app's strings. So do the two `privacy.html`
+  (linked in the app): keep them true to what the app stores, shows and backs up, with a new date.
 - `app/`: the Android app (`com.rangelreale.multimed`; Kotlin, Compose, minSdk 31,
   targetSdk 36). `MultimedApp` holds the `AppContainer` (manual DI, `context.appContainer`).
 
@@ -83,7 +84,8 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   `appContainer`). `ui/home` (Home list, Take dose sheet, `DoseActionsDialog`: the popup of a tapped entry), `ui/medicines` (list, editor, rule
   dialog; `MedicineDraft` / `RuleDraft` hold the editor state and its validation,
   `RuleSummary` the one-line rule text), `ui/alarm` (alarm screen state), `ui/settings`
-  (alert defaults, `Permissions`), `ui/medicines/AlertOverridesSection` (per-medicine overrides,
+  (alert defaults, `Permissions`, `Licenses` / `LicensesScreen`: the libraries' licenses, which the
+  oss-licenses plugin writes into `res/raw` in release builds only), `ui/medicines/AlertOverridesSection` (per-medicine overrides,
   `AlertOverrides` in the draft: null = *Use default*), `SoundPicker` (system alarm-sound picker
   shared by Settings and the editor), `Countdown` the pure "in 1h 23m" formatting,
   `NextReminderPicker` (the next-dose picker, used by the take sheet and *Edit next

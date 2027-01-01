@@ -203,6 +203,12 @@ private fun EmptyHome(onOpenMedicines: () -> Unit, modifier: Modifier = Modifier
         Text(stringResource(R.string.home_empty_title), style = MaterialTheme.typography.titleLarge)
         Text(stringResource(R.string.home_empty_text), textAlign = TextAlign.Center)
         Button(onClick = onOpenMedicines) { Text(stringResource(R.string.home_go_to_medicines)) }
+        Text(
+            stringResource(R.string.medical_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 

@@ -1,11 +1,14 @@
 package com.rangelreale.multimed.ui.settings
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
@@ -36,6 +38,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.GlobalSettings
@@ -51,12 +54,14 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Global alert defaults (each medicine can override them), the permissions alarms need, backup and language. */
+/** Global alert defaults (each medicine can override them), the permissions alarms need, backup, language and about. */
 @Composable
 fun SettingsScreen(
     settings: GlobalSettings,
     viewModel: SettingsViewModel,
     onRequestNotifications: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    scrollState: ScrollState,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -64,7 +69,7 @@ fun SettingsScreen(
     val soundPicker = rememberAlarmSoundPicker(viewModel::setAlarmSound)
     val soundTitle = soundTitle(settings.alarmSound)
 
-    Column(modifier.verticalScroll(rememberScrollState())) {
+    Column(modifier.verticalScroll(scrollState)) {
         SectionTitle(stringResource(R.string.section_alarms))
         Text(
             stringResource(R.string.settings_defaults_hint),
@@ -165,6 +170,42 @@ fun SettingsScreen(
         HorizontalDivider(Modifier.padding(top = 8.dp))
         SectionTitle(stringResource(R.string.section_language))
         LanguageRow()
+
+        HorizontalDivider(Modifier.padding(top = 8.dp))
+        SectionTitle(stringResource(R.string.section_about))
+        AboutRows(onOpenLicenses)
+    }
+}
+
+/** The medical note, the privacy policy (a page of the project site) and the libraries' licenses. */
+@Composable
+private fun AboutRows(onOpenLicenses: () -> Unit) {
+    val context = LocalContext.current
+    val policyUrl = stringResource(R.string.privacy_policy_url)
+    Text(
+        stringResource(R.string.medical_note),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+    )
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.privacy_policy)) },
+        supportingContent = { Text(stringResource(R.string.privacy_policy_hint)) },
+        modifier = Modifier.clickable { context.openPage(policyUrl) },
+    )
+    ListItem(
+        headlineContent = { Text(stringResource(R.string.licenses)) },
+        supportingContent = { Text(stringResource(R.string.licenses_hint)) },
+        modifier = Modifier.clickable(onClick = onOpenLicenses),
+    )
+}
+
+/** Opens [url] in the browser; without one, shows the address. */
+private fun Context.openPage(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(this, url, Toast.LENGTH_LONG).show()
     }
 }
 

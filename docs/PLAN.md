@@ -184,7 +184,7 @@ and alarm apps are not listed. The permissions screen opens Android's battery li
   the same medicine; edit time, dose taken or status, delete, add a forgotten past dose. A taken
   dose that answered no due time shows as *Extra* only for a medicine with a fixed rule; one
   taken on demand (only AfterDose rules) shows as *Taken*.
-- **Settings** — global alert defaults, permissions, backup (export / import JSON).
+- **Settings** — global alert defaults, permissions, backup (export / import JSON), language, and About: the medical note, the privacy policy (a page of the site) and the libraries' licenses.
 
 ### Widget
 
@@ -290,6 +290,7 @@ committed.
 - Sign every APK with the owner's personal release key, never a committed debug keystore (key stays private; asked 2026-12-01)
 - Android's cloud backup stays on as it is, also on phones that cannot encrypt it; the README and the site say that it copies the data to the Google account (asked 2027-01-01)
 - The permissions screen opens Android's battery list, without the restricted direct request; the oldest version stays Android 12, tested there only with Robolectric (asked 2027-01-01)
+- Google Play only with a personal account: no release there if Google refuses one. The privacy policy, license page and medical note come first; the store material waits (asked 2027-01-01)
 
 ## Original request
 

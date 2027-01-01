@@ -231,6 +231,20 @@ code {
   border: 1px solid var(--border);
 }
 
+/* Privacy policy */
+
+a.brand { color: #fff; text-decoration: none; }
+
+.hero > .wrap > .topbar { padding-top: 36px; }
+
+.policy { max-width: 760px; padding-top: 32px; padding-bottom: 56px; }
+
+.policy h2 { font-size: 1.35rem; margin: 2rem 0 .6rem; }
+
+.policy ul { padding-left: 1.3em; }
+
+.policy li { margin-bottom: .5em; }
+
 /* Footer */
 
 footer {

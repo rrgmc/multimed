@@ -5,6 +5,8 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    // Writes the licenses of all libraries into res/raw, for the Licenses screen (release builds only).
+    alias(libs.plugins.oss.licenses)
 }
 
 // The version comes from the release tag (CI passes -PappVersion=X.Y.Z); never edit it here.

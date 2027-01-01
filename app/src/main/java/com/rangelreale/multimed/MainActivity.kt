@@ -11,6 +11,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -43,6 +44,7 @@ import com.rangelreale.multimed.ui.home.HomeScreen
 import com.rangelreale.multimed.ui.medicines.MedicineEditorScreen
 import com.rangelreale.multimed.ui.medicines.MedicinesScreen
 import com.rangelreale.multimed.ui.medicines.MedicinesViewModel
+import com.rangelreale.multimed.ui.settings.LicensesScreen
 import com.rangelreale.multimed.ui.settings.SettingsScreen
 import com.rangelreale.multimed.ui.settings.SettingsViewModel
 import com.rangelreale.multimed.ui.settings.openNotificationSettings
@@ -148,6 +150,9 @@ fun MainScreen(
 ) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableStateOf(Tab.Home) }
+    var showingLicenses by rememberSaveable { mutableStateOf(false) }
+    // Kept here so that Settings is where it was after the license list; another tab starts it at the top.
+    val settingsScroll = rememberSaveable(tab, saver = ScrollState.Saver) { ScrollState(0) }
     val editor by medicinesViewModel.editor.collectAsStateWithLifecycle()
     val globalSettings by medicinesViewModel.settings.collectAsStateWithLifecycle()
 
@@ -172,7 +177,10 @@ fun MainScreen(
         }
     }
     LaunchedEffect(takeRequest) {
-        if (takeRequest != null) tab = Tab.Home
+        if (takeRequest != null) {
+            showingLicenses = false
+            tab = Tab.Home
+        }
     }
 
     // The medicine editor covers the whole screen, tabs included.
@@ -184,6 +192,12 @@ fun MainScreen(
             onSave = medicinesViewModel::save,
             onClose = medicinesViewModel::closeEditor,
         )
+        return
+    }
+
+    // So does the license list.
+    if (showingLicenses) {
+        LicensesScreen(onBack = { showingLicenses = false })
         return
     }
 
@@ -225,7 +239,16 @@ fun MainScreen(
             Tab.Settings -> {
                 val settingsViewModel: SettingsViewModel = viewModel()
                 val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-                settings?.let { SettingsScreen(it, settingsViewModel, onRequestNotifications = requestNotifications, modifier = modifier) }
+                settings?.let {
+                    SettingsScreen(
+                        it,
+                        settingsViewModel,
+                        onRequestNotifications = requestNotifications,
+                        onOpenLicenses = { showingLicenses = true },
+                        scrollState = settingsScroll,
+                        modifier = modifier,
+                    )
+                }
             }
             Tab.History -> HistoryScreen(modifier = modifier)
         }

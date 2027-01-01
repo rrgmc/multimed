@@ -163,6 +163,16 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_portuguese_brazil" translatable="false">Português (Brasil)</string>
 
+    <!-- About -->
+    <string name="section_about">About</string>
+    <string name="medical_note">MultiMed is a reminder, not medical advice. For questions about your medicines, doses or a missed dose, ask your doctor or pharmacist.</string>
+    <string name="privacy_policy">Privacy policy</string>
+    <string name="privacy_policy_hint">What MultiMed keeps, and when it can leave your phone. Opens in the browser.</string>
+    <string name="privacy_policy_url">https://rrgmc.github.io/multimed/privacy.html</string>
+    <string name="licenses">Licenses</string>
+    <string name="licenses_hint">The libraries in the app and their licenses</string>
+    <string name="licenses_explanation">MultiMed includes these libraries. Tap one to read its license.</string>
+
     <!-- Take a dose -->
     <string name="log_dose_title">Log a dose</string>
     <string name="log_dose">Log dose</string>
