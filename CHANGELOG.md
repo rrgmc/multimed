@@ -7,6 +7,22 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [1.4.0] - 2027-01-01
+
+### Added
+
+- Settings → About has the privacy policy, the licenses of the libraries in the app, and a note to ask your doctor or pharmacist about your medicines. The note also shows while you have no medicines yet.
+
+### Changed
+
+- The app targets Android 16.
+- **Unrestricted battery** in Settings → Permissions opens Android's list of apps, where you choose MultiMed, instead of a direct question. Reminders ring without it too.
+
+### Fixed
+
+- The README and the site now say that Android's own backup, when it is on, saves a copy of your medicines and history in your Google account.
+- Taking or skipping the last dose on the alarm screen could leave the alarm ringing until the next reminder, although the dose was logged. It now always stops.
+
 ## [1.3.0] - 2026-12-20
 
 ### Added
