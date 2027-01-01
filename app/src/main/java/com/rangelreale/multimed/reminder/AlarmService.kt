@@ -24,7 +24,9 @@ import androidx.core.net.toUri
 import com.rangelreale.multimed.AlarmActivity
 import com.rangelreale.multimed.appContainer
 import com.rangelreale.multimed.data.AlertSettings
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.i18n.AppLocales
+import com.rangelreale.multimed.ui.format
 import kotlin.math.ceil
 
 /**
@@ -239,7 +241,7 @@ class AlarmService : Service() {
             Intent(context, AlarmService::class.java)
                 .putExtra(EXTRA_IDS, alarm.doses.map { it.medicineId }.toLongArray())
                 .putExtra(EXTRA_NAMES, alarm.doses.map { it.name }.toTypedArray())
-                .putExtra(EXTRA_DOSE_TEXTS, alarm.doses.map { it.doseText }.toTypedArray())
+                .putExtra(EXTRA_DOSE_TEXTS, alarm.doses.map { it.dose?.format(context.resources).orEmpty() }.toTypedArray())
                 .putExtra(EXTRA_DUE_TIMES, alarm.doses.map { it.dueAt }.toLongArray())
                 .putExtra(EXTRA_SOUND, alarm.alert.alarmSound)
                 .putExtra(EXTRA_VIBRATE, alarm.alert.vibrate)
@@ -254,7 +256,7 @@ class AlarmService : Service() {
             val doseTexts = intent.getStringArrayExtra(EXTRA_DOSE_TEXTS) ?: return null
             val dueTimes = intent.getLongArrayExtra(EXTRA_DUE_TIMES) ?: return null
             if (ids.isEmpty() || setOf(names.size, doseTexts.size, dueTimes.size) != setOf(ids.size)) return null
-            val doses = ids.indices.map { RingingDose(ids[it], names[it], doseTexts[it], dueTimes[it]) }
+            val doses = ids.indices.map { RingingDose(ids[it], names[it], DoseAmount.text(doseTexts[it]), dueTimes[it]) }
             val defaults = AlertSettings()
             val alert = AlertSettings(
                 alarmSound = intent.getStringExtra(EXTRA_SOUND),

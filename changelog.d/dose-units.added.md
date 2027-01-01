@@ -1,0 +1,3 @@
+- A medicine can have a **dose type** (pill, capsule, drop, puff, sachet, patch, ml, mg, mcg, g or IU) and a usual dose picked with one tap. **Allow fractions** adds ¼, ⅓, ½, ⅔, ¾ and 1½ for a dose that can be split. Medicines you already have keep their written dose.
+- When a dose varies each time, logging it offers the same quantities, starting at the usual dose.
+- The sheet that **Take** opens also has **Stop for today without a dose**.

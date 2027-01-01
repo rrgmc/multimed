@@ -1,9 +1,12 @@
 package com.rangelreale.multimed.ui.history
 
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.Medicine
+import com.rangelreale.multimed.data.taken
 import com.rangelreale.multimed.data.time
+import com.rangelreale.multimed.data.usualDose
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -19,8 +22,8 @@ enum class EntryKind { TAKEN, SKIPPED, MISSED, EXTRA }
  * minute or more (shown as "due 8:00 AM").
  * @param sincePrevious taken doses: millis since the previous taken dose of the same medicine,
  * or null for the first one and the first after a stop.
- * @param dose the amount taken when one was given (variable dose), else the medicine's dose
- * text; null when neither.
+ * @param dose the amount taken when one was given (variable dose), else the medicine's usual
+ * dose; null when neither.
  */
 data class HistoryEntry(
     val event: DoseEvent,
@@ -29,7 +32,7 @@ data class HistoryEntry(
     val time: Long,
     val plannedDueAt: Long?,
     val sincePrevious: Long?,
-    val dose: String? = null,
+    val dose: DoseAmount? = null,
 )
 
 /** The entries of one local day, newest first. */
@@ -85,7 +88,7 @@ object HistoryLogic {
                     time = event.time,
                     plannedDueAt = event.dueAt?.takeIf { taken && kotlin.math.abs(it - event.time) >= MINUTE_MS },
                     sincePrevious = if (taken && !event.startsSession) previousTaken[event.id] else null,
-                    dose = event.amount ?: medicine.doseText.ifBlank { null },
+                    dose = event.taken ?: medicine.usualDose,
                 )
             }
             .sortedWith(compareByDescending<HistoryEntry> { it.time }.thenByDescending { it.event.id })
@@ -111,7 +114,7 @@ object HistoryLogic {
         return when (event.status) {
             DoseStatus.TAKEN -> listOfNotNull(
                 EntryAction.CHANGE_TIME,
-                EntryAction.CHANGE_DOSE.takeIf { variableDose || event.amount != null },
+                EntryAction.CHANGE_DOSE.takeIf { variableDose || event.taken != null },
                 EntryAction.MARK_SKIPPED.takeIf { due != null },
                 EntryAction.MARK_MISSED.takeIf { due != null && due <= now },
                 EntryAction.DELETE,

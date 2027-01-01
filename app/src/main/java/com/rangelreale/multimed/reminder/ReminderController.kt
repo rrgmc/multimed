@@ -3,6 +3,7 @@ package com.rangelreale.multimed.reminder
 import com.rangelreale.multimed.data.Backup
 import com.rangelreale.multimed.data.BackupDao
 import com.rangelreale.multimed.data.DayFilterKind
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseEventDao
 import com.rangelreale.multimed.data.DoseStatus
@@ -16,6 +17,8 @@ import com.rangelreale.multimed.data.ScheduleRule
 import com.rangelreale.multimed.data.ScheduleRuleDao
 import com.rangelreale.multimed.data.SettingsRepository
 import com.rangelreale.multimed.data.resolveAlertSettings
+import com.rangelreale.multimed.data.usualDose
+import com.rangelreale.multimed.data.withTaken
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -60,7 +63,7 @@ fun ringingAlarm(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWind
     val byId = inputs.associateBy { it.medicine.id }
     val doses = ScheduleLogic.ringing(inputs, now, zone, groupWindowMinutes).mapNotNull { dose ->
         val medicine = byId[dose.medicineId]?.medicine ?: return@mapNotNull null
-        RingingDose(medicine.id, medicine.name, medicine.doseText, dose.dueAt)
+        RingingDose(medicine.id, medicine.name, medicine.usualDose, dose.dueAt)
     }
     val alert = ScheduleLogic.combineAlerts(doses.mapNotNull { byId[it.medicineId]?.alert }) ?: return null
     return RingingAlarm(doses, alert)
@@ -71,7 +74,7 @@ fun headsUpBanner(inputs: List<MedicineInput>, now: Long, zone: ZoneId, groupWin
     val byId = inputs.associateBy { it.medicine.id }
     val doses = ScheduleLogic.headsUpShown(inputs, now, zone, groupWindowMinutes).mapNotNull { dose ->
         val medicine = byId[dose.medicineId]?.medicine ?: return@mapNotNull null
-        RingingDose(medicine.id, medicine.name, medicine.doseText, dose.dueAt)
+        RingingDose(medicine.id, medicine.name, medicine.usualDose, dose.dueAt)
     }
     return if (doses.isEmpty()) null else HeadsUpBanner(doses)
 }
@@ -118,7 +121,7 @@ class ReminderController(
         takenAt: Long,
         next: NextDose? = null,
         stopForToday: Boolean = false,
-        amount: String? = null,
+        amount: DoseAmount? = null,
     ): TakeResult? = locked {
         val result = takeLocked(medicineId, takenAt, next, amount)
         if (result != null && stopForToday && medicineDao.get(medicineId)?.active == true) {
@@ -143,7 +146,7 @@ class ReminderController(
      * stopped until the next day, as the spec says (its AfterDose part, if any, resumes anyway).
      * A duration chosen for the next AfterDose dose becomes the medicine's most recent one.
      */
-    private suspend fun takeLocked(medicineId: Long, takenAt: Long, next: NextDose?, amount: String? = null): TakeResult? {
+    private suspend fun takeLocked(medicineId: Long, takenAt: Long, next: NextDose?, amount: DoseAmount? = null): TakeResult? {
         val now = clock()
         val zone = zone()
         val input = loadInput(medicineId) ?: return null
@@ -169,8 +172,7 @@ class ReminderController(
                 intervalMinutes = if (nextDueAt != null) (chosen as? NextDose.After)?.minutes else null,
                 // The first dose after "stop for today": the gap since the previous one is meaningless.
                 startsSession = stopped && afterDose != null,
-                amount = cleanAmount(amount),
-            ),
+            ).withTaken(amount),
         )
         if (afterDose != null && next is NextDose.After) settings.rememberInterval(medicineId, next.minutes)
         if (input.alertState.stoppedAt != null && input.rules.all { it.kind == RuleKind.AFTER_DOSE }) {
@@ -269,13 +271,13 @@ class ReminderController(
     }
 
     /**
-     * History: sets the amount taken of taken dose [eventId] (blank clears it). It changes no
+     * History: sets the amount taken of taken dose [eventId] (null clears it). It changes no
      * schedule. Returns false if the entry is gone or not taken.
      */
-    suspend fun editAmount(eventId: Long, amount: String?): Boolean = locked {
+    suspend fun editAmount(eventId: Long, amount: DoseAmount?): Boolean = locked {
         val event = doseDao.get(eventId) ?: return@locked false
         if (event.status != DoseStatus.TAKEN) return@locked false
-        val updated = event.copy(amount = cleanAmount(amount))
+        val updated = event.withTaken(amount)
         if (updated != event) correctLocked(event.medicineId) { doseDao.update(updated) }
         true
     }
@@ -308,7 +310,7 @@ class ReminderController(
             DoseStatus.SKIPPED, DoseStatus.MISSED -> {
                 val dueAt = event.dueAt ?: return@locked false
                 if (status == DoseStatus.MISSED && dueAt > now) return@locked false
-                event.copy(status = status, takenAt = null, nextDueAt = null, intervalMinutes = null, amount = null)
+                event.copy(status = status, takenAt = null, nextDueAt = null, intervalMinutes = null).withTaken(null)
             }
         }
         if (updated != event) correctLocked(event.medicineId) { doseDao.update(updated) }
@@ -353,7 +355,7 @@ class ReminderController(
      * with the rule's interval. [amount] is the amount taken (variable dose). Returns false if
      * the medicine is gone or [takenAt] is ahead.
      */
-    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: String? = null): Boolean = locked {
+    suspend fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: DoseAmount? = null): Boolean = locked {
         val now = clock()
         val zone = zone()
         if (takenAt > now) return@locked false
@@ -366,8 +368,7 @@ class ReminderController(
             takenAt = takenAt,
             nextDueAt = interval?.let { takenAt + it * ScheduleLogic.MINUTE_MS },
             intervalMinutes = interval,
-            amount = cleanAmount(amount),
-        )
+        ).withTaken(amount)
         correctLocked(medicineId) {
             when {
                 existing == null && dueAt != null -> {
@@ -776,9 +777,6 @@ class ReminderController(
 
         /** A heads-up alarm firing this close before its time shows the banner. */
         const val HEADS_UP_TOLERANCE_MS = 60_000L
-
-        /** The amount taken as stored: trimmed, null when blank. */
-        fun cleanAmount(amount: String?): String? = amount?.trim()?.takeIf { it.isNotEmpty() }
     }
 
     /**

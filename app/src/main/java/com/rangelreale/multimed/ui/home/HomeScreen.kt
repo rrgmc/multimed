@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.rangelreale.multimed.R
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.reminder.ActiveDose
 import com.rangelreale.multimed.reminder.NextDose
@@ -170,8 +171,12 @@ fun HomeScreen(
             choices = state.choices,
             initialMedicineId = takeFor,
             onDismiss = dismiss,
-            onConfirm = { medicine: Medicine, takenAt: Long, next: NextDose?, stop: Boolean, amount: String? ->
+            onConfirm = { medicine: Medicine, takenAt: Long, next: NextDose?, stop: Boolean, amount: DoseAmount? ->
                 viewModel.take(medicine, takenAt, next, stop, amount)
+                dismiss()
+            },
+            onStopForToday = { medicine ->
+                viewModel.stopWithoutDose(medicine)
                 dismiss()
             },
         )

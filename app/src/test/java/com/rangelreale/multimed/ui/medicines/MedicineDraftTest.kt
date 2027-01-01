@@ -2,6 +2,7 @@ package com.rangelreale.multimed.ui.medicines
 
 import com.rangelreale.multimed.data.DayFilter
 import com.rangelreale.multimed.data.DayFilterKind
+import com.rangelreale.multimed.data.DoseUnit
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineWithRules
 import com.rangelreale.multimed.data.RuleKind
@@ -142,6 +143,34 @@ class MedicineDraftTest {
         assertTrue(draft.variableDose)
         assertEquals(original, draft.toMedicine(now = 0))
         assertFalse(draft.copy(variableDose = false).toMedicine(now = 0).variableDose)
+    }
+
+    @Test
+    fun theUsualDoseRoundTripsThroughTheDraft() {
+        val original = Medicine(id = 4, name = "A", activeSince = 99, doseText = "old", doseUnit = DoseUnit.PILL, doseQuantity = 1.5, allowFractions = true)
+        val draft = MedicineDraft.from(MedicineWithRules(original, listOf(ScheduleRule.afterDose(4, 60))))
+        assertEquals("1½", draft.doseQuantityText)
+        assertEquals(original, draft.toMedicine(now = 0))
+        assertEquals(emptyList<DraftError>(), draft.errors(today))
+
+        // Without fractions the half is refused, not rounded.
+        assertEquals(listOf(DraftError.DOSE_QUANTITY_INVALID), draft.copy(allowFractions = false).errors(today))
+        // Only a counted dose has the switch, and only a dose type has a quantity.
+        assertFalse(draft.withDoseUnit(DoseUnit.MG).toMedicine(now = 0).allowFractions)
+        val text = draft.withDoseUnit(null).toMedicine(now = 0)
+        assertNull(text.doseQuantity)
+        assertEquals("old", text.doseText)
+    }
+
+    @Test
+    fun choosingADoseTypeStartsAtOneUnlessADoseWasWritten() {
+        val empty = MedicineDraft()
+        assertEquals("1", empty.withDoseUnit(DoseUnit.PILL).doseQuantityText)
+        assertEquals("", empty.withDoseUnit(DoseUnit.MG).doseQuantityText)
+        assertEquals("", empty.copy(doseText = "2 pills").withDoseUnit(DoseUnit.PILL).doseQuantityText)
+        val two = empty.withDoseUnit(DoseUnit.PILL).copy(doseQuantityText = "2")
+        assertEquals("2", two.withDoseUnit(DoseUnit.CAPSULE).doseQuantityText)
+        assertEquals("one pill is not one milligram", "", two.withDoseUnit(DoseUnit.MG).doseQuantityText)
     }
 
     @Test

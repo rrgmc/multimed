@@ -6,6 +6,7 @@ import android.content.pm.ServiceInfo
 import androidx.test.core.app.ApplicationProvider
 import com.rangelreale.multimed.MultimedApp
 import com.rangelreale.multimed.data.AlertSettings
+import com.rangelreale.multimed.data.DoseAmount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -22,7 +23,7 @@ class AlarmServiceTest {
     private val app: MultimedApp = ApplicationProvider.getApplicationContext()
 
     private fun ringingService(): AlarmService {
-        val alarm = RingingAlarm(listOf(RingingDose(1, "Medicine", "1 pill", 0)), AlertSettings())
+        val alarm = RingingAlarm(listOf(RingingDose(1, "Medicine", DoseAmount.Text("1 pill"), 0)), AlertSettings())
         return Robolectric.buildService(AlarmService::class.java, AlarmService.ringIntent(app, alarm))
             .create().startCommand(0, 1).get()
     }

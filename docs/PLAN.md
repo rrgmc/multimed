@@ -43,12 +43,22 @@ Settings (per-app language on Android 13+).
 
 ### Medicine and schedule rules
 
+**Dose type** — what a dose is counted in (pill, capsule, drop, puff, sachet, patch) or measured in
+(ml, mg, mcg, g, IU), or *Free text* (the default), where the dose is the written dose text. With a
+type, the *usual dose* is a quantity, stored as a number and shown in the app's language. A counted
+type takes whole numbers unless *Allow fractions* is on (off by default): without it a fraction is
+refused, never rounded. Measured types always take decimals. Quantities are typed ("1/2", "1½", "2.5") or
+picked with one tap: 1 to 5 for a counted type, ¼ ⅓ ½ ⅔ ¾ 1 1½ 2 3 with fractions, or half, one, one
+and a half and two times the usual dose for a measured type. A number that may have a thousands
+separator ("1,000" in English) is refused. Without a usual dose, the old dose text stays shown.
+
 **Variable dose** — *Dose varies each time* (off by default): logging a dose of the medicine
-(take sheet, *Add past dose*) has an optional *Dose taken* field, kept with the dose and shown
-in History instead of the medicine's dose text; History's *Change dose* corrects it. Its Take
+(take sheet, *Add past dose*) has an optional *Dose taken* field, a quantity of the dose type
+(starting at the usual dose) or free text, kept with the dose and shown in History instead of the
+medicine's usual dose. A dose keeps the unit it was logged in. History's *Change dose* corrects it. Its Take
 on the alarm screen opens the take sheet, as for AfterDose. *Take all* logs no amount.
 
-A `Medicine` has a name, an optional dose text ("1 pill", "5 ml"), notes (also shown on the
+A `Medicine` has a name, an optional dose (see above), notes (also shown on the
 alarm screen), a memo (longer text for the record, shown only in the editor), a color, a
 *Dose varies each time* switch (see below), an active flag, an optional start and end date, alert overrides (see Settings), and a list of
 `ScheduleRule`s. Rule kinds:
@@ -216,13 +226,15 @@ Room database:
   endDate, alert overrides (nullable columns: null = use global): preAlertMinutes, keepRinging, alarmSound,
   earlyWindowMinutes. Repeat, vibrate and volume boost have no column (global only; dropped in
   database version 2). followsDose (database version 5): *Follow the time I take it*.
-  variableDose (database version 6): *Dose varies each time*.
+  variableDose (database version 6): *Dose varies each time*. doseUnit, doseQuantity and
+  allowFractions (database version 7): the dose type (null = free text, in doseText), the usual dose
+  and *Allow fractions*.
 - `schedule_rules` — id, medicineId, kind, JSON or columns for the rule's parameters.
 - `dose_events` — id, medicineId, dueAt (null for unscheduled), takenAt, status
   (taken / skipped / missed), nextDueAt + intervalMinutes for AfterDose rules, shiftMinutes
   (database version 5; the offset `dueAt` was computed with, null when the medicine does not
   follow the time taken). amount (database version 6; the amount taken of a variable dose, null
-  when not given).
+  when not given). quantity and unit (database version 7): the same for a medicine with a dose type.
 
 The backup carries followsDose and shiftMinutes; older files read as off / null.
 
@@ -276,6 +288,8 @@ committed.
 - *Postpone to…* postpones the next dose, before it is due, by any duration from its due time or to a clock time, with the take sheet's picker; only that dose moves (a medicine that follows the time taken moves the next days when it is taken; asked 2026-12-06)
 - History: edit time/status, delete, add past doses; JSON export/import and Android Auto Backup; no CSV (asked 2026-12-01)
 - Per-medicine *Dose varies each time*: logging a dose asks for the amount, optional (asked 2026-12-17)
+- A dose type separate from the quantity, *Allow fractions* per medicine, and quantities picked with one tap; free text stays the default so existing medicines do not change (asked 2027-01-01)
+- The take sheet offers *Stop for today without a dose* for a medicine with a dose scheduled: Take on the alarm screen leads there, and it had only *Log and stop for today* (asked 2027-01-01)
 - History labels an unscheduled dose *Extra* only for medicines with fixed times; doses of medicines taken on demand (AfterDose only) are plain *Taken* (asked 2026-12-17)
 - A course ends by optional end date or dose count, then the medicine deactivates (covers antibiotics; asked 2026-12-01)
 - AfterDose is complete: duration picker, edit next reminder, stop for today, effect ends (asked 2026-12-01)

@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.rangelreale.multimed.appContainer
+import com.rangelreale.multimed.data.DoseAmount
 import com.rangelreale.multimed.data.DoseEvent
 import com.rangelreale.multimed.data.DoseStatus
 import com.rangelreale.multimed.data.GlobalSettings
@@ -82,9 +83,9 @@ class HistoryViewModel(app: Application) : AndroidViewModel(app) {
     fun changeStatus(event: DoseEvent, status: DoseStatus, takenAt: Long? = null) =
         correct { controller.changeStatus(event.id, status, takenAt) }
 
-    fun editAmount(event: DoseEvent, amount: String) = correct { controller.editAmount(event.id, amount) }
+    fun editAmount(event: DoseEvent, amount: DoseAmount?) = correct { controller.editAmount(event.id, amount) }
 
-    fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: String?) =
+    fun addPastDose(medicineId: Long, takenAt: Long, dueAt: Long?, amount: DoseAmount?) =
         correct { controller.addPastDose(medicineId, takenAt, dueAt, amount) }
 
     fun delete(event: DoseEvent) = viewModelScope.launch {

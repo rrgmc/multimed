@@ -62,8 +62,8 @@ important is missing, MultiMed also posts a notification telling you what to fix
 
 <img src="docs/screenshots/editor.png" width="240" align="right" alt="The medicine editor">
 
-In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose ("500 mg",
-"2 drops"), notes (shown on the alarm screen) and a color, then add one or more **schedule rules**:
+In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose, notes (shown on the
+alarm screen) and a color, then add one or more **schedule rules**:
 
 - **Times of day**: fixed times such as 08:00, 16:00 and 00:00.
 - **Every few hours**: for example every 4 hours from 07:00, only between 07:00 and 23:00.
@@ -72,8 +72,14 @@ In the **Medicines** tab, tap **+**. Give the medicine a name, optionally a dose
 
 Each rule can apply every day, on chosen weekdays, or every N days.
 
+**Dose type** says what the dose is counted or measured in: pills, capsules, drops, puffs, sachets,
+patches, ml, mg, mcg, g or IU. Then tap the **usual dose**, or type it. For a counted type, turn on
+**Allow fractions** if the dose can be split: the choices then include ¼, ⅓, ½, ⅔, ¾ and 1½. With
+**Free text** you write the dose yourself.
+
 Turn on **Dose varies each time** for a medicine whose amount changes from dose to dose: logging
-a dose then asks how much you took (you can leave it empty), and History shows it.
+a dose then asks how much you took, starting at the usual dose (you can leave it empty), and History
+shows it.
 
 With times of day or every few hours, **Follow the time I take it** makes the schedule follow
 you: take the 08:00 dose at 10:00 and the next one is due at 10:00 too. A dose taken a few minutes
@@ -122,7 +128,8 @@ ring together), with the medicine's notes. For each one:
 - **Take** logs it. For an "after each dose" medicine you then choose when the next one is due:
   the usual interval, a recent one, ±15 minutes or an exact clock time. You can also say you took
   it earlier than now. **Log and stop for today** is for a medicine you take once a day: the next
-  dose only marks when the effect ends, and nothing rings until you log another dose.
+  dose only marks when the effect ends, and nothing rings until you log another dose. To take none,
+  **Stop for today without a dose** logs nothing and stops the medicine for today.
 - **Skip** records it as skipped.
 - **Snooze** rings again in 5, 15 or 30 minutes.
 - **Stop for today** silences the medicine until tomorrow (or, for "after each dose", until you

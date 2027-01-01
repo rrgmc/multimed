@@ -46,6 +46,12 @@ class Converters {
     fun textToDayFilterKind(value: String): DayFilterKind = DayFilterKind.valueOf(value)
 
     @TypeConverter
+    fun doseUnitToText(value: DoseUnit?): String? = value?.name
+
+    @TypeConverter
+    fun textToDoseUnit(value: String?): DoseUnit? = value?.let(DoseUnit::valueOf)
+
+    @TypeConverter
     fun doseStatusToText(value: DoseStatus): String = value.name
 
     @TypeConverter

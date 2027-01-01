@@ -19,7 +19,7 @@ Reminders need some Android permissions. Settings in the app shows each one, and
 
 HISTORY AND WIDGETS
 • See every dose taken, skipped or missed, and correct it.
-• Note how much you took, for medicines whose dose varies.
+• Note how much you took, for medicines whose dose varies: 1, 2, ½, ¼ or any amount.
 • See the next doses, or one medicine, on your home screen.
 
 PRIVATE

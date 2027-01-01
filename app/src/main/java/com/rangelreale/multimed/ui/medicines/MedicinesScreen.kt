@@ -38,7 +38,9 @@ import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
 import com.rangelreale.multimed.data.Medicine
 import com.rangelreale.multimed.data.MedicineWithRules
+import com.rangelreale.multimed.data.usualDose
 import com.rangelreale.multimed.ui.ColorDot
+import com.rangelreale.multimed.ui.format
 import com.rangelreale.multimed.ui.rememberClockFormatter
 
 @Composable
@@ -106,8 +108,8 @@ private fun MedicineCard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ColorDot(medicine.color)
                     Text(medicine.name, style = MaterialTheme.typography.titleMedium)
-                    if (medicine.doseText.isNotBlank()) {
-                        Text(medicine.doseText, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    medicine.usualDose?.let {
+                        Text(it.format(context.resources), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
                 Text(

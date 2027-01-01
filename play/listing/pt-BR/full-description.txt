@@ -19,7 +19,7 @@ Os lembretes precisam de algumas permissões do Android. Os Ajustes do app mostr
 
 HISTÓRICO E WIDGETS
 • Veja cada dose tomada, pulada ou perdida, e corrija se precisar.
-• Anote quanto você tomou, para remédios cuja dose varia.
+• Anote quanto você tomou, para remédios cuja dose varia: 1, 2, ½, ¼ ou qualquer quantidade.
 • Veja as próximas doses, ou um só remédio, na tela inicial.
 
 PRIVACIDADE

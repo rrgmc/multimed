@@ -26,10 +26,14 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
@@ -60,16 +64,20 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rangelreale.multimed.R
+import com.rangelreale.multimed.data.DoseUnit
 import com.rangelreale.multimed.data.GlobalSettings
+import com.rangelreale.multimed.ui.AmountField
 import com.rangelreale.multimed.ui.ColorDot
 import com.rangelreale.multimed.ui.DatePickerModal
 import com.rangelreale.multimed.ui.formatDate
+import com.rangelreale.multimed.ui.label
 import com.rangelreale.multimed.ui.rememberClockFormatter
 import java.time.LocalDate
 
 /** The message for each validation error. */
 fun DraftError.message(): Int = when (this) {
     DraftError.NAME_MISSING -> R.string.error_name_missing
+    DraftError.DOSE_QUANTITY_INVALID -> R.string.error_dose_quantity
     DraftError.NO_RULES -> R.string.error_no_rules
     DraftError.MORE_THAN_ONE_AFTER_DOSE -> R.string.error_more_than_one_after_dose
     DraftError.END_BEFORE_START -> R.string.error_end_before_start
@@ -213,14 +221,7 @@ private fun BasicsSection(draft: MedicineDraft, errors: List<DraftError>, onChan
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth(),
     )
-    OutlinedTextField(
-        value = draft.doseText,
-        onValueChange = { v -> onChange { it.copy(doseText = v) } },
-        label = { Text(stringResource(R.string.dose_text)) },
-        placeholder = { Text(stringResource(R.string.dose_text_hint)) },
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth(),
-    )
+    DoseFields(draft, onChange)
     LabeledSwitch(stringResource(R.string.variable_dose), stringResource(R.string.variable_dose_hint), draft.variableDose) { v ->
         onChange { it.copy(variableDose = v) }
     }
@@ -243,6 +244,57 @@ private fun BasicsSection(draft: MedicineDraft, errors: List<DraftError>, onChan
     ) {
         Checkbox(checked = draft.showInWidget, onCheckedChange = null)
         Text(stringResource(R.string.show_in_widget), modifier = Modifier.padding(start = 12.dp))
+    }
+}
+
+/** The dose type, then the usual dose: a quantity of it, or free text. */
+@Composable
+private fun DoseFields(draft: MedicineDraft, onChange: ((MedicineDraft) -> MedicineDraft) -> Unit) {
+    DoseTypePicker(draft.doseUnit) { unit -> onChange { it.withDoseUnit(unit) } }
+    val unit = draft.doseUnit
+    if (unit == null) {
+        AmountField(stringResource(R.string.dose_text), draft.doseText, draft.doseInput, stringResource(R.string.dose_text_hint)) { v ->
+            onChange { it.copy(doseText = v) }
+        }
+        return
+    }
+    AmountField(stringResource(R.string.usual_dose), draft.doseQuantityText, draft.doseInput, draft.doseText) { v ->
+        onChange { it.copy(doseQuantityText = v) }
+    }
+    if (unit.counted) {
+        LabeledSwitch(stringResource(R.string.allow_fractions), stringResource(R.string.allow_fractions_hint), draft.allowFractions) { v ->
+            onChange { it.copy(allowFractions = v) }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DoseTypePicker(selected: DoseUnit?, onSelect: (DoseUnit?) -> Unit) {
+    val resources = LocalContext.current.resources
+    val name = { unit: DoseUnit? -> unit?.label(resources) ?: resources.getString(R.string.dose_type_text) }
+    var expanded by remember { mutableStateOf(false) }
+    ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+        OutlinedTextField(
+            value = name(selected),
+            onValueChange = {},
+            readOnly = true,
+            singleLine = true,
+            label = { Text(stringResource(R.string.dose_type)) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier.menuAnchor(MenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
+        )
+        ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            (listOf(null) + DoseUnit.entries).forEach { unit ->
+                DropdownMenuItem(
+                    text = { Text(name(unit)) },
+                    onClick = {
+                        onSelect(unit)
+                        expanded = false
+                    },
+                )
+            }
+        }
     }
 }
 

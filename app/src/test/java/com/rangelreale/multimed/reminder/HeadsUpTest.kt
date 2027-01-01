@@ -114,7 +114,7 @@ class HeadsUpTest {
         assertEquals(emptyList<DueDose>(), shown(daily(1, 8), now = at(3, 10, 7, 55)))
     }
 
-    private fun banner(vararg ids: Long) = HeadsUpBanner(ids.map { RingingDose(it, "M$it", "", at(3, 10, 8)) })
+    private fun banner(vararg ids: Long) = HeadsUpBanner(ids.map { RingingDose(it, "M$it", null, at(3, 10, 8)) })
 
     @Test
     fun newBannerJoinsTheVisibleOneButAHiddenOneStaysHidden() {

@@ -180,6 +180,9 @@
     <string name="log_dose_and_stop">Log and stop for today</string>
     <string name="log_dose_and_stop_hint">The next dose only marks when the effect ends: nothing rings until you log another dose.</string>
     <string name="dose_logged_stopped">%1$s logged, stopped for today</string>
+    <!-- Take sheet: stops the medicine for today and logs no dose. -->
+    <string name="stop_without_dose">Stop for today without a dose</string>
+    <string name="stopped_for_today">%1$s stopped for today</string>
     <string name="taken_at">Taken at %1$s</string>
     <string name="taken_at_title">Taken at</string>
     <string name="next_dose_at">Next dose %1$s (in %2$s)</string>
@@ -213,6 +216,12 @@
     <string name="name">Name</string>
     <string name="dose_text">Dose</string>
     <string name="dose_text_hint">e.g. 1 pill, 5 ml</string>
+    <!-- What a dose is counted or measured in: pill, drop, mg... Free text: written by hand. -->
+    <string name="dose_type">Dose type</string>
+    <string name="dose_type_text">Free text</string>
+    <string name="usual_dose">Usual dose (optional)</string>
+    <string name="allow_fractions">Allow fractions</string>
+    <string name="allow_fractions_hint">The dose can be split: half, a quarter, one and a half.</string>
     <string name="variable_dose">Dose varies each time</string>
     <string name="variable_dose_hint">Logging a dose asks how much you took (optional).</string>
     <string name="dose_taken">Dose taken (optional)</string>
@@ -278,6 +287,8 @@
     <string name="error_end_before_start">The end date is before the start date.</string>
     <string name="error_end_in_past">The end date is in the past.</string>
     <string name="error_total_doses_invalid">Total doses must be a whole number above zero.</string>
+    <string name="error_dose_quantity">Enter a quantity, such as 1 or 2.5.</string>
+    <string name="error_dose_quantity_whole">Enter a whole number, or turn on Allow fractions in the medicine.</string>
     <string name="error_no_times">Add at least one time.</string>
     <string name="error_interval_invalid">Enter a duration above zero (minutes 0 to 59).</string>
     <string name="error_interval_too_long">Use at most 24 hours; for longer gaps use Every N days.</string>
@@ -370,4 +381,49 @@
     <string name="medicine_widget_preview_countdown">in 2h 10m</string>
     <string name="medicine_widget_preview_next">Next 14:30</string>
     <string name="medicine_widget_preview_last">Last 08:15 · 4h 10m ago</string>
+    <!-- A dose of each dose type. %1$s is the quantity as read: "1", "½", "1½", "2.5". -->
+    <plurals name="dose_pills">
+        <item quantity="one">%1$s pill</item>
+        <item quantity="other">%1$s pills</item>
+    </plurals>
+    <plurals name="dose_capsules">
+        <item quantity="one">%1$s capsule</item>
+        <item quantity="other">%1$s capsules</item>
+    </plurals>
+    <plurals name="dose_drops">
+        <item quantity="one">%1$s drop</item>
+        <item quantity="other">%1$s drops</item>
+    </plurals>
+    <plurals name="dose_puffs">
+        <item quantity="one">%1$s puff</item>
+        <item quantity="other">%1$s puffs</item>
+    </plurals>
+    <plurals name="dose_sachets">
+        <item quantity="one">%1$s sachet</item>
+        <item quantity="other">%1$s sachets</item>
+    </plurals>
+    <plurals name="dose_patches">
+        <item quantity="one">%1$s patch</item>
+        <item quantity="other">%1$s patches</item>
+    </plurals>
+    <plurals name="dose_ml">
+        <item quantity="one">%1$s ml</item>
+        <item quantity="other">%1$s ml</item>
+    </plurals>
+    <plurals name="dose_mg">
+        <item quantity="one">%1$s mg</item>
+        <item quantity="other">%1$s mg</item>
+    </plurals>
+    <plurals name="dose_mcg">
+        <item quantity="one">%1$s mcg</item>
+        <item quantity="other">%1$s mcg</item>
+    </plurals>
+    <plurals name="dose_g">
+        <item quantity="one">%1$s g</item>
+        <item quantity="other">%1$s g</item>
+    </plurals>
+    <plurals name="dose_iu">
+        <item quantity="one">%1$s IU</item>
+        <item quantity="other">%1$s IU</item>
+    </plurals>
 </resources>

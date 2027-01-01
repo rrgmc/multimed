@@ -19,6 +19,7 @@ import androidx.core.net.toUri
 import com.rangelreale.multimed.AlarmActivity
 import com.rangelreale.multimed.MainActivity
 import com.rangelreale.multimed.R
+import com.rangelreale.multimed.ui.format
 import com.rangelreale.multimed.ui.formatTime
 
 /** Notification channels, the alarm notification and the fix-it warnings. */
@@ -302,7 +303,7 @@ class Notifications(private val context: Context) {
         } else {
             context.resources.getQuantityString(R.plurals.heads_up_title_many, banner.doses.size, banner.doses.size, time)
         }
-        val text = single?.doseText ?: banner.doses.joinToString(", ") { it.name }
+        val text = if (single != null) single.dose?.format(context.resources).orEmpty() else banner.doses.joinToString(", ") { it.name }
         val builder = NotificationCompat.Builder(context, CHANNEL_HEADS_UP)
             .setSmallIcon(R.drawable.ic_stat_pill)
             .setContentTitle(title)
@@ -330,7 +331,7 @@ class Notifications(private val context: Context) {
 
     /** "Name · 1 pill · 08:00". */
     private fun line(dose: RingingDose): String =
-        listOf(dose.name, dose.doseText, formatTime(context, dose.dueAt)).filter { it.isNotBlank() }.joinToString(" · ")
+        listOfNotNull(dose.name, dose.dose?.format(context.resources), formatTime(context, dose.dueAt)).joinToString(" · ")
 
     private fun snoozeAction(minutes: Int): PendingIntent = PendingIntent.getBroadcast(
         context,
