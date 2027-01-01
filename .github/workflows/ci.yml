@@ -43,8 +43,8 @@ jobs:
     if: vars.CI_PAUSED != 'on' || github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
     uses: RangelReale/personal-ai-rules/.github/workflows/changes.yml@v1.14.0
     with:
-      # The project site (published by pages.yml) never needs an app build.
-      ignore: site/
+      # The project site (published by pages.yml) and the Google Play material never need an app build.
+      ignore: site/ play/
       # More paths that never need a build (docs, *.md, .claude/, issue templates and editor
       # settings are built in):
       # ignore: site/ tools/dev/ Taskfile.yml

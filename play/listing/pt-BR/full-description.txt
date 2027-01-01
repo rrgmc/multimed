@@ -1,0 +1,32 @@
+O MultiMed lembra você de tomar seus remédios, cada um no seu horário. Os lembretes tocam como um despertador e voltam até você responder.
+
+O MultiMed não é um dispositivo médico e não diagnostica, trata, cura nem previne nenhuma condição médica. Consulte um médico, farmacêutico ou outro profissional de saúde para orientação médica, diagnóstico ou tratamento, e sobre seus remédios e doses.
+
+QUALQUER HORÁRIO
+• Defina horários do dia, a cada algumas horas, a cada alguns dias ou em dias da semana escolhidos.
+• Ou um tempo depois de cada dose, como 6 horas depois da última.
+• Combine várias dessas opções para um remédio.
+• Termine um tratamento numa data ou depois de um número de doses.
+
+LEMBRETES QUE TOCAM
+• Eles usam o volume do alarme e aparecem sobre a tela de bloqueio.
+• Eles se repetem a cada poucos minutos enquanto você não responde.
+• Tome, pule, adie ou pare por hoje.
+• Um aviso silencioso com contagem regressiva pode aparecer alguns minutos antes de uma dose.
+• Escolha o som e se o celular aumenta o volume.
+
+Os lembretes precisam de algumas permissões do Android. Os Ajustes do app mostram cada uma e se ela está permitida.
+
+HISTÓRICO E WIDGETS
+• Veja cada dose tomada, pulada ou perdida, e corrija se precisar.
+• Anote quanto você tomou, para remédios cuja dose varia.
+• Veja as próximas doses, ou um só remédio, na tela inicial.
+
+PRIVACIDADE
+• Sem conta, sem anúncios e sem acesso à internet.
+• Salve tudo em um arquivo e recupere em outro celular.
+• Se o backup do Android estiver ligado, ele pode copiar os dados do app para a sua Conta do Google. Você pode desligá-lo nas configurações do celular.
+
+Em inglês e português do Brasil. O MultiMed tem código aberto: https://github.com/rrgmc/multimed
+
+Os remédios nas imagens são inventados.

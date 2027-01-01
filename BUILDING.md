@@ -69,7 +69,8 @@ install signed with the release key.
   builds the APK with `-PappVersion` from the tag, signs it with the keystore from the
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and
   `ANDROID_KEY_PASSWORD` secrets of the GitHub environment `release`, fails if the result is
-  debug-signed, and publishes `multimed-vX.Y.Z.apk` on the GitHub release.
+  debug-signed, and publishes `multimed-vX.Y.Z.apk` on the GitHub release. It also publishes the
+  bundle for Google Play, `multimed-vX.Y.Z.aab`, and fails if its key is not the APK's.
 
 User-visible changes add a fragment to `changelog.d/` (`<branch>.<type>.md`, type one of added,
 changed, deprecated, removed, fixed, security); a release merges them into `CHANGELOG.md`.
@@ -80,6 +81,7 @@ changed, deprecated, removed, fixed, security); a release merges them into `CHAN
   targetSdk 36).
 - `app/schemas/`: the exported Room schemas; every database version bump needs a migration,
   covered by `MigrationTest`.
+- `play/`: texts, pictures and form answers for Google Play; see [play/README.md](play/README.md).
 - `docs/`: the spec, the milestones and the README screenshots.
 - `site/`: the project site on GitHub Pages (see [Project site](#project-site)).
 

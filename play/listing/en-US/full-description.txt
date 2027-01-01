@@ -1,0 +1,32 @@
+MultiMed reminds you to take your medicines, each on its own schedule. Reminders ring like an alarm clock and come back until you answer them.
+
+MultiMed is not a medical device and does not diagnose, treat, cure, or prevent any medical condition. Ask a doctor, pharmacist or other healthcare professional for medical advice, diagnosis or treatment, and about your medicines and doses.
+
+ANY SCHEDULE
+• Set times of day, every few hours, every few days, or chosen weekdays.
+• Or a set time after each dose, such as 6 hours after the last one.
+• Combine several of these for one medicine.
+• End a course on a date or after a number of doses.
+
+REMINDERS THAT RING
+• They use the alarm volume and show over the lock screen.
+• They repeat every few minutes while you do not answer.
+• Take, skip, snooze or stop for today.
+• A silent banner with a countdown can show a few minutes before a dose.
+• Choose the sound, and whether the phone raises the volume.
+
+Reminders need some Android permissions. Settings in the app shows each one, and whether it is allowed.
+
+HISTORY AND WIDGETS
+• See every dose taken, skipped or missed, and correct it.
+• Note how much you took, for medicines whose dose varies.
+• See the next doses, or one medicine, on your home screen.
+
+PRIVATE
+• No account, no ads and no internet access.
+• Save everything to a file, and bring it back on another phone.
+• If Android's backup is on, it can copy the app's data to your Google account. You can turn it off in the phone's settings.
+
+In English and Brazilian Portuguese. MultiMed is open source: https://github.com/rrgmc/multimed
+
+The medicines in the screenshots are made up.

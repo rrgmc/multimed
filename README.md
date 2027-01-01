@@ -36,7 +36,7 @@ pharmacist.
 MultiMed needs Android 12 or later. It is not on the Play Store.
 
 1. On the phone, open the [latest release](https://github.com/rrgmc/multimed/releases/latest) and
-   download `multimed-vX.Y.Z.apk`.
+   download `multimed-vX.Y.Z.apk`. (The `.aab` file is for Google Play and cannot be installed.)
 2. Open the downloaded file. Android asks you to allow your browser (or file manager) to install
    apps: allow it, go back and tap **Install**.
 3. To update later, install the newer APK the same way. Your medicines and history are kept.
