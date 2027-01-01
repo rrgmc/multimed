@@ -48,13 +48,15 @@ data class HomeRow(
 
 /**
  * A medicine that can be taken now. An [afterDose] medicine chooses its next dose when taken:
- * [defaultMinutes] (its rule's interval) preselected, [quickChoices] offered.
+ * [defaultMinutes] (its rule's interval) preselected, [quickChoices] offered. [canStop]: it has a dose
+ * scheduled and is not stopped for today yet, so *stop for today* would change something.
  */
 data class TakeChoice(
     val medicine: Medicine,
     val afterDose: Boolean = false,
     val defaultMinutes: Int = 0,
     val quickChoices: List<Int> = emptyList(),
+    val canStop: Boolean = false,
 )
 
 /**
@@ -160,6 +162,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun stopForToday(medicine: Medicine) = viewModelScope.launch { controller.stopForToday(medicine.id) }
 
+    /** The take sheet's *Stop for today without a dose*: says so, as logging a dose does. */
+    fun stopWithoutDose(medicine: Medicine) = viewModelScope.launch {
+        controller.stopForToday(medicine.id)
+        val app = getApplication<Application>()
+        Toast.makeText(app, app.getString(R.string.stopped_for_today, medicine.name), Toast.LENGTH_SHORT).show()
+    }
+
     fun resume(medicine: Medicine) = viewModelScope.launch { controller.resume(medicine.id) }
 
     companion object {
@@ -198,12 +207,13 @@ class HomeViewModel(app: Application) : AndroidViewModel(app) {
             val scheduled = rows.map { it.medicine.id }.toSet()
             val choices = active.map { item ->
                 val rule = item.rules.firstOrNull { it.kind == RuleKind.AFTER_DOSE }
+                val canStop = item.medicine.id in scheduled && item.medicine.id !in stoppedIds
                 if (rule == null) {
-                    TakeChoice(item.medicine)
+                    TakeChoice(item.medicine, canStop = canStop)
                 } else {
                     val default = rule.intervalMinutes?.takeIf { it > 0 } ?: FALLBACK_MINUTES
                     val recent = recentIntervals[item.medicine.id].orEmpty()
-                    TakeChoice(item.medicine, afterDose = true, defaultMinutes = default, quickChoices = RecentIntervals.quickChoices(default, recent))
+                    TakeChoice(item.medicine, afterDose = true, default, RecentIntervals.quickChoices(default, recent), canStop)
                 }
             }
             val nextReminders = choices.filter { it.afterDose }.mapNotNull { choice ->

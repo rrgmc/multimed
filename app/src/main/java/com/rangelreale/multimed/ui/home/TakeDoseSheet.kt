@@ -57,7 +57,8 @@ import java.time.ZoneId
  * AfterDose medicine also chooses its next dose with the [NextReminderPicker], and can be logged
  * and stopped for today at once (for a dose taken once a day: the next one only marks when the
  * effect ends). A medicine whose dose varies asks for the amount taken (optional), starting at its
- * usual dose.
+ * usual dose. One that can be stopped ([TakeChoice.canStop]) can also be stopped for today without
+ * logging a dose: this sheet is where Take on the alarm screen leads.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -66,6 +67,7 @@ fun TakeDoseSheet(
     initialMedicineId: Long?,
     onDismiss: () -> Unit,
     onConfirm: (Medicine, takenAt: Long, next: NextDose?, stopForToday: Boolean, amount: DoseAmount?) -> Unit,
+    onStopForToday: (Medicine) -> Unit,
 ) {
     val context = LocalContext.current
     val now = rememberNow()
@@ -134,6 +136,12 @@ fun TakeDoseSheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            if (selected?.canStop == true) {
+                OutlinedButton(
+                    onClick = { onStopForToday(selected.medicine) },
+                    modifier = Modifier.fillMaxWidth().height(56.dp),
+                ) { Text(stringResource(R.string.stop_without_dose)) }
             }
         }
     }

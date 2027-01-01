@@ -175,6 +175,10 @@ fun HomeScreen(
                 viewModel.take(medicine, takenAt, next, stop, amount)
                 dismiss()
             },
+            onStopForToday = { medicine ->
+                viewModel.stopWithoutDose(medicine)
+                dismiss()
+            },
         )
     }
 }

@@ -180,6 +180,9 @@
     <string name="log_dose_and_stop">Registrar e parar por hoje</string>
     <string name="log_dose_and_stop_hint">A próxima dose só marca o fim do efeito: nada toca até você registrar outra dose.</string>
     <string name="dose_logged_stopped">%1$s registrado, parado por hoje</string>
+    <!-- Take sheet: stops the medicine for today and logs no dose. -->
+    <string name="stop_without_dose">Parar por hoje sem dose</string>
+    <string name="stopped_for_today">%1$s parado por hoje</string>
     <string name="taken_at">Tomada: %1$s</string>
     <string name="taken_at_title">Tomada às</string>
     <string name="next_dose_at">Próxima dose %1$s (em %2$s)</string>

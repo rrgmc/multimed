@@ -180,6 +180,9 @@
     <string name="log_dose_and_stop">Log and stop for today</string>
     <string name="log_dose_and_stop_hint">The next dose only marks when the effect ends: nothing rings until you log another dose.</string>
     <string name="dose_logged_stopped">%1$s logged, stopped for today</string>
+    <!-- Take sheet: stops the medicine for today and logs no dose. -->
+    <string name="stop_without_dose">Stop for today without a dose</string>
+    <string name="stopped_for_today">%1$s stopped for today</string>
     <string name="taken_at">Taken at %1$s</string>
     <string name="taken_at_title">Taken at</string>
     <string name="next_dose_at">Next dose %1$s (in %2$s)</string>
