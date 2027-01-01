@@ -49,7 +49,11 @@ Packages under `app/src/main/java/com/rangelreale/multimed/`:
   early window. Repeat, vibrate and volume boost are global only (no column since database
   version 2). `Medicine.followsDose` / `DoseEvent.shiftMinutes` (database version 5): following
   the time taken; each dated event keeps the offset its due time used. `Medicine.variableDose` /
-  `DoseEvent.amount` (database version 6): the optional amount asked when logging a dose. `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
+  `DoseEvent.amount` (database version 6): the optional amount asked when logging a dose.
+  `DoseAmount` (pure, tested; database version 7): `DoseUnit` (the dose type, null = free text;
+  stored by name), `DoseQuantity` (reads and writes "1/2", "1½", "2.5") and `DoseInput` (what a field
+  accepts and offers). Read a dose through `Medicine.usualDose` / `DoseEvent.taken`, never `doseText`
+  or `amount`, and show it with `DoseAmount.format` (`ui/DoseText`); enter it with `ui/AmountField`. `Backup` / `BackupCodec`: the versioned JSON backup (medicines, rules, history,
   settings, recent durations; ids kept, alert state left out); a new column or setting goes in
   the codec too, readable from older files. `BackupDao` snapshots and replaces all tables in one
   transaction.
