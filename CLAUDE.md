@@ -126,7 +126,7 @@ Alarm pipeline (keep its hard-won details):
   (`combineAlerts`: keep ringing if any, first medicine's sound; repeat, vibrate and volume
   boost are global, the same for every medicine).
 - `AlarmService` is a `systemExempted` foreground service (the type Android allows to apps holding an
-  exact alarm permission; none before Android 14, through `ServiceCompat`) ringing on the alarm
+  exact alarm permission; no type before Android 14) ringing on the alarm
   stream with audio focus, `USAGE_ALARM` vibration and the optional volume boost; "keep ringing" loops until
   answered, otherwise it rings one minute and the repeat alarm starts it again. Its notification
   uses a silent channel; `Notifications.ring` falls back to a sounding channel if the service
@@ -156,7 +156,8 @@ Alarm pipeline (keep its hard-won details):
 Every state change (take, skip, snooze, stop for today, alarm fired, reschedule, recording
 missed doses, deactivating an ended course) goes through `ReminderController`, which asks
 `ScheduleLogic` what to do and ends in `applyLocked()`. UI, receivers and the widget never
-write the database or the alert state directly.
+write the database or the alert state directly. Each change runs through `locked`, which finishes it
+even when its caller is canceled (the alarm screen closes as soon as the dose is logged).
 
 ## Rules
 
