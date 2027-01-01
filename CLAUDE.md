@@ -31,7 +31,7 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
   step with the README's features and install steps; `site/index.html` (English) and
   `site/pt-br/index.html` change together, like the app's strings.
 - `app/`: the Android app (`com.rangelreale.multimed`; Kotlin, Compose, minSdk 31,
-  targetSdk 35). `MultimedApp` holds the `AppContainer` (manual DI, `context.appContainer`).
+  targetSdk 36). `MultimedApp` holds the `AppContainer` (manual DI, `context.appContainer`).
 
 ## Architecture
 
@@ -125,8 +125,9 @@ Alarm pipeline (keep its hard-won details):
   again at its own time) and starts `AlarmService` with the group and its strongest settings
   (`combineAlerts`: keep ringing if any, first medicine's sound; repeat, vibrate and volume
   boost are global, the same for every medicine).
-- `AlarmService` is a `mediaPlayback` foreground service ringing on the alarm stream with audio
-  focus, `USAGE_ALARM` vibration and the optional volume boost; "keep ringing" loops until
+- `AlarmService` is a `systemExempted` foreground service (the type Android allows to apps holding an
+  exact alarm permission; none before Android 14, through `ServiceCompat`) ringing on the alarm
+  stream with audio focus, `USAGE_ALARM` vibration and the optional volume boost; "keep ringing" loops until
   answered, otherwise it rings one minute and the repeat alarm starts it again. Its notification
   uses a silent channel; `Notifications.ring` falls back to a sounding channel if the service
   cannot start. Channel settings are immutable once created: use a new channel id to change

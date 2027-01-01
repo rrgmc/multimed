@@ -20,6 +20,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.util.Log
+import androidx.core.app.ServiceCompat
 import androidx.core.net.toUri
 import com.rangelreale.multimed.AlarmActivity
 import com.rangelreale.multimed.appContainer
@@ -74,10 +75,12 @@ class AlarmService : Service() {
 
         // Re-post so the full-screen alarm shows again on repeats.
         stopForeground(STOP_FOREGROUND_REMOVE)
-        startForeground(
+        // The type exists from Android 14; ServiceCompat passes none on older versions.
+        ServiceCompat.startForeground(
+            this,
             Notifications.ID_ALARM,
             notifications.buildAlarm(alarm),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
+            ServiceInfo.FOREGROUND_SERVICE_TYPE_SYSTEM_EXEMPTED,
         )
         // Android 14+ revokes the full-screen intent permission of sideloaded apps; "Display over
         // other apps" still allows opening the alarm screen directly (background start exemption).

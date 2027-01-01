@@ -36,7 +36,7 @@ alarm beats everything else: use the strongest alerting Android allows.
 
 ## Design
 
-Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 35,
+Kotlin, Jetpack Compose + Material 3, minSdk 31, targetSdk 36,
 manual DI through an `AppContainer`. Package `com.rangelreale.multimed`. UI text in English (en-US,
 the default) and Brazilian Portuguese (pt-BR), following the system language or the one chosen in
 Settings (per-app language on Android 13+).
