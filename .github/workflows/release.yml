@@ -61,11 +61,14 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease "-PappVersion=$VERSION"
+          ./gradlew assembleRelease bundleRelease "-PappVersion=$VERSION"
 
-      - name: Verify the signature
+      # The bundle is for Google Play: signed with another key, its copies and the APK's could not
+      # update each other.
+      - name: Verify the signatures
         env:
           APK: app/build/outputs/apk/release/app-release.apk
+          BUNDLE: app/build/outputs/bundle/release/app-release.aab
           VERSION: ${{ needs.check.outputs.version }}
           NAME: ${{ github.event.repository.name }}
         run: |
@@ -77,13 +80,21 @@ jobs:
             echo "::error::The APK is signed with a debug key; check the SIGNING_* config in Gradle."
             exit 1
           fi
+          apk_cert=$(sed -n 's/.*certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
+          bundle_cert=$(keytool -printcert -jarfile "$BUNDLE" | sed -n 's/.*SHA256: //p' | sort -u | tr -d ':' | tr 'A-F' 'a-f')
+          echo "Bundle certificate SHA-256: $bundle_cert"
+          if [ -z "$apk_cert" ] || [ "$apk_cert" != "$bundle_cert" ]; then
+            echo "::error::The bundle's certificate ($bundle_cert) is not the APK's ($apk_cert)."
+            exit 1
+          fi
           mkdir -p dist
           cp "$APK" "dist/${NAME}-v${VERSION}.apk"
+          cp "$BUNDLE" "dist/${NAME}-v${VERSION}.aab"
 
       - uses: actions/upload-artifact@v7
         with:
           name: release-android
-          path: dist/*.apk
+          path: dist/*
           retention-days: 7
 
       - name: Remove the keystore

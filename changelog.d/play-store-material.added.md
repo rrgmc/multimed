@@ -1,0 +1,1 @@
+- Releases also have a bundle (`.aab`) for Google Play. To install MultiMed yourself, keep using the `.apk`.
