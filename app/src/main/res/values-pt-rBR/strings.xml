@@ -163,6 +163,16 @@
     <string name="app_language">Idioma do app</string>
     <string name="language_system">Idioma do celular</string>
 
+    <!-- About -->
+    <string name="section_about">Sobre</string>
+    <string name="medical_note">O MultiMed é um lembrete, não um conselho médico. Em caso de dúvida sobre seus remédios, as doses ou uma dose perdida, pergunte ao seu médico ou farmacêutico.</string>
+    <string name="privacy_policy">Política de privacidade</string>
+    <string name="privacy_policy_hint">O que o MultiMed guarda e quando isso pode sair do celular. Abre no navegador.</string>
+    <string name="privacy_policy_url">https://rrgmc.github.io/multimed/pt-br/privacy.html</string>
+    <string name="licenses">Licenças</string>
+    <string name="licenses_hint">As bibliotecas do app e suas licenças</string>
+    <string name="licenses_explanation">O MultiMed inclui estas bibliotecas. Toque em uma para ler a licença.</string>
+
     <!-- Take a dose -->
     <string name="log_dose_title">Registrar uma dose</string>
     <string name="log_dose">Registrar dose</string>

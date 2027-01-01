@@ -1,0 +1,1 @@
+- Settings → About has the privacy policy, the licenses of the libraries in the app, and a note to ask your doctor or pharmacist about your medicines. The note also shows while you have no medicines yet.
