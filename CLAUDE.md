@@ -31,6 +31,8 @@ Build with JDK 21 (`JAVA_HOME`); the SDK comes from `ANDROID_HOME` or `local.pro
   step with the README's features and install steps; `site/index.html` (English) and
   `site/pt-br/index.html` change together, like the app's strings. So do the two `privacy.html`
   (linked in the app): keep them true to what the app stores, shows and backs up, with a new date.
+- `play/`: texts, pictures and form answers for Google Play; see `play/README.md`. Keep them true to
+  the app, its permissions and the privacy policy, both languages together, with no medical claims.
 - `app/`: the Android app (`com.rangelreale.multimed`; Kotlin, Compose, minSdk 31,
   targetSdk 36). `MultimedApp` holds the `AppContainer` (manual DI, `context.appContainer`).
 

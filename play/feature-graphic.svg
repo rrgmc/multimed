@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 500">
+<!-- The Google Play banner: the launcher icon's pills beside the name. -->
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1D9A8A"/><stop offset="1" stop-color="#0B5E54"/></linearGradient></defs>
+<rect width="1024" height="500" fill="url(#bg)"/>
+<text x="72" y="276" font-family="Avenir Next, Segoe UI, Roboto, sans-serif" font-size="96" font-weight="700" fill="#FFFFFF">MultiMed</text>
+<svg x="568" y="56" width="392" height="392" viewBox="24 24 60 60">
+<g transform="rotate(-45 46 46)">
+<path fill="#FFFFFF" d="M46,37 L34,37 A9,9 0 0 0 34,55 L46,55 Z"/>
+<path fill="#FFCA28" d="M46,37 L58,37 A9,9 0 0 1 58,55 L46,55 Z"/>
+</g>
+<path fill="#FFFFFF" d="M68,47 A9,9 0 1 1 68,65 A9,9 0 1 1 68,47 Z"/>
+<path stroke="#B2DFDB" stroke-width="2.4" stroke-linecap="round" d="M62,56 L74,56"/>
+<path fill="#FF8A65" d="M48,62 A7,7 0 1 1 48,76 A7,7 0 1 1 48,62 Z"/>
+</svg>
+</svg>
